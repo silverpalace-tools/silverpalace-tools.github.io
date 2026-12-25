@@ -1,0 +1,679 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Calculator, Download, RotateCcw, Sparkles } from 'lucide-react';
+import rawCharacters from './data/characters.json';
+import rawMotives from './data/motives.json';
+import rawEpiphanies from './data/epiphanies.json';
+import rawEnchants from './data/enchants.json';
+import rawSuits from './data/suits.json';
+import rawEnemies from './data/enemies.json';
+import rawTeamBuffs from './data/teamBuffs.json';
+import rawMeta from './data/meta.json';
+import rawGacha from './data/gacha.json';
+import type {
+  BuildConfig,
+  CharacterDef,
+  EnchantDef,
+  EnemyDef,
+  EnemyState,
+  EpiphanyDef,
+  FormulaConfig,
+  GameMeta,
+  MotiveDef,
+  SubSuitDef,
+  TeamBuffDef,
+} from './types';
+import { computeCharacterStats } from './engine/damageCalculator';
+import type { GachaCatalog } from './engine/pullTracker';
+import { CharacterSelector } from './components/CharacterSelector';
+import { TeamBuilderPanel } from './components/TeamBuilderPanel';
+import { BuildPanel } from './components/BuildPanel';
+import { EnemyPanel } from './components/EnemyPanel';
+import { SkillsDamageView, type RotationItem } from './components/SkillsDamageView';
+import { ExportImportModal, type CalculatorExportPayload } from './components/ExportImportModal';
+import { PullTrackerView } from './components/PullTrackerView';
+
+const characters = rawCharacters as unknown as CharacterDef[];
+const motives = rawMotives as unknown as MotiveDef[];
+const epiphanies = rawEpiphanies as unknown as EpiphanyDef[];
+const enchants = rawEnchants as unknown as EnchantDef[];
+const suits = rawSuits as unknown as SubSuitDef[];
+const enemies = rawEnemies as unknown as EnemyDef[];
+const teamBuffs = rawTeamBuffs as unknown as TeamBuffDef[];
+const meta = rawMeta as unknown as GameMeta;
+const gachaCatalog = rawGacha as unknown as GachaCatalog;
+
+type ToolPage = 'calculator' | 'pulls';
+
+function makeDefaultBuild(char: CharacterDef): BuildConfig {
+  const bestMotive =
+    motives.find((m) => m.identityId === char.identityId && m.rarity === 5) ??
+    motives.find((m) => m.identityId === char.identityId) ??
+    null;
+
+  return {
+    charLevel: 80,
+    charBreak: 6,
+    includeTalents: true,
+    enabledTalentNodes: (char.talentNodes || []).map((n) => n.nodeId),
+    includePassiveSkill: false,
+    constellationLevel: 0,
+    includeConstellationStats: true,
+
+    motiveId: bestMotive ? bestMotive.id : null,
+    motiveLevel: 80,
+    motiveBreak: 7,
+    motiveRefine: 1,
+    includeMotivePassive: false,
+
+    epiphanyId: epiphanies[0]?.id ?? null,
+    epiphanyRarity: 5,
+    epiphanySubRefine: 0,
+    includeEpiphanyPassive: false,
+    endingEffects: [
+      { enchantId: null, pips: 1 },
+      { enchantId: null, pips: 1 },
+      { enchantId: null, pips: 1 },
+      { enchantId: null, pips: 1 },
+    ],
+
+    suitId: null,
+    includeSuitPassive: false,
+    subEquipment: [
+      { suitId: null, rarity: 5, level: 60, refine: 0 },
+      { suitId: null, rarity: 5, level: 60, refine: 0 },
+      { suitId: null, rarity: 5, level: 60, refine: 0 },
+      { suitId: null, rarity: 5, level: 60, refine: 0 },
+    ],
+
+    subFlatAtk: 0,
+    subFlatHp: 0,
+    subFlatDef: 0,
+    subAtkPct: 0,
+    subHpPct: 0,
+    subDefPct: 0,
+    subCritRate: 0,
+    subCritDmg: 0,
+    subElemDmg: 0,
+    subAllDmg: 0,
+    subSkillDmg: 0,
+    subIgnoreDef: 0,
+    subNonBreakDmg: 0,
+    subFinalDmg: 0,
+
+    buffAtkPct: 0,
+    buffCritRate: 0,
+    buffCritDmg: 0,
+    buffDmgBonus: 0,
+    buffSkillMvBonus: 0,
+    buffFinalDmg: 0,
+
+    overrideAtk: '',
+    overrideHp: '',
+    overrideDef: '',
+    overrideCritRate: '',
+    overrideCritDmg: '',
+  };
+}
+
+const DEFAULT_ENEMY_STATE: EnemyState = {
+  enemyId: enemies.find((e) => e.id === 9001)?.id ?? enemies[0]?.id ?? 0,
+  level: 80,
+  isStunned: false,
+  defShredPct: 0,
+  resShredPct: 0,
+  customDefOverride: '',
+  customResOverride: '',
+  customUnstunDrOverride: '',
+  customHp: 0,
+};
+
+const DEFAULT_FORMULA: FormulaConfig = {
+  defK: 400,
+  defFormulaMode: 'level',
+  halveNegativeRes: true,
+  parryAssist: false,
+  attackAssist: false,
+};
+
+const DEFAULT_TEAM: (number | null)[] = [1001, 1502, 1004, 1501];
+const STORAGE_KEY = 'sp_damage_calc_v5';
+
+export default function App() {
+  const [activeTool, setActiveTool] = useState<ToolPage>(() => {
+    if (typeof window !== 'undefined' && window.location.hash.toLowerCase().includes('pull')) {
+      return 'pulls';
+    }
+    return 'calculator';
+  });
+
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash.toLowerCase().includes('pull')) setActiveTool('pulls');
+      else if (window.location.hash.toLowerCase().includes('calc')) setActiveTool('calculator');
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const switchTool = (page: ToolPage) => {
+    setActiveTool(page);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', page === 'pulls' ? '#pulls' : '#calculator');
+    }
+  };
+
+  const [selectedCharId, setSelectedCharId] = useState<number>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (saved.selectedCharId && characters.some((c) => c.id === saved.selectedCharId)) {
+        return saved.selectedCharId;
+      }
+    } catch {
+      // ignore
+    }
+    return characters[0]?.id ?? 1001;
+  });
+
+  const [teamIds, setTeamIds] = useState<(number | null)[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (Array.isArray(saved.teamIds) && saved.teamIds.length === 4) {
+        return saved.teamIds;
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_TEAM;
+  });
+
+  const [activeTeamBuffIds, setActiveTeamBuffIds] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (Array.isArray(saved.activeTeamBuffIds)) {
+        return saved.activeTeamBuffIds;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  const character = useMemo(
+    () => characters.find((c) => c.id === selectedCharId) ?? characters[0],
+    [selectedCharId]
+  );
+
+  const [buildsByChar, setBuildsByChar] = useState<Record<number, BuildConfig>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (saved.buildsByChar && typeof saved.buildsByChar === 'object') {
+        return saved.buildsByChar;
+      }
+    } catch {
+      // ignore
+    }
+    return {};
+  });
+
+  const [skillLevelsByChar, setSkillLevelsByChar] = useState<
+    Record<number, Record<number, number>>
+  >({});
+  const [rotationsByChar, setRotationsByChar] = useState<Record<number, RotationItem[]>>({});
+
+  const [enemyState, setEnemyState] = useState<EnemyState>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (saved.enemyState) return { ...DEFAULT_ENEMY_STATE, ...saved.enemyState };
+    } catch {
+      // ignore
+    }
+    return DEFAULT_ENEMY_STATE;
+  });
+
+  const [formula, setFormula] = useState<FormulaConfig>(DEFAULT_FORMULA);
+  const [showExportModal, setShowExportModal] = useState(false);
+
+  const handleImportSnapshot = (snap: Partial<CalculatorExportPayload>) => {
+    const cid =
+      snap.character?.id && characters.some((c) => c.id === snap.character!.id)
+        ? snap.character.id
+        : character.id;
+    const targetChar = characters.find((c) => c.id === cid) ?? character;
+    setSelectedCharId(cid);
+    if (snap.build) {
+      setBuildsByChar((prev) => ({
+        ...prev,
+        [cid]: { ...makeDefaultBuild(targetChar), ...snap.build },
+      }));
+    }
+    if (snap.skillLevels) {
+      setSkillLevelsByChar((prev) => ({ ...prev, [cid]: snap.skillLevels! }));
+    }
+    if (Array.isArray(snap.rotation)) {
+      setRotationsByChar((prev) => ({ ...prev, [cid]: snap.rotation! }));
+    }
+    if (snap.enemyState) {
+      setEnemyState((prev) => ({ ...prev, ...snap.enemyState }));
+    }
+    if (snap.formula) {
+      setFormula((prev) => ({ ...prev, ...snap.formula }));
+    }
+    if (Array.isArray(snap.teamIds) && snap.teamIds.length === 4) {
+      setTeamIds(snap.teamIds);
+    }
+    if (Array.isArray(snap.activeTeamBuffIds)) {
+      setActiveTeamBuffIds(snap.activeTeamBuffIds);
+    }
+  };
+
+  const currentBuild = useMemo(
+    () => buildsByChar[character.id] ?? makeDefaultBuild(character),
+    [buildsByChar, character]
+  );
+
+  const currentSkillLevels = useMemo(
+    () => skillLevelsByChar[character.id] ?? {},
+    [skillLevelsByChar, character.id]
+  );
+
+  const currentRotation = useMemo(
+    () => rotationsByChar[character.id] ?? [],
+    [rotationsByChar, character.id]
+  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ selectedCharId, buildsByChar, enemyState, teamIds, activeTeamBuffIds })
+      );
+    } catch {
+      // ignore storage quota
+    }
+  }, [selectedCharId, buildsByChar, enemyState, teamIds, activeTeamBuffIds]);
+
+  const getBuildForChar = (c: CharacterDef) => buildsByChar[c.id] ?? makeDefaultBuild(c);
+
+  const handleSelectFromRoster = (cid: number) => {
+    setSelectedCharId(cid);
+    // If not already in team, put in Slot 1 so team damage updates live
+    if (!teamIds.includes(cid)) {
+      setTeamIds((prev) => [cid, prev[1], prev[2], prev[3]]);
+    }
+  };
+
+  const handleSetTeamSlot = (slotIdx: number, cid: number | null) => {
+    setTeamIds((prev) => {
+      const next = [...prev];
+      if (cid !== null) {
+        // Swap if already in another slot
+        const existingIdx = next.indexOf(cid);
+        if (existingIdx !== -1 && existingIdx !== slotIdx) {
+          next[existingIdx] = next[slotIdx];
+        }
+      }
+      next[slotIdx] = cid;
+      return next;
+    });
+    if (cid !== null) {
+      setSelectedCharId(cid);
+    }
+  };
+
+  const handleToggleTeamBuff = (buffId: string) => {
+    setActiveTeamBuffIds((prev) =>
+      prev.includes(buffId) ? prev.filter((id) => id !== buffId) : [...prev, buffId]
+    );
+  };
+
+  const activeTeamBuffObjs = useMemo(
+    () => teamBuffs.filter((b) => activeTeamBuffIds.includes(b.id)),
+    [activeTeamBuffIds]
+  );
+
+  // Enemy state including active team DEF/RES shred debuffs
+  const effectiveEnemyState = useMemo<EnemyState>(() => {
+    let extraDef = 0;
+    let extraRes = 0;
+    for (const b of activeTeamBuffObjs) {
+      extraDef += b.effects.defShred || 0;
+      extraRes += b.effects.resShred || 0;
+    }
+    return {
+      ...enemyState,
+      defShredPct: enemyState.defShredPct + extraDef,
+      resShredPct: enemyState.resShredPct + extraRes,
+    };
+  }, [enemyState, activeTeamBuffObjs]);
+
+  const updateBuild = (patch: Partial<BuildConfig>) => {
+    setBuildsByChar((prev) => ({
+      ...prev,
+      [character.id]: {
+        ...(prev[character.id] ?? makeDefaultBuild(character)),
+        ...patch,
+      },
+    }));
+  };
+
+  const resetCurrentBuild = () => {
+    setBuildsByChar((prev) => ({
+      ...prev,
+      [character.id]: makeDefaultBuild(character),
+    }));
+  };
+
+  const selectedMotive = useMemo(
+    () => motives.find((m) => m.id === currentBuild.motiveId) ?? null,
+    [currentBuild.motiveId]
+  );
+  const selectedEpiphany = useMemo(
+    () => epiphanies.find((e) => e.id === currentBuild.epiphanyId) ?? null,
+    [currentBuild.epiphanyId]
+  );
+  const selectedEnemy = useMemo(
+    () => enemies.find((e) => e.id === enemyState.enemyId) ?? enemies[0],
+    [enemyState.enemyId]
+  );
+
+  const computedStats = useMemo(
+    () =>
+      computeCharacterStats(
+        character,
+        currentBuild,
+        meta,
+        selectedMotive,
+        selectedEpiphany,
+        enchants,
+        suits,
+        activeTeamBuffObjs
+      ),
+    [
+      character,
+      currentBuild,
+      selectedMotive,
+      selectedEpiphany,
+      activeTeamBuffObjs,
+    ]
+  );
+
+  const handleSkillLevel = (skillId: number, lv: number) => {
+    setSkillLevelsByChar((prev) => ({
+      ...prev,
+      [character.id]: {
+        ...(prev[character.id] ?? {}),
+        [skillId]: lv,
+      },
+    }));
+  };
+
+  const handleSetAllSkillLevels = (lv: number) => {
+    const next: Record<number, number> = {};
+    for (const s of character.skills) next[s.id] = lv;
+    setSkillLevelsByChar((prev) => ({ ...prev, [character.id]: next }));
+  };
+
+  const handleAddRotationBatch = (items: Omit<RotationItem, 'uid' | 'count'>[]) => {
+    setRotationsByChar((prev) => {
+      const list = [...(prev[character.id] ?? [])];
+      const now = Date.now();
+      items.forEach((item, idx) => {
+        // Only merge with the immediately preceding step so chronological buff/stack order is preserved!
+        const last = list[list.length - 1];
+        if (
+          last &&
+          last.skillId === item.skillId &&
+          last.itemId === item.itemId &&
+          last.isRawHit === item.isRawHit &&
+          !!last.isResonance === !!item.isResonance
+        ) {
+          list[list.length - 1] = {
+            ...last,
+            count: last.count + 1,
+          };
+        } else {
+          list.push({
+            ...item,
+            uid: `${item.skillId}-${item.itemId}-${now}-${idx}`,
+            count: 1,
+          });
+        }
+      });
+      return { ...prev, [character.id]: list };
+    });
+  };
+
+  const handleMoveRotationItem = (fromIdx: number, toIdx: number) => {
+    setRotationsByChar((prev) => {
+      const list = [...(prev[character.id] ?? [])];
+      if (toIdx < 0 || toIdx >= list.length || fromIdx === toIdx) return prev;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      return { ...prev, [character.id]: list };
+    });
+  };
+
+  const handleAddRotation = (item: Omit<RotationItem, 'uid' | 'count'>) => {
+    handleAddRotationBatch([item]);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#090b10]/85 backdrop-blur-md">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <img
+                src="./assets/ui/Silver_palace.png"
+                alt="Silver Palace"
+                className="w-9 h-9 rounded-lg object-cover shadow-md border border-[#e6c88a]/40 shrink-0"
+              />
+              <div className="font-display text-sm sm:text-base font-bold tracking-wider text-white">
+                SILVER PALACE <span className="text-[#e6c88a]">TOOLS</span>
+              </div>
+            </div>
+
+            {/* Tool Navigation Tabs */}
+            <nav className="flex items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10">
+              <button
+                type="button"
+                onClick={() => switchTool('calculator')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                  activeTool === 'calculator'
+                    ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                <Calculator className="w-3.5 h-3.5" />
+                <span>Damage Calculator</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchTool('pulls')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                  activeTool === 'pulls'
+                    ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Pull Tracker</span>
+              </button>
+            </nav>
+          </div>
+
+          {activeTool === 'calculator' && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowExportModal(true)}
+                title="Export or Import Builds, Attacks & Rotations"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#d4af68]/18 hover:bg-[#d4af68]/30 text-[#f3d99d] border border-[#d4af68]/40 transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Export / Import</span>
+              </button>
+              <button
+                type="button"
+                onClick={resetCurrentBuild}
+                title="Reset current character build to defaults"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/12 text-slate-300 border border-white/10 transition"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Reset Build</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
+        {activeTool === 'pulls' ? (
+          <PullTrackerView
+            gacha={gachaCatalog}
+            characters={characters}
+            motives={motives}
+          />
+        ) : (
+          <>
+        <CharacterSelector
+          characters={characters}
+          elements={meta.elements}
+          selectedId={character.id}
+          onSelect={handleSelectFromRoster}
+        />
+
+        <TeamBuilderPanel
+          characters={characters}
+          motives={motives}
+          epiphanies={epiphanies}
+          enchants={enchants}
+          suits={suits}
+          teamBuffs={teamBuffs}
+          meta={meta}
+          enemy={selectedEnemy}
+          enemyState={enemyState}
+          formula={formula}
+          teamIds={teamIds}
+          activeCharId={character.id}
+          buildsByChar={buildsByChar}
+          getBuildForChar={getBuildForChar}
+          skillLevelsByChar={skillLevelsByChar}
+          rotationsByChar={rotationsByChar}
+          activeTeamBuffIds={activeTeamBuffIds}
+          onSetTeamSlot={handleSetTeamSlot}
+          onSelectActiveChar={setSelectedCharId}
+          onToggleTeamBuff={handleToggleTeamBuff}
+          onSetActiveTeamBuffs={setActiveTeamBuffIds}
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* Left Column: Build & Target Enemy */}
+          <div className="lg:col-span-4 xl:col-span-4 space-y-4">
+            <BuildPanel
+              character={character}
+              build={currentBuild}
+              meta={meta}
+              motives={motives}
+              epiphanies={epiphanies}
+              enchants={enchants}
+              suits={suits}
+              onChange={updateBuild}
+              onResetOverrides={() =>
+                updateBuild({
+                  overrideAtk: '',
+                  overrideHp: '',
+                  overrideDef: '',
+                  overrideCritRate: '',
+                  overrideCritDmg: '',
+                })
+              }
+            />
+
+            <EnemyPanel
+              enemies={enemies}
+              elements={meta.elements}
+              meta={meta}
+              enemyState={enemyState}
+              formula={formula}
+              pursueBreakDef={computedStats.pursueBreakDef}
+              onChangeEnemy={(patch) => setEnemyState((prev) => ({ ...prev, ...patch }))}
+              onChangeFormula={(patch) => setFormula((prev) => ({ ...prev, ...patch }))}
+            />
+          </div>
+
+          {/* Right Column: Hero Sheet, Skills, Engine Hits & Rotation */}
+          <div className="lg:col-span-8 xl:col-span-8">
+            <SkillsDamageView
+              character={character}
+              build={currentBuild}
+              onChangeBuild={updateBuild}
+              selectedMotive={selectedMotive}
+              selectedEpiphany={selectedEpiphany}
+              enchants={enchants}
+              suits={suits}
+              activeTeamBuffs={activeTeamBuffObjs}
+              stats={computedStats}
+              enemy={selectedEnemy}
+              enemyState={effectiveEnemyState}
+              meta={meta}
+              formula={formula}
+              skillLevels={currentSkillLevels}
+              onChangeSkillLevel={handleSkillLevel}
+              onSetAllSkillLevels={handleSetAllSkillLevels}
+              rotation={currentRotation}
+              onAddToRotation={handleAddRotation}
+              onAddBatchToRotation={handleAddRotationBatch}
+              onMoveRotationItem={handleMoveRotationItem}
+              onUpdateRotationCount={(uid, count) =>
+                setRotationsByChar((prev) => ({
+                  ...prev,
+                  [character.id]: (prev[character.id] ?? []).map((x) =>
+                    x.uid === uid ? { ...x, count } : x
+                  ),
+                }))
+              }
+              onRemoveRotationItem={(uid) =>
+                setRotationsByChar((prev) => ({
+                  ...prev,
+                  [character.id]: (prev[character.id] ?? []).filter((x) => x.uid !== uid),
+                }))
+              }
+              onClearRotation={() =>
+                setRotationsByChar((prev) => ({ ...prev, [character.id]: [] }))
+              }
+            />
+          </div>
+        </div>
+          </>
+        )}
+      </main>
+
+      {showExportModal && activeTool === 'calculator' && (
+        <ExportImportModal
+          character={character}
+          build={currentBuild}
+          stats={computedStats}
+          motive={selectedMotive}
+          epiphany={selectedEpiphany}
+          enchants={enchants}
+          suits={suits}
+          enemy={selectedEnemy}
+          enemyState={enemyState}
+          effectiveEnemyState={effectiveEnemyState}
+          formula={formula}
+          meta={meta}
+          skillLevels={currentSkillLevels}
+          rotation={currentRotation}
+          teamIds={teamIds}
+          activeTeamBuffIds={activeTeamBuffIds}
+          activeTeamBuffObjs={activeTeamBuffObjs}
+          onImport={handleImportSnapshot}
+          onClose={() => setShowExportModal(false)}
+        />
+      )}
+    </div>
+  );
+}

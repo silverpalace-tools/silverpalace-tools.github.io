@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Anonymized per-UID-hash aggregate pull stats for Silver Palace Global Pull Tracker
+    match /pull_submissions/{uidHash} {
+      allow read: if true;
+
+      allow create, update: if uidHash.matches('^[a-f0-9]{16,64}$')
+        && request.resource.data.totalPulls is int
+        && request.resource.data.totalPulls >= 1
+        && request.resource.data.totalPulls <= 200000
+        && request.resource.data.total5Stars is int
+        && request.resource.data.total5Stars >= 0
+        && request.resource.data.total5Stars <= request.resource.data.totalPulls
+        && request.resource.data.total4Stars is int
+        && request.resource.data.total4Stars >= 0
+        && request.resource.data.total4Stars <= request.resource.data.totalPulls
+        && request.resource.data.total3Stars is int
+        && request.resource.data.total3Stars >= 0
+        && request.resource.data.region is string
+        && request.resource.data.region.size() <= 16;
+
+      allow delete: if false;
+    }
+  }
+}
