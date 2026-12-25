@@ -604,8 +604,8 @@ export const SkillsDamageView: React.FC<Props> = ({
       </section>
 
       {/* VIEW MODE BAR & GLOBAL SKILL LEVEL */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 bg-[#0e111a] p-1 rounded-xl border border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="grid grid-cols-3 sm:flex sm:items-center gap-1 bg-[#0e111a] p-1 rounded-xl border border-white/10 w-full sm:w-auto">
           {[
             { id: 'skills' as ViewTab, label: 'All Skills & Moves', icon: Flame },
             {

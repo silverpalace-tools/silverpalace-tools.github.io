@@ -302,7 +302,7 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
             automatically without duplicates.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <a
             href={extractorUrl}
             target="_blank"
@@ -502,7 +502,7 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
             </div>
 
             {/* Sub-Navigation Tabs */}
-            <div className="flex items-center gap-1 bg-[#0a0d14] p-1 rounded-xl border border-white/10">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 bg-[#0a0d14] p-1 rounded-xl border border-white/10 w-full sm:w-auto">
               {[
                 { id: 'overview' as TrackerTab, label: 'Overview & Pity', icon: BarChart3 },
                 {
@@ -527,14 +527,14 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
                     key={id}
                     type="button"
                     onClick={() => setSubTab(id)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
                       active
                         ? 'bg-[#d4af68]/20 text-[#f3d99d] border border-[#d4af68]/45'
                         : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{label}</span>
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{label}</span>
                   </button>
                 );
               })}
