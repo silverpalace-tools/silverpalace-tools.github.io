@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type {
   BuildConfig,
+  CatalystDef,
   CharacterDef,
   ComputedStats,
   DamageResult,
@@ -61,6 +62,7 @@ interface Props {
   selectedEpiphany: EpiphanyDef | null;
   enchants: EnchantDef[];
   suits: SubSuitDef[];
+  catalysts: CatalystDef[];
   activeTeamBuffs: TeamBuffDef[];
   stats: ComputedStats;
   enemy: EnemyDef;
@@ -108,6 +110,7 @@ export const SkillsDamageView: React.FC<Props> = ({
   selectedEpiphany,
   enchants,
   suits,
+  catalysts,
   activeTeamBuffs,
   stats,
   enemy,
@@ -263,6 +266,7 @@ export const SkillsDamageView: React.FC<Props> = ({
       epiphany: selectedEpiphany,
       enchants,
       suits,
+      catalysts,
       activeTeamBuffs,
       skillLevels,
       enemy,
@@ -282,6 +286,7 @@ export const SkillsDamageView: React.FC<Props> = ({
     selectedEpiphany,
     enchants,
     suits,
+    catalysts,
     activeTeamBuffs,
     rotation,
     skillLevels,
@@ -417,7 +422,14 @@ export const SkillsDamageView: React.FC<Props> = ({
               {
                 label: 'CRIT DMG',
                 val: `${(stats.critDmg * 100).toFixed(2)}%`,
-                sub: stats.abnCritDmg > 0.5 ? `Res ${(stats.abnCritDmg * 100).toFixed(1)}%` : '',
+                sub: [
+                  stats.chargeCritDmgBonus > 0
+                    ? `Chg +${(stats.chargeCritDmgBonus * 100).toFixed(1)}%`
+                    : '',
+                  stats.abnCritDmg > 0.5 ? `Res ${(stats.abnCritDmg * 100).toFixed(1)}%` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
                 accent: 'text-[#f3d99d]',
               },
               {
@@ -1815,6 +1827,16 @@ export const SkillsDamageView: React.FC<Props> = ({
                       ×{inspected.result.unstunMult.toFixed(4)}
                     </span>
                   </div>
+                  {inspected.result.enemyDmgTakenMult !== 1 && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">
+                        5a. Enemy DMG Taken (Trauma / Debuff)
+                      </span>
+                      <span className="text-rose-300 font-semibold">
+                        ×{inspected.result.enemyDmgTakenMult.toFixed(4)}
+                      </span>
+                    </div>
+                  )}
                   {inspected.result.isExecution && (
                     <div className="flex justify-between">
                       <span className="text-slate-400">

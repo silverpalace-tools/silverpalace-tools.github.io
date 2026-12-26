@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Check, Copy, Download, FileJson, FileText, Upload, X } from 'lucide-react';
 import type {
   BuildConfig,
+  CatalystDef,
   CharacterDef,
   ComputedStats,
   EnchantDef,
@@ -37,6 +38,7 @@ export interface CalculatorExportPayload {
     epiphany: string | null;
     endingEffects: string[];
     subEquipment: string[];
+    catalysts: string[];
   };
   computedStats: {
     baseAtk: number;
@@ -104,6 +106,7 @@ interface Props {
   epiphany: EpiphanyDef | null;
   enchants: EnchantDef[];
   suits: SubSuitDef[];
+  catalysts: CatalystDef[];
   enemy: EnemyDef;
   enemyState: EnemyState;
   effectiveEnemyState: EnemyState;
@@ -126,6 +129,7 @@ export const ExportImportModal: React.FC<Props> = ({
   epiphany,
   enchants,
   suits,
+  catalysts,
   enemy,
   enemyState,
   effectiveEnemyState,
@@ -153,12 +157,14 @@ export const ExportImportModal: React.FC<Props> = ({
       .map((s) => {
         const en = enchants.find((x) => x.id === s.enchantId);
         if (!en) return '';
-        const fac = en.factors[String(s.pips - 1)] ?? s.pips * 10000;
+        const maxPips = Math.max(1, Object.keys(en.factors || {}).length || 5);
+        const pips = Math.max(1, Math.min(maxPips, s.pips || 1));
+        const fac = en.factors[String(pips - 1)] ?? pips * 10000;
         const valStr =
           en.kind === 'skillLevel'
             ? `+${Math.round((en.baseValue * fac) / 10000)} Lv`
             : formatRawStatValue(en.attr, (en.baseValue * fac) / 10000);
-        return `${STAT_LABELS[en.attr] || en.attr} ${valStr} (${s.pips}p)`;
+        return `${STAT_LABELS[en.attr] || en.attr} ${valStr} (${pips}/${maxPips}p)`;
       })
       .filter(Boolean);
 
@@ -169,6 +175,24 @@ export const ExportImportModal: React.FC<Props> = ({
       const piece = suit?.pieces?.find((p) => p.slot === idx + 1);
       return `${slotNames[idx]}: ${piece?.name || suit?.name || slotCfg.suitId} (${slotCfg.rarity}★ Lv.${slotCfg.level} +${slotCfg.refine})`;
     });
+
+    const catalystSummary = (build.catalysts || [])
+      .filter((s) => s && s.catalystId !== null)
+      .map((s) => {
+        const cat = catalysts.find((c) => c.id === s.catalystId);
+        if (!cat) return '';
+        const extra: string[] = [];
+        if (!s.active) extra.push('OFF');
+        if (cat.modes && s.mode) {
+          const m = cat.modes.find((x) => x.id === s.mode);
+          if (m) extra.push(m.shortLabel);
+        }
+        if (cat.stackConfig && s.stacks !== undefined) {
+          extra.push(`${s.stacks} ${cat.stackConfig.label}`);
+        }
+        return extra.length > 0 ? `${cat.name} (${extra.join(', ')})` : cat.name;
+      })
+      .filter(Boolean);
 
     const attacks: CalculatorExportPayload['attacks'] = [];
     for (const sk of character.skills) {
@@ -246,6 +270,7 @@ export const ExportImportModal: React.FC<Props> = ({
           : null,
         endingEffects,
         subEquipment,
+        catalysts: catalystSummary,
       },
       computedStats: {
         baseAtk: stats.totalBaseAtk,
@@ -291,6 +316,7 @@ export const ExportImportModal: React.FC<Props> = ({
     epiphany,
     enchants,
     suits,
+    catalysts,
     enemy,
     enemyState,
     effectiveEnemyState,
@@ -314,6 +340,9 @@ export const ExportImportModal: React.FC<Props> = ({
       `- **Motive**: ${payload.gearSummary.motive || 'None'} (Passive: ${build.includeMotivePassive ? 'ON' : 'OFF'})`,
       `- **Epiphany**: ${payload.gearSummary.epiphany || 'None'} (Passive: ${build.includeEpiphanyPassive ? 'ON' : 'OFF'})${payload.gearSummary.endingEffects.length ? ` | Ending: ${payload.gearSummary.endingEffects.join(', ')}` : ''}`,
       `- **Sub-Equipment**: ${payload.gearSummary.subEquipment.join(' | ')} (4/4 Passive: ${build.includeSuitPassive ? 'ON' : 'OFF'})`,
+      ...(payload.gearSummary.catalysts.length
+        ? [`- **Reactor Catalysts**: ${payload.gearSummary.catalysts.join(' | ')}`]
+        : []),
       `- **Target**: ${enemy.name} Lv.${enemyState.level} (DEF ${payload.enemy.effectiveDef}, ${enemyState.isStunned ? 'Stunned' : 'Unstunned'}, K=${formula.defK}, Assist=${assistPct}%)${activeTeamBuffObjs.length ? ` | Team Buffs: ${activeTeamBuffObjs.map((b) => b.name).join(', ')}` : ''}`,
       '',
       '| Skill | Move | Lv | MV | Non-Crit | Crit | Avg |',

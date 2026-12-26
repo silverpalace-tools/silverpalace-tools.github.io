@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Award, Layers, RotateCcw, Sparkles, Sword, Sliders } from 'lucide-react';
+import { Atom, Award, Layers, RotateCcw, Sparkles, Sword, Sliders } from 'lucide-react';
 import type {
   BuildConfig,
+  CatalystDef,
+  CatalystSlotConfig,
   CharacterDef,
   EnchantDef,
   EpiphanyDef,
@@ -9,11 +11,17 @@ import type {
   MotiveDef,
   SubEquipmentSlotConfig,
   SubSuitDef,
+  TeamBuffDef,
 } from '../types';
 import {
+  CATALYST_SLOT_COSTS,
   formatRawStatValue,
   getActiveFourPieceSuitId,
+  getCharacterReactorCost,
+  getEffectiveCatalystStacks,
   getSubEquipmentPieceStats,
+  makeDefaultCatalystSlots,
+  REACTOR_POWER_LIMIT,
   STAT_LABELS,
 } from '../engine/damageCalculator';
 import { IconDropdown, type IconDropdownOption } from './IconDropdown';
@@ -26,6 +34,9 @@ interface Props {
   epiphanies: EpiphanyDef[];
   enchants: EnchantDef[];
   suits: SubSuitDef[];
+  catalysts: CatalystDef[];
+  squadReactorCost: number;
+  activeSquadCatalystBuffs: TeamBuffDef[];
   onChange: (patch: Partial<BuildConfig>) => void;
   onResetOverrides: () => void;
 }
@@ -40,6 +51,9 @@ export const BuildPanel: React.FC<Props> = ({
   epiphanies,
   enchants,
   suits,
+  catalysts,
+  squadReactorCost,
+  activeSquadCatalystBuffs,
   onChange,
   onResetOverrides,
 }) => {
@@ -258,6 +272,78 @@ export const BuildPanel: React.FC<Props> = ({
     }
     return out;
   }, [suits, subSlots]);
+
+  const catalystSlots = useMemo<
+    [CatalystSlotConfig, CatalystSlotConfig, CatalystSlotConfig]
+  >(() => {
+    if (build.catalysts && build.catalysts.length === 3) {
+      return build.catalysts;
+    }
+    return makeDefaultCatalystSlots();
+  }, [build.catalysts]);
+
+  const charReactorCost = useMemo(
+    () => getCharacterReactorCost(catalystSlots),
+    [catalystSlots]
+  );
+
+  const equippedCatalystIdSet = useMemo(
+    () =>
+      new Set(
+        catalystSlots
+          .map((s) => s.catalystId)
+          .filter((id): id is number => id !== null)
+      ),
+    [catalystSlots]
+  );
+
+  const updateCatalystSlot = (idx: number, patch: Partial<CatalystSlotConfig>) => {
+    const next = catalystSlots.map((s, i) => {
+      if (i !== idx) return s;
+      const updated = { ...s, ...patch };
+      // When switching to a different catalyst, reset mode/stacks cleanly and default active=true
+      if ('catalystId' in patch && patch.catalystId !== s.catalystId) {
+        return {
+          catalystId: patch.catalystId ?? null,
+          active: true,
+          mode: 'primary' as const,
+          stacks: undefined,
+        };
+      }
+      return updated;
+    }) as [CatalystSlotConfig, CatalystSlotConfig, CatalystSlotConfig];
+    onChange({ catalysts: next });
+  };
+
+  const catalystOptions = useMemo<IconDropdownOption<number>[]>(
+    () =>
+      catalysts.map((c) => {
+        const badgeTone: IconDropdownOption<number>['badgeTone'] =
+          c.scope === 'team'
+            ? 'emerald'
+            : c.scope === 'enemy'
+            ? 'rose'
+            : c.elementKey === 'Fire'
+            ? 'rose'
+            : c.elementKey === 'Thunder'
+            ? 'gold'
+            : c.elementKey === 'Gravity'
+            ? 'violet'
+            : c.scope === 'synergy'
+            ? 'sky'
+            : 'gold';
+        return {
+          value: c.id,
+          label: c.name,
+          sublabel: c.summary,
+          icon: c.icon,
+          badge: c.effectTag,
+          badgeTone,
+          keywords: `${c.effectTag} ${c.summary} ${c.desc} ${c.scope} ${c.synergyGroup || ''}`,
+        };
+      }),
+    [catalysts]
+  );
 
   const hasOverrides =
     build.overrideAtk !== '' ||
@@ -836,7 +922,7 @@ export const BuildPanel: React.FC<Props> = ({
                 <div className="rounded-lg bg-[#090b10] border border-white/8 p-2.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-semibold text-[#e6c88a]">
-                      Ending Effects (4 Slots · 1–5 Pips)
+                      Ending Effects (4 Slots · 1–5 / 1–3 Pips)
                     </span>
                     {endingEffectSlots.some((s) => s.enchantId !== null) && (
                       <button
@@ -863,8 +949,12 @@ export const BuildPanel: React.FC<Props> = ({
                       const ench = slot.enchantId
                         ? enchants.find((e) => e.id === slot.enchantId) ?? null
                         : null;
+                      const maxPips = ench
+                        ? Math.max(1, Object.keys(ench.factors || {}).length || 5)
+                        : 5;
+                      const clampedPips = Math.max(1, Math.min(maxPips, slot.pips || 1));
                       const fac = ench
-                        ? ench.factors[String(slot.pips - 1)] ?? slot.pips * 10000
+                        ? ench.factors[String(clampedPips - 1)] ?? clampedPips * 10000
                         : 10000;
                       const computedLabel = ench
                         ? ench.kind === 'skillLevel'
@@ -876,18 +966,26 @@ export const BuildPanel: React.FC<Props> = ({
                         <div key={idx} className="flex items-center gap-1.5">
                           <select
                             value={slot.enchantId ?? ''}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              const nextId = e.target.value ? Number(e.target.value) : null;
+                              const nextEnch = nextId
+                                ? enchants.find((x) => x.id === nextId) ?? null
+                                : null;
+                              const nextMax = nextEnch
+                                ? Math.max(1, Object.keys(nextEnch.factors || {}).length || 5)
+                                : 5;
                               updateEndingSlot(idx, {
-                                enchantId: e.target.value ? Number(e.target.value) : null,
-                              })
-                            }
+                                enchantId: nextId,
+                                pips: Math.min(slot.pips || 1, nextMax),
+                              });
+                            }}
                             className="sp-input flex-1 min-w-0 px-2 py-1 text-[11px]"
                           >
                             <option value="">Slot {idx + 1}: — Empty —</option>
                             {enchants.map((en) => (
                               <option key={en.id} value={en.id}>
                                 {en.kind === 'skillLevel'
-                                  ? `${en.attr} (+1/pip)`
+                                  ? `${en.attr} (+1/pip, max +${Object.keys(en.factors || {}).length || 3})`
                                   : `${STAT_LABELS[en.attr] || en.attr} (${formatRawStatValue(
                                       en.attr,
                                       en.baseValue
@@ -896,17 +994,17 @@ export const BuildPanel: React.FC<Props> = ({
                             ))}
                           </select>
 
-                          {/* 1-5 Diamond Pip Selector */}
-                          <div className="flex items-center gap-0.5 shrink-0">
-                            {[1, 2, 3, 4, 5].map((p) => {
-                              const lit = slot.enchantId !== null && slot.pips >= p;
+                          {/* Diamond Pip Selector (1-3 for Skill Lv, 1-5 for Stats; fixed width so column stays aligned) */}
+                          <div className="flex items-center gap-0.5 shrink-0 w-[78px]">
+                            {Array.from({ length: maxPips }, (_, i) => i + 1).map((p) => {
+                              const lit = slot.enchantId !== null && clampedPips >= p;
                               return (
                                 <button
                                   key={p}
                                   type="button"
                                   disabled={!slot.enchantId}
                                   onClick={() => updateEndingSlot(idx, { pips: p })}
-                                  title={`${p} / 5 pips`}
+                                  title={`${p} / ${maxPips} pips`}
                                   className={`w-3.5 h-3.5 rounded-sm text-[9px] flex items-center justify-center transition ${
                                     !slot.enchantId
                                       ? 'bg-white/4 text-transparent cursor-not-allowed'
@@ -1204,6 +1302,256 @@ export const BuildPanel: React.FC<Props> = ({
                 </div>
               </div>
             ) : null}
+          </div>
+
+          {/* Reactor Catalysts (3 Slots per Character, Slot Costs 1 / 2 / 4, Squad Power Limit 14) */}
+          <div className="bg-[#0c0f17] rounded-xl p-3 border border-white/8 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#e6c88a]">
+                <Atom className="w-3.5 h-3.5" />
+                <span>Reactor Catalysts (3 Slots)</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-[10.5px] font-mono-num">
+                <span className="px-1.5 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10">
+                  Char: {charReactorCost}
+                </span>
+                <span
+                  title="Total Reactor Power Limit across all 4 squad members (Slot costs: 1 / 2 / 4)"
+                  className={`px-1.5 py-0.5 rounded border font-semibold ${
+                    squadReactorCost > REACTOR_POWER_LIMIT
+                      ? 'bg-rose-500/20 text-rose-300 border-rose-400/50'
+                      : squadReactorCost > 0
+                      ? 'bg-[#d4af68]/18 text-[#f3d99d] border-[#d4af68]/45'
+                      : 'bg-white/5 text-slate-400 border-white/10'
+                  }`}
+                >
+                  Squad: {squadReactorCost}/{REACTOR_POWER_LIMIT}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {([0, 1, 2] as const).map((idx) => {
+                const slot = catalystSlots[idx];
+                const cat =
+                  slot.catalystId !== null
+                    ? catalysts.find((c) => c.id === slot.catalystId) ?? null
+                    : null;
+                const slotCost = CATALYST_SLOT_COSTS[idx];
+
+                // Detect active synergy pair on this character
+                const hasSynergyPartner =
+                  cat?.synergyWith?.some((partnerId) => equippedCatalystIdSet.has(partnerId)) ??
+                  false;
+                const enhancedByList = cat
+                  ? catalysts.filter(
+                      (other) =>
+                        other.synergyWith?.includes(cat.id) &&
+                        equippedCatalystIdSet.has(other.id)
+                    )
+                  : [];
+
+                const effectiveStacks =
+                  cat?.stackConfig
+                    ? getEffectiveCatalystStacks(cat, slot, equippedCatalystIdSet)
+                    : 0;
+
+                const scopeLabel =
+                  cat?.scope === 'team'
+                    ? 'Team-Wide'
+                    : cat?.scope === 'enemy'
+                    ? 'Enemy Debuff'
+                    : cat?.scope === 'synergy'
+                    ? 'Synergy'
+                    : 'Self';
+                const scopeCls =
+                  cat?.scope === 'team'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : cat?.scope === 'enemy'
+                    ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                    : cat?.scope === 'synergy'
+                    ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                    : 'bg-[#d4af68]/15 text-[#f3d99d] border-[#d4af68]/30';
+
+                return (
+                  <div
+                    key={idx}
+                    className={`rounded-lg p-2 border space-y-1.5 transition ${
+                      cat && slot.active
+                        ? 'border-[#d4af68]/35 bg-[#d4af68]/[0.03]'
+                        : 'border-white/6 bg-[#090b10]/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-slate-300">
+                          Catalyst {idx + 1}
+                        </span>
+                        <span className="text-[9.5px] font-mono-num text-slate-500">
+                          (Cost {slotCost})
+                        </span>
+                        {cat && (
+                          <span
+                            className={`text-[9.5px] px-1.5 py-0.2 rounded border font-medium ${scopeCls}`}
+                          >
+                            {scopeLabel}
+                          </span>
+                        )}
+                      </div>
+
+                      {cat && cat.scope !== 'synergy' && (
+                        <button
+                          type="button"
+                          onClick={() => updateCatalystSlot(idx, { active: !slot.active })}
+                          className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition ${
+                            slot.active
+                              ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50'
+                              : 'bg-white/5 text-slate-500 border-white/10 hover:text-slate-300'
+                          }`}
+                        >
+                          {slot.active ? 'Effect ON' : 'Effect OFF'}
+                        </button>
+                      )}
+                    </div>
+
+                    <IconDropdown
+                      options={catalystOptions}
+                      value={slot.catalystId}
+                      onChange={(val) => updateCatalystSlot(idx, { catalystId: val })}
+                      allowEmpty
+                      emptyLabel="— Empty Reactor Slot —"
+                      placeholder={`Select Catalyst ${idx + 1}...`}
+                      searchPlaceholder="Search Catalysts by name, tag, or effect..."
+                      fallbackIcon={<Atom className="w-4 h-4 text-slate-500" />}
+                    />
+
+                    {cat && (
+                      <div className="space-y-1.5 pt-0.5">
+                        {/* Dual-Mode Selector (Limestone, Hexogen, Concentrated Nitric Acid) */}
+                        {cat.modes && cat.modes.length > 0 && (
+                          <div className="grid grid-cols-2 gap-1">
+                            {cat.modes.map((m) => {
+                              const selected = (slot.mode || 'primary') === m.id;
+                              return (
+                                <button
+                                  key={m.id}
+                                  type="button"
+                                  onClick={() => updateCatalystSlot(idx, { mode: m.id })}
+                                  className={`px-2 py-1 rounded text-[10px] font-medium border transition text-center ${
+                                    selected
+                                      ? 'bg-[#d4af68]/22 text-[#f3d99d] border-[#d4af68]/55'
+                                      : 'bg-white/4 text-slate-400 border-white/8 hover:text-slate-200'
+                                  }`}
+                                >
+                                  {m.shortLabel}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* Stack Slider (Tiger's Eye, Golden Topaz, Wolframite) */}
+                        {cat.stackConfig && (
+                          <div className="space-y-1 bg-[#0b0e15] rounded-md px-2 py-1.5 border border-white/6">
+                            <div className="flex items-center justify-between text-[10.5px]">
+                              <span className="text-slate-400">
+                                {cat.stackConfig.label} Stacks:{' '}
+                                <strong className="font-mono-num text-white">
+                                  {effectiveStacks}/{cat.stackConfig.max}
+                                </strong>
+                              </span>
+                              <span className="font-mono-num font-semibold text-emerald-300">
+                                {formatRawStatValue(
+                                  cat.stackConfig.perStackAttr,
+                                  effectiveStacks * cat.stackConfig.perStackValue
+                                )}{' '}
+                                {cat.stackConfig.attackTypes?.includes('ChargeAttack')
+                                  ? 'Charged CD'
+                                  : STAT_LABELS[cat.stackConfig.perStackAttr] ||
+                                    cat.stackConfig.perStackAttr}
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={cat.stackConfig.min}
+                              max={cat.stackConfig.max}
+                              value={effectiveStacks}
+                              onChange={(e) =>
+                                updateCatalystSlot(idx, { stacks: Number(e.target.value) })
+                              }
+                              className="w-full accent-[#d4af68]"
+                            />
+                          </div>
+                        )}
+
+                        {/* Synergy Badges */}
+                        {cat.scope === 'synergy' && (
+                          <div
+                            className={`text-[10px] px-2 py-1 rounded border ${
+                              hasSynergyPartner
+                                ? 'bg-emerald-500/12 text-emerald-300 border-emerald-400/35'
+                                : 'bg-amber-500/10 text-amber-200/90 border-amber-400/30'
+                            }`}
+                          >
+                            {hasSynergyPartner
+                              ? `✓ Synergy Active: ${cat.synergyNote || cat.summary}`
+                              : `Pair with ${
+                                  cat.synergyWith
+                                    ?.map((pid) => catalysts.find((x) => x.id === pid)?.name)
+                                    .filter(Boolean)
+                                    .join(' / ') || 'matching Catalyst'
+                                } to activate`}
+                          </div>
+                        )}
+
+                        {enhancedByList.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {enhancedByList.map((enh) => (
+                              <span
+                                key={enh.id}
+                                className="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-300 border border-emerald-500/30"
+                              >
+                                ✓ {enh.name}: {enh.synergyNote}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        <p className="text-[10.5px] text-slate-400 leading-relaxed">
+                          {cat.desc}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Active Team-Wide Catalysts inherited from teammates in the Squad */}
+            {activeSquadCatalystBuffs.length > 0 && (
+              <div className="pt-1.5 border-t border-white/8 space-y-1">
+                <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                  Active Squad Reactor Auras
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {activeSquadCatalystBuffs.map((sb) => (
+                    <span
+                      key={sb.id}
+                      className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-emerald-500/12 text-emerald-300 border border-emerald-500/30"
+                    >
+                      {sb.icon && (
+                        <img
+                          src={`./${sb.icon}`}
+                          alt=""
+                          className="w-3.5 h-3.5 rounded-full object-contain"
+                        />
+                      )}
+                      <span>{sb.name}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

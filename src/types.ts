@@ -304,6 +304,52 @@ export interface SubSuitDef {
   pieces: SubEquipmentPieceDef[];
 }
 
+export interface CatalystModeDef {
+  id: 'primary' | 'alt';
+  label: string;
+  shortLabel: string;
+  stats: Record<string, number>;
+}
+
+export interface CatalystStackConfig {
+  label: string;
+  min: number;
+  max: number;
+  defaultStacks: number;
+  perStackAttr: string;
+  perStackValue: number;
+  attackTypes?: string[];
+  synergyBonusStacks?: Record<string, number>;
+}
+
+export interface CatalystDef {
+  id: number;
+  name: string;
+  gemType: number;
+  color: string;
+  effectTag: string;
+  synergyGroup: string | null;
+  scope: 'self' | 'team' | 'enemy' | 'synergy';
+  elementKey: ElementKey | null;
+  icon: string;
+  summary: string;
+  desc: string;
+  stats: Record<string, number>;
+  modes?: CatalystModeDef[];
+  stackConfig?: CatalystStackConfig;
+  attackTypes?: string[];
+  enemyDmgTakenPct?: number;
+  synergyWith?: number[];
+  synergyNote?: string;
+}
+
+export interface CatalystSlotConfig {
+  catalystId: number | null;
+  active: boolean;
+  mode?: 'primary' | 'alt';
+  stacks?: number;
+}
+
 export interface EnemyDef {
   id: number;
   name: string;
@@ -353,6 +399,9 @@ export interface BuildConfig {
     SubEquipmentSlotConfig
   ];
 
+  // Reactor Catalysts (up to 3 slots per character; slot costs 1 / 2 / 4, squad limit 14)
+  catalysts?: [CatalystSlotConfig, CatalystSlotConfig, CatalystSlotConfig];
+
   // Sub-Equipment & Manual Gear Stats (in human units: flat numbers or % points like 25 = 25%)
   subFlatAtk: number;
   subFlatHp: number;
@@ -401,16 +450,18 @@ export interface TeamBuffEffects {
   atkPct?: number;
   critRate?: number;
   critDmg?: number;
+  abnCritDmg?: number;
   allDmg?: number;
   elemDmg?: number;
   finalDmg?: number;
   defShred?: number;
   resShred?: number;
+  enemyDmgTaken?: number;
 }
 
 export interface TeamBuffDef {
   id: string;
-  category: 'Suit' | 'Epiphany' | 'Motive' | 'Character' | 'Consumable' | 'Debuff';
+  category: 'Suit' | 'Epiphany' | 'Motive' | 'Character' | 'Catalyst' | 'Consumable' | 'Debuff';
   name: string;
   source: string;
   desc: string;
@@ -420,6 +471,7 @@ export interface TeamBuffDef {
   suitId?: number;
   epiphanyId?: number;
   motiveId?: number;
+  catalystId?: number;
   effects: TeamBuffEffects;
 }
 
@@ -455,8 +507,10 @@ export interface ComputedStats {
 
   critRate: number;
   critDmg: number;
+  chargeCritDmgBonus: number;
   abnCritRate: number;
   abnCritDmg: number;
+  enemyDmgTakenBonus: number;
 
   allDmg: number;
   allElemDmg: number;
@@ -518,6 +572,7 @@ export interface DamageResult {
   resMult: number;
   unstunDr: number;
   unstunMult: number;
+  enemyDmgTakenMult: number;
   vulnMult: number;
   autoStunVulnMult: number;
   finalMult: number;

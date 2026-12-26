@@ -1,5 +1,7 @@
 import type {
   BuildConfig,
+  CatalystDef,
+  CatalystSlotConfig,
   CharacterDef,
   ComputedStats,
   DamageResult,
@@ -79,15 +81,152 @@ const FLAT_STAT_KEYS = new Set([
   'ATK_AbnElem_Master',
 ]);
 
+export const CATALYST_SLOT_COSTS = [1, 2, 4] as const;
+export const REACTOR_POWER_LIMIT = 14;
+
+export function makeDefaultCatalystSlots(): [
+  CatalystSlotConfig,
+  CatalystSlotConfig,
+  CatalystSlotConfig
+] {
+  return [
+    { catalystId: null, active: true },
+    { catalystId: null, active: true },
+    { catalystId: null, active: true },
+  ];
+}
+
+export function getCharacterReactorCost(catalysts?: CatalystSlotConfig[]): number {
+  if (!catalysts || catalysts.length === 0) return 0;
+  const equippedCount = catalysts.filter((s) => s && s.catalystId !== null).length;
+  let cost = 0;
+  for (let i = 0; i < Math.min(equippedCount, CATALYST_SLOT_COSTS.length); i++) {
+    cost += CATALYST_SLOT_COSTS[i];
+  }
+  return cost;
+}
+
+export function getEffectiveCatalystStacks(
+  cat: CatalystDef,
+  slot: CatalystSlotConfig,
+  equippedOnCharIds: Set<number>
+): number {
+  const sc = cat.stackConfig;
+  if (!sc) return 0;
+  let bonus = 0;
+  if (sc.synergyBonusStacks) {
+    for (const [synIdStr, extra] of Object.entries(sc.synergyBonusStacks)) {
+      if (equippedOnCharIds.has(Number(synIdStr))) {
+        bonus += extra;
+      }
+    }
+  }
+  const raw = slot.stacks !== undefined ? slot.stacks : sc.defaultStacks + bonus;
+  return Math.max(sc.min, Math.min(sc.max, Math.round(raw)));
+}
+
+/**
+ * Collects active team-wide / enemy-debuff Catalysts equipped on ANY character in the 4-member squad
+ * (e.g., Heavy Black Lead, Galena, Wolframite, Starbrite, Aurum Sand, Rhodonite, Asphaltnium)
+ * so they automatically buff every squad member without double-counting.
+ */
+export function collectSquadTeamCatalystBuffs(
+  squadBuilds: BuildConfig[],
+  catalystsCatalog: CatalystDef[]
+): TeamBuffDef[] {
+  if (!catalystsCatalog.length) return [];
+  const catMap = new Map(catalystsCatalog.map((c) => [c.id, c]));
+  const bestByCatId = new Map<number, TeamBuffDef>();
+
+  for (const b of squadBuilds) {
+    const slots = b.catalysts || [];
+    const charEquippedIds = new Set(
+      slots.map((s) => s?.catalystId).filter((id): id is number => id !== null && id !== undefined)
+    );
+    for (const slot of slots) {
+      if (!slot || !slot.active || slot.catalystId === null) continue;
+      const cat = catMap.get(slot.catalystId);
+      if (!cat || (cat.scope !== 'team' && cat.scope !== 'enemy')) continue;
+
+      const effects: TeamBuffDef['effects'] = {};
+      if (cat.stats.ATK_CriticalDamage) effects.critDmg = cat.stats.ATK_CriticalDamage / 100;
+      if (cat.stats.ATK_Abn_CriticalDamage) effects.abnCritDmg = cat.stats.ATK_Abn_CriticalDamage / 100;
+      if (cat.stats.ATK_Damage_Add_Rate) effects.allDmg = cat.stats.ATK_Damage_Add_Rate / 100;
+      if (cat.enemyDmgTakenPct) effects.enemyDmgTaken = cat.enemyDmgTakenPct;
+
+      let labelSuffix = '';
+      if (cat.stackConfig) {
+        const stacks = getEffectiveCatalystStacks(cat, slot, charEquippedIds);
+        const pct = (stacks * cat.stackConfig.perStackValue) / 100;
+        if (cat.stackConfig.perStackAttr === 'ATK_Multi') {
+          effects.atkPct = pct;
+        }
+        labelSuffix = ` (${stacks} ${cat.stackConfig.label})`;
+      }
+
+      const prev = bestByCatId.get(cat.id);
+      const prevScore =
+        (prev?.effects.atkPct || 0) +
+        (prev?.effects.critDmg || 0) +
+        (prev?.effects.abnCritDmg || 0) +
+        (prev?.effects.allDmg || 0) +
+        (prev?.effects.enemyDmgTaken || 0);
+      const nextScore =
+        (effects.atkPct || 0) +
+        (effects.critDmg || 0) +
+        (effects.abnCritDmg || 0) +
+        (effects.allDmg || 0) +
+        (effects.enemyDmgTaken || 0);
+
+      if (!prev || nextScore > prevScore) {
+        bestByCatId.set(cat.id, {
+          id: `squad_cat_${cat.id}`,
+          category: 'Catalyst',
+          name: `${cat.name}${labelSuffix}`,
+          source: 'Squad Reactor',
+          desc: cat.desc,
+          icon: cat.icon,
+          catalystId: cat.id,
+          effects,
+        });
+      }
+    }
+  }
+
+  return Array.from(bestByCatId.values());
+}
+
+/**
+ * Merges manually-selected Team Buffs with automatic Squad Reactor team Catalysts,
+ * preventing any Catalyst from double-counting if both equipped in Reactor and toggled in Team Buffs.
+ */
+export function mergeTeamBuffsWithSquadCatalysts(
+  manualTeamBuffs: TeamBuffDef[],
+  squadCatalystBuffs: TeamBuffDef[]
+): TeamBuffDef[] {
+  if (squadCatalystBuffs.length === 0) return manualTeamBuffs;
+  const squadCatIds = new Set(
+    squadCatalystBuffs
+      .map((b) => b.catalystId)
+      .filter((id): id is number => id !== undefined)
+  );
+  const filteredManual = manualTeamBuffs.filter(
+    (b) => b.catalystId === undefined || !squadCatIds.has(b.catalystId)
+  );
+  return [...filteredManual, ...squadCatalystBuffs];
+}
+
 export function formatRawStatValue(attr: string, rawValue: number): string {
   if (!attr) return '';
+  const sign = rawValue < 0 ? '-' : '+';
+  const abs = Math.abs(rawValue);
   if (FLAT_STAT_KEYS.has(attr)) {
-    return `+${Math.round(rawValue).toLocaleString()}`;
+    return `${sign}${Math.round(abs).toLocaleString()}`;
   }
-  if (attr === 'ATK_IgnoreTargetDefence' && Math.abs(rawValue) <= 100) {
-    return `+${rawValue.toFixed(1)}%`;
+  if (attr === 'ATK_IgnoreTargetDefence' && abs <= 100) {
+    return `${sign}${abs.toFixed(1)}%`;
   }
-  return `+${(rawValue / 100).toFixed(2)}%`;
+  return `${sign}${(abs / 100).toFixed(2)}%`;
 }
 
 export function getCharLevelScale(meta: GameMeta, level: number, breakLevel?: number) {
@@ -144,31 +283,45 @@ export function aggregateTeamBuffsForChar(
   let atkPct = 0;
   let critRate = 0;
   let critDmg = 0;
+  let abnCritDmg = 0;
   let allDmg = 0;
   let elemDmg = 0;
   let finalDmg = 0;
   let defShred = 0;
   let resShred = 0;
+  let enemyDmgTaken = 0;
 
   for (const tb of activeTeamBuffs) {
+    // Enemy debuffs always apply regardless of character element
+    defShred += tb.effects.defShred || 0;
+    resShred += tb.effects.resShred || 0;
+    enemyDmgTaken += tb.effects.enemyDmgTaken || 0;
+
     // If buff is restricted to a specific element, only apply to matching character
     if (tb.element && tb.element !== char.elementKey) {
-      // Enemy debuffs still apply regardless
-      defShred += tb.effects.defShred || 0;
-      resShred += tb.effects.resShred || 0;
       continue;
     }
     atkPct += tb.effects.atkPct || 0;
     critRate += tb.effects.critRate || 0;
     critDmg += tb.effects.critDmg || 0;
+    abnCritDmg += tb.effects.abnCritDmg || 0;
     allDmg += tb.effects.allDmg || 0;
     elemDmg += tb.effects.elemDmg || 0;
     finalDmg += tb.effects.finalDmg || 0;
-    defShred += tb.effects.defShred || 0;
-    resShred += tb.effects.resShred || 0;
   }
 
-  return { atkPct, critRate, critDmg, allDmg, elemDmg, finalDmg, defShred, resShred };
+  return {
+    atkPct,
+    critRate,
+    critDmg,
+    abnCritDmg,
+    allDmg,
+    elemDmg,
+    finalDmg,
+    defShred,
+    resShred,
+    enemyDmgTaken,
+  };
 }
 
 export function getSubEquipmentPieceStats(
@@ -217,7 +370,8 @@ export function computeCharacterStats(
   epiphany: EpiphanyDef | null,
   enchantsCatalog: EnchantDef[],
   suitsCatalog: SubSuitDef[],
-  activeTeamBuffs: TeamBuffDef[] = []
+  activeTeamBuffs: TeamBuffDef[] = [],
+  catalystsCatalog: CatalystDef[] = []
 ): ComputedStats {
   const tb = aggregateTeamBuffsForChar(char, activeTeamBuffs);
   const lvScale = getCharLevelScale(meta, build.charLevel, build.charBreak);
@@ -327,12 +481,13 @@ export function computeCharacterStats(
       }
     }
 
-    // Apply all 4 Ending Effect slots (each slot has 1..5 pips -> factor index 0..4)
+    // Apply all 4 Ending Effect slots (each slot has 1..maxPips pips -> 1..3 for Skill Lv, 1..5 for stats)
     for (const slot of build.endingEffects || []) {
       if (!slot || !slot.enchantId) continue;
       const ench = enchantsCatalog.find((e) => e.id === slot.enchantId);
       if (!ench) continue;
-      const pips = Math.max(1, Math.min(5, Math.round(slot.pips || 1)));
+      const maxPips = Math.max(1, Object.keys(ench.factors || {}).length || 5);
+      const pips = Math.max(1, Math.min(maxPips, Math.round(slot.pips || 1)));
       const fac = ench.factors[String(pips - 1)] ?? pips * 10000;
       if (ench.kind === 'skillLevel') {
         const lvGain = Math.round((ench.baseValue * fac) / 10000);
@@ -407,6 +562,70 @@ export function computeCharacterStats(
     }
   }
 
+  // Reactor Catalysts (up to 3 slots per character)
+  let chargeCritDmgBonus = 0;
+  let catalystEnemyDmgTaken = 0;
+  const catSlots = build.catalysts || [];
+  if (catSlots.length > 0 && catalystsCatalog.length > 0) {
+    const catMap = new Map(catalystsCatalog.map((c) => [c.id, c]));
+    const activeTeamCatIds = new Set(
+      activeTeamBuffs
+        .map((b) => b.catalystId)
+        .filter((id): id is number => id !== undefined)
+    );
+    const equippedCatIds = new Set(
+      catSlots
+        .map((s) => s?.catalystId)
+        .filter((id): id is number => id !== null && id !== undefined)
+    );
+    const appliedCatIds = new Set<number>();
+
+    for (const slot of catSlots) {
+      if (!slot || !slot.active || slot.catalystId === null) continue;
+      if (appliedCatIds.has(slot.catalystId)) continue;
+      const cat = catMap.get(slot.catalystId);
+      if (!cat) continue;
+      // Avoid double-counting team/enemy Catalysts already supplied via activeTeamBuffs
+      if ((cat.scope === 'team' || cat.scope === 'enemy') && activeTeamCatIds.has(cat.id)) {
+        continue;
+      }
+      appliedCatIds.add(cat.id);
+
+      // Static catalyst stats
+      for (const [k, v] of Object.entries(cat.stats || {})) {
+        applyPermyriadBag(bag, k, v);
+      }
+
+      // Dual-mode catalyst stats (e.g., Limestone Compression vs Internal Combustion, Hexogen Detonator vs Misfire)
+      if (cat.modes && cat.modes.length > 0) {
+        const chosenMode =
+          cat.modes.find((m) => m.id === (slot.mode || 'primary')) ?? cat.modes[0];
+        for (const [k, v] of Object.entries(chosenMode.stats || {})) {
+          applyPermyriadBag(bag, k, v);
+        }
+      }
+
+      // Stackable catalyst stats (e.g., Tiger's Eye Predation, Golden Topaz Stardust, Wolframite Devotion)
+      if (cat.stackConfig) {
+        const stacks = getEffectiveCatalystStacks(cat, slot, equippedCatIds);
+        const totalRaw = stacks * cat.stackConfig.perStackValue;
+        if (
+          cat.stackConfig.attackTypes?.includes('ChargeAttack') &&
+          cat.stackConfig.perStackAttr === 'ATK_CriticalDamage'
+        ) {
+          chargeCritDmgBonus += totalRaw / 10000;
+        } else {
+          applyPermyriadBag(bag, cat.stackConfig.perStackAttr, totalRaw);
+        }
+      }
+
+      // Enemy damage taken debuff (Asphaltnium Trauma: +3% DMG taken)
+      if (cat.enemyDmgTakenPct) {
+        catalystEnemyDmgTaken += cat.enemyDmgTakenPct / 100;
+      }
+    }
+  }
+
   // OutsideAttributeData.lua L816-820:
   // BaseValue_NoRatio = floor(base_float)
   // ExtraValue_NoRatio = floor(base_float * multi + add_float)
@@ -461,7 +680,8 @@ export function computeCharacterStats(
     (build.subCritRate + build.buffCritRate + tb.critRate) / 100;
   const abnCritDmg =
     (bag.ATK_Abn_CriticalDamage || 0) / 10000 +
-    (build.subCritDmg + build.buffCritDmg + tb.critDmg) / 100;
+    (build.subCritDmg + build.buffCritDmg + tb.critDmg + tb.abnCritDmg) / 100;
+  const enemyDmgTakenBonus = catalystEnemyDmgTaken + tb.enemyDmgTaken / 100;
 
   const elementDmg: Record<ElementKey, number> = {
     Fire: (bag.ATK_FireDamage_Add_Rate || 0) / 10000,
@@ -500,8 +720,10 @@ export function computeCharacterStats(
     finalDef,
     critRate,
     critDmg,
+    chargeCritDmgBonus,
     abnCritRate,
     abnCritDmg,
+    enemyDmgTakenBonus,
     allDmg:
       (bag.ATK_Damage_Add_Rate || 0) / 10000 +
       (build.subAllDmg + build.buffDmgBonus + tb.allDmg) / 100,
@@ -715,6 +937,7 @@ export function calculateHitDamage(
       resMult: 1,
       unstunDr: 0,
       unstunMult: 1,
+      enemyDmgTakenMult: 1,
       vulnMult: 1,
       autoStunVulnMult,
       finalMult: 1,
@@ -785,17 +1008,31 @@ export function calculateHitDamage(
       ? autoStunVulnMult
       : 1;
 
+  // Enemy Damage Taken debuff multiplier (e.g., Asphaltnium Trauma: DEF_Damage_Sub_Rate -3% -> 1.03x)
+  const enemyDmgTakenMult = isTruth
+    ? 1
+    : Math.max(0.05, 1 + (stats.enemyDmgTakenBonus || 0));
+
   // Final Damage Multiplier × Casual Mode Assist Rate (s_CSM_BC_AdaptiveDifficultySystem.lua L206-223)
   const assistRate =
     1 - (formula.parryAssist ? 0.04 : 0) - (formula.attackAssist ? 0.04 : 0);
   const finalMult = Math.max(0, (1 + stats.finalDmg) * assistRate);
 
   const usedCritRate = Math.min(1, Math.max(0, isAbn ? stats.abnCritRate : stats.critRate));
-  const usedCritDmg = Math.max(0, isAbn ? stats.abnCritDmg : stats.critDmg);
+  const extraChargeCd =
+    !isAbn && hit.attackType === 'ChargeAttack' ? stats.chargeCritDmgBonus || 0 : 0;
+  const usedCritDmg = Math.max(0, (isAbn ? stats.abnCritDmg : stats.critDmg) + extraChargeCd);
 
   const nonCrit = Math.max(
     0,
-    baseHit * dmgBonusMult * defMult * resMult * unstunMult * vulnMult * finalMult +
+    baseHit *
+      dmgBonusMult *
+      defMult *
+      resMult *
+      unstunMult *
+      enemyDmgTakenMult *
+      vulnMult *
+      finalMult +
       stats.finalFlatAdd
   );
   const crit = nonCrit * (1 + usedCritDmg);
@@ -825,6 +1062,7 @@ export function calculateHitDamage(
     resMult,
     unstunDr,
     unstunMult,
+    enemyDmgTakenMult,
     vulnMult,
     autoStunVulnMult,
     finalMult,

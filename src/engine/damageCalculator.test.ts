@@ -5,19 +5,24 @@ import motives from '../data/motives.json';
 import epiphanies from '../data/epiphanies.json';
 import enchants from '../data/enchants.json';
 import suits from '../data/suits.json';
+import catalysts from '../data/catalysts.json';
 import meta from '../data/meta.json';
 import {
   calculateHitDamage,
+  collectSquadTeamCatalystBuffs,
   computeAutoVulnerabilityMult,
   computeCharacterStats,
   getCharacterBasicCombo,
+  getCharacterReactorCost,
   getEnemyDefAtLevel,
   getSubEquipmentPieceStats,
+  mergeTeamBuffsWithSquadCatalysts,
   STAT_LABELS,
 } from './damageCalculator';
 import { simulateRotation } from './rotationSimulator';
 import type {
   BuildConfig,
+  CatalystDef,
   CharacterDef,
   EnchantDef,
   EnemyDef,
@@ -1084,5 +1089,206 @@ describe('Silver Palace Damage Calculator Engine', () => {
     expect(sixStrikes.resGaugeEndPct).toBeCloseTo(4.3, 1);
     // Total damage includes the auto-triggered explosion!
     expect(sixStrikes.totalNonCrit).toBeGreaterThan(oneCombo.totalNonCrit + 3600);
+  });
+
+  it('calculates Reactor Catalyst costs, personal/mode/stack effects, and squad-wide sharing without double-counting', () => {
+    const typedCatalysts = catalysts as unknown as CatalystDef[];
+    const boss = (enemies as unknown as EnemyDef[])[0];
+    expect(typedCatalysts.length).toBe(21);
+    for (const c of typedCatalysts) {
+      expect(c.icon).toMatch(/^assets\/catalysts\/icon_gem_\d+\.png$/);
+      expect(c.desc.length).toBeGreaterThan(10);
+    }
+
+    // Slot costs 1 | 2 | 4 -> 0, 1, 3, 7 (matches user's in-game 7/14 screenshot: 2 + 1 + 2 = 3 + 1 + 3 = 7)
+    expect(getCharacterReactorCost([])).toBe(0);
+    expect(
+      getCharacterReactorCost([
+        { catalystId: 21501031, active: true },
+        { catalystId: null, active: true },
+        { catalystId: null, active: true },
+      ])
+    ).toBe(1);
+    expect(
+      getCharacterReactorCost([
+        { catalystId: 21501034, active: true },
+        { catalystId: 21501035, active: true },
+        { catalystId: null, active: true },
+      ])
+    ).toBe(3);
+    expect(
+      getCharacterReactorCost([
+        { catalystId: 21501034, active: true },
+        { catalystId: 21501035, active: true },
+        { catalystId: 21501036, active: true },
+      ])
+    ).toBe(7);
+
+    // 1. Limestone (21501020) Dual Mode: Compression vs Internal Combustion
+    const baseStats = computeCharacterStats(munin, defaultBuild, typedMeta, null, null, [], [], [], typedCatalysts);
+    const limeSkill = computeCharacterStats(
+      munin,
+      {
+        ...defaultBuild,
+        catalysts: [
+          { catalystId: 21501020, active: true, mode: 'primary' },
+          { catalystId: null, active: true },
+          { catalystId: null, active: true },
+        ],
+      },
+      typedMeta,
+      null,
+      null,
+      [],
+      [],
+      [],
+      typedCatalysts
+    );
+    expect(limeSkill.atkPct - baseStats.atkPct).toBeCloseTo(-0.10, 5);
+    expect(limeSkill.selfSkillDmg - baseStats.selfSkillDmg).toBeCloseTo(0.172, 5);
+    expect(limeSkill.ultDmg - baseStats.ultDmg).toBeCloseTo(0, 5);
+
+    const limeUlt = computeCharacterStats(
+      munin,
+      {
+        ...defaultBuild,
+        catalysts: [
+          { catalystId: 21501020, active: true, mode: 'alt' },
+          { catalystId: null, active: true },
+          { catalystId: null, active: true },
+        ],
+      },
+      typedMeta,
+      null,
+      null,
+      [],
+      [],
+      [],
+      typedCatalysts
+    );
+    expect(limeUlt.atkPct - baseStats.atkPct).toBeCloseTo(-0.10, 5);
+    expect(limeUlt.selfSkillDmg - baseStats.selfSkillDmg).toBeCloseTo(0, 5);
+    expect(limeUlt.ultDmg - baseStats.ultDmg).toBeCloseTo(0.172, 5);
+
+    // 2. Tiger's Eye (21501018): +0.72% * 20 = +14.4% CRIT DMG on ChargeAttack ONLY
+    const tigerStats = computeCharacterStats(
+      munin,
+      {
+        ...defaultBuild,
+        catalysts: [
+          { catalystId: 21501018, active: true, stacks: 20 },
+          { catalystId: null, active: true },
+          { catalystId: null, active: true },
+        ],
+      },
+      typedMeta,
+      null,
+      null,
+      [],
+      [],
+      [],
+      typedCatalysts
+    );
+    expect(tigerStats.chargeCritDmgBonus).toBeCloseTo(0.144, 5);
+    const basicHit = { calType: 'Normal_Damage', attackType: 'BasicAttack', element: 'Gravity' as const, sourceAttr: 'Causer_ATK', scales: [1.0], adds: [0] };
+    const chargeHit = { ...basicHit, attackType: 'ChargeAttack' };
+    const eState: EnemyState = {
+      enemyId: boss.id,
+      level: 80,
+      isStunned: true,
+      defShredPct: 0,
+      resShredPct: 0,
+      customDefOverride: '',
+      customResOverride: '',
+      customUnstunDrOverride: '',
+      customHp: 0,
+    };
+    const rBasic = calculateHitDamage(basicHit, 1, tigerStats, boss, eState, typedMeta, { defK: 400, halveNegativeRes: true });
+    const rCharge = calculateHitDamage(chargeHit, 1, tigerStats, boss, eState, typedMeta, { defK: 400, halveNegativeRes: true });
+    expect(rBasic.usedCritDmg).toBeCloseTo(0.50, 5);
+    expect(rCharge.usedCritDmg).toBeCloseTo(0.644, 5);
+
+    // 3. Blaze Salts (21501034, +12% Ignis) + Squad Asphaltnium (21501037, +3% Enemy DMG Taken) on teammate
+    const teammateBuild: BuildConfig = {
+      ...defaultBuild,
+      catalysts: [
+        { catalystId: 21501037, active: true }, // Asphaltnium Trauma (+3% enemy DMG taken)
+        { catalystId: 21501038, active: true }, // Fluorescent Uranium (50s duration)
+        { catalystId: null, active: true },
+      ],
+    };
+    const dpsBuild: BuildConfig = {
+      ...defaultBuild,
+      catalysts: [
+        { catalystId: 21501034, active: true }, // Blaze Salts (+12% Ignis)
+        { catalystId: 21501035, active: true }, // Galmei (Synergy)
+        { catalystId: null, active: true },
+      ],
+    };
+    const squadBuffs = collectSquadTeamCatalystBuffs([teammateBuild, dpsBuild], typedCatalysts);
+    expect(squadBuffs.length).toBe(1);
+    expect(squadBuffs[0].catalystId).toBe(21501037);
+    expect(squadBuffs[0].effects.enemyDmgTaken).toBe(3);
+
+    // Deduplication: even if manual Team Buffs also include Asphaltnium, merging keeps only 1
+    const merged = mergeTeamBuffsWithSquadCatalysts(
+      [
+        {
+          id: 'cat_asphaltnium',
+          category: 'Catalyst',
+          name: 'Asphaltnium',
+          source: 'Manual',
+          desc: '',
+          icon: '',
+          catalystId: 21501037,
+          effects: { enemyDmgTaken: 3 },
+        },
+      ],
+      squadBuffs
+    );
+    expect(merged.length).toBe(1);
+
+    const dpsWithoutTrauma = computeCharacterStats(munin, dpsBuild, typedMeta, null, null, [], [], [], typedCatalysts);
+    const dpsWithTrauma = computeCharacterStats(munin, dpsBuild, typedMeta, null, null, [], [], merged, typedCatalysts);
+    expect(dpsWithoutTrauma.elementDmg.Fire).toBeCloseTo(0.12, 5);
+    expect(dpsWithTrauma.enemyDmgTakenBonus).toBeCloseTo(0.03, 5);
+
+    const dmgNoTrauma = calculateHitDamage(basicHit, 1, dpsWithoutTrauma, boss, eState, typedMeta, { defK: 400, halveNegativeRes: true });
+    const dmgWithTrauma = calculateHitDamage(basicHit, 1, dpsWithTrauma, boss, eState, typedMeta, { defK: 400, halveNegativeRes: true });
+    expect(dmgWithTrauma.enemyDmgTakenMult).toBeCloseTo(1.03, 5);
+    expect(dmgWithTrauma.nonCrit / dmgNoTrauma.nonCrit).toBeCloseTo(1.03, 5);
+
+    // 4. Wolframite + Green Vitriol + Lotus Agate synergy auto-stacks (10 -> 30 Devotion = +9.0% Team ATK)
+    const wolfBuild: BuildConfig = {
+      ...defaultBuild,
+      catalysts: [
+        { catalystId: 21501025, active: true }, // Wolframite
+        { catalystId: 21501026, active: true }, // Green Vitriol (+10)
+        { catalystId: 21501027, active: true }, // Lotus Agate (+10)
+      ],
+    };
+    const wolfBuffs = collectSquadTeamCatalystBuffs([wolfBuild], typedCatalysts);
+    expect(wolfBuffs[0].effects.atkPct).toBeCloseTo(9.0, 5);
+
+    // 5. Inactive toggle cleanly disables catalyst stats
+    const inactiveStats = computeCharacterStats(
+      munin,
+      {
+        ...defaultBuild,
+        catalysts: [
+          { catalystId: 21501021, active: false, mode: 'primary' }, // Hexogen OFF
+          { catalystId: null, active: true },
+          { catalystId: null, active: true },
+        ],
+      },
+      typedMeta,
+      null,
+      null,
+      [],
+      [],
+      [],
+      typedCatalysts
+    );
+    expect(inactiveStats.critRate).toBeCloseTo(baseStats.critRate, 5);
   });
 });

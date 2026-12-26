@@ -1,0 +1,439 @@
+[
+  {
+    "id": 21501018,
+    "name": "Tiger's Eye",
+    "gemType": 2,
+    "color": "#D55737",
+    "effectTag": "CRIT Bonus",
+    "synergyGroup": null,
+    "scope": "self",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_004.png",
+    "summary": "+0.72% Charged Attack CRIT DMG / Predation stack (max +14.4%)",
+    "desc": "For 20s after using a Tactical Assault, grants 1 stack of Predation on every Skill hit, up to 20 stacks. Each stack of Predation increases Charged Attack CRIT DMG by 0.72%.",
+    "stats": {},
+    "stackConfig": {
+      "label": "Predation",
+      "min": 0,
+      "max": 20,
+      "defaultStacks": 20,
+      "perStackAttr": "ATK_CriticalDamage",
+      "perStackValue": 72,
+      "attackTypes": [
+        "ChargeAttack"
+      ]
+    }
+  },
+  {
+    "id": 21501019,
+    "name": "Nightshine Pearl",
+    "gemType": 4,
+    "color": "#E3C045",
+    "effectTag": "Resonance Effect",
+    "synergyGroup": null,
+    "scope": "self",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_001.png",
+    "summary": "+7.2% Resonance CRIT DMG on Basic / Charged / Skill",
+    "desc": "For 20s after using a Tactical Assault, immediately gain 1 Polymorphic State, Composite State, and Mimetic State each. When all stacks of Polymorphic State, Composite State, and Mimetic State have been expended, regain 1 of each.\nPolymorphic State: Consumed when unleashing a skill, increasing the Resonance CRIT Multiplier of that skill's DMG by 7.2%.\nComposite State: Consumed when unleashing a Basic Attack, increasing the Resonance CRIT Multiplier of that Basic Attack's DMG by 7.2%.\nMimetic State: Consumed when unleashing a Charged Basic Attack, increasing the Resonance CRIT Multiplier of that Charged Basic Attack's DMG by 7.2%.",
+    "stats": {
+      "ATK_Abn_CriticalDamage": 720
+    },
+    "attackTypes": [
+      "BasicAttack",
+      "ChargeAttack",
+      "SelfSkill",
+      "AbnAttack"
+    ]
+  },
+  {
+    "id": 21501020,
+    "name": "Limestone",
+    "gemType": 5,
+    "color": "#9968EC",
+    "effectTag": "CRIT Bonus",
+    "synergyGroup": null,
+    "scope": "self",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_005.png",
+    "summary": "-10% ATK, +17.2% Skill DMG (or +17.2% Ultimate DMG)",
+    "desc": "Grants Compression for 20s after using a Tactical Assault. After using a Skill 8 times in total, Compression is replaced with Internal Combustion.\nCompression: Reduces ATK by 10% and increases Skill DMG by 17.2%.\nInternal Combustion: Reduces ATK by 10% and increases Ultimate DMG by 17.2%.",
+    "stats": {},
+    "modes": [
+      {
+        "id": "primary",
+        "label": "Compression (-10% ATK, +17.2% Skill DMG)",
+        "shortLabel": "Compression (Skill)",
+        "stats": {
+          "ATK_Multi": -1000,
+          "ATK_SelfSkillDamage_Add_Rate": 1720
+        }
+      },
+      {
+        "id": "alt",
+        "label": "Internal Combustion (-10% ATK, +17.2% Ult DMG)",
+        "shortLabel": "Combustion (Ult)",
+        "stats": {
+          "ATK_Multi": -1000,
+          "ATK_UltimateDamage_Add_Rate": 1720
+        }
+      }
+    ]
+  },
+  {
+    "id": 21501021,
+    "name": "Hexogen",
+    "gemType": 4,
+    "color": "#E3C045",
+    "effectTag": "CRIT Bonus",
+    "synergyGroup": null,
+    "scope": "self",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_001.png",
+    "summary": "+7.2% CRIT Rate (HP ≥ 80%) or -15% DEF (Misfire)",
+    "desc": "Grants Detonator for 20s after using a Tactical Assault. During this time, it changes to Misfire if the holder's current HP falls below 80%.\nDetonator: Increases CRIT Rate by 7.2%.\nMisfire: Reduces DEF by 15%.",
+    "stats": {},
+    "modes": [
+      {
+        "id": "primary",
+        "label": "Detonator (HP ≥ 80%: +7.2% CRIT Rate)",
+        "shortLabel": "Detonator (+7.2% CR)",
+        "stats": {
+          "ATK_CriticalChance": 720
+        }
+      },
+      {
+        "id": "alt",
+        "label": "Misfire (HP < 80%: -15% DEF)",
+        "shortLabel": "Misfire (-15% DEF)",
+        "stats": {
+          "DEF_Multi": -1500
+        }
+      }
+    ]
+  },
+  {
+    "id": 21501022,
+    "name": "Heavy Black Lead",
+    "gemType": 2,
+    "color": "#D55737",
+    "effectTag": "CRIT Bonus",
+    "synergyGroup": null,
+    "scope": "team",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_004.png",
+    "summary": "+14.4% Team CRIT DMG (50s, after 6 Parry Anticipation)",
+    "desc": "For 20s after using a Tactical Assault, grants 1 stack of Anticipation on a successful Parry. The first time 6 stacks of Anticipation are accumulated during this period, all characters in the team also gain 14.4% CRIT DMG for 50s.",
+    "stats": {
+      "ATK_CriticalDamage": 1440
+    }
+  },
+  {
+    "id": 21501023,
+    "name": "Concentrated Nitric Acid",
+    "gemType": 1,
+    "color": "#B8A8D8",
+    "effectTag": "Resonance Effect",
+    "synergyGroup": null,
+    "scope": "self",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_009.png",
+    "summary": "+7.2% Resonance CRIT Rate (HP ≥ 80%) or -15% DEF",
+    "desc": "For 20s after using a Tactical Assault, grants Nitric Acid. Nitric Acid is replaced by Volatilisation if the holder's HP falls below 80%.\nNitric Acid: Increases Resonance CRIT by 7.2%.\nVolatilisation: Reduces DEF by 15%.",
+    "stats": {},
+    "modes": [
+      {
+        "id": "primary",
+        "label": "Nitric Acid (HP ≥ 80%: +7.2% Res. CRIT)",
+        "shortLabel": "Nitric (+7.2% Res CR)",
+        "stats": {
+          "ATK_Abn_CriticalChance": 720
+        }
+      },
+      {
+        "id": "alt",
+        "label": "Volatilisation (HP < 80%: -15% DEF)",
+        "shortLabel": "Volatil. (-15% DEF)",
+        "stats": {
+          "DEF_Multi": -1500
+        }
+      }
+    ]
+  },
+  {
+    "id": 21501024,
+    "name": "Galena",
+    "gemType": 2,
+    "color": "#D55737",
+    "effectTag": "Resonance Effect",
+    "synergyGroup": null,
+    "scope": "team",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_004.png",
+    "summary": "+14.4% Team Resonance CRIT DMG (50s, after 6 Dodge Anticipation)",
+    "desc": "For 20s after using a Tactical Assault, grants 1 stack of Anticipation on a successful Dodge. The first time 6 stacks of Anticipation are accumulated during this period, all characters in the team will also see their Resonance CRIT Multiplier increase by 14.4% for 50s.",
+    "stats": {
+      "ATK_Abn_CriticalDamage": 1440
+    }
+  },
+  {
+    "id": 21501025,
+    "name": "Wolframite",
+    "gemType": 1,
+    "color": "#B8A8D8",
+    "effectTag": "Bleed",
+    "synergyGroup": "bleed",
+    "scope": "team",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_009.png",
+    "summary": "+0.3% Team ATK / Devotion stack (10 base, 20 w/ Green Vitriol, 30 w/ Lotus Agate)",
+    "desc": "Applies Bleed for 10s after using a Tactical Assault. Bleed: Reduces holder's HP by 1% and applies 1 stack of Devotion every second. Upon leaving the battlefield, each stack of Devotion grants all characters in the team an additional 0.3% ATK for 50s.",
+    "stats": {},
+    "stackConfig": {
+      "label": "Devotion",
+      "min": 0,
+      "max": 40,
+      "defaultStacks": 10,
+      "perStackAttr": "ATK_Multi",
+      "perStackValue": 30,
+      "synergyBonusStacks": {
+        "21501026": 10,
+        "21501027": 10
+      }
+    }
+  },
+  {
+    "id": 21501026,
+    "name": "Green Vitriol",
+    "gemType": 1,
+    "color": "#B8A8D8",
+    "effectTag": "Bleed",
+    "synergyGroup": "bleed",
+    "scope": "synergy",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_009.png",
+    "summary": "Synergy (Bleed): +1 Devotion/s (doubles Wolframite to 20 stacks = +6% Team ATK)",
+    "desc": "When gaining Bleed, converts it to Blood Sacrifice. Blood Sacrifice: All characters on the team lose 2% HP per second. Whenever the holder gains Devotion, they gain 1 additional stack.",
+    "stats": {},
+    "synergyWith": [
+      21501025
+    ],
+    "synergyNote": "+10 Devotion stacks on Wolframite (+3% extra Team ATK)"
+  },
+  {
+    "id": 21501027,
+    "name": "Lotus Agate",
+    "gemType": 1,
+    "color": "#B8A8D8",
+    "effectTag": "Bleed",
+    "synergyGroup": "bleed",
+    "scope": "synergy",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_009.png",
+    "summary": "Synergy (Bleed): Converts HP loss to heal & +1 Devotion/s (+3% extra Team ATK)",
+    "desc": "Triggers after using a Tactical Assault. Grants Baptism to all characters in the team for 50s after using a Tactical Assault. Baptism: Converts HP loss from Bleed/Blood Sacrifice into HP recovery. Gain 1 additional stack when Devotion is applied.",
+    "stats": {},
+    "synergyWith": [
+      21501025
+    ],
+    "synergyNote": "Heals Bleed & +10 Devotion stacks on Wolframite"
+  },
+  {
+    "id": 21501028,
+    "name": "Golden Topaz",
+    "gemType": 5,
+    "color": "#9968EC",
+    "effectTag": "Jovian",
+    "synergyGroup": "jovian",
+    "scope": "self",
+    "elementKey": "Gravity",
+    "icon": "assets/catalysts/icon_gem_005.png",
+    "summary": "+1% Gravitas DMG / Stardust stack (max +12% Gravitas DMG)",
+    "desc": "Grants the holder Jupiter for 12s after they use a Tactical Assault. Jupiter adds a stack of Stardust every second while active, and expires when the holder is attacked or Stardust reaches 12 stacks. As it expires, it expends all Stardust to trigger Comet Impact, which grants a Gravitas DMG Bonus equal to the number of Stardust stacks expended × 1% for 10s.",
+    "stats": {},
+    "stackConfig": {
+      "label": "Stardust",
+      "min": 0,
+      "max": 12,
+      "defaultStacks": 12,
+      "perStackAttr": "ATK_GravityDamage_Add_Rate",
+      "perStackValue": 100
+    }
+  },
+  {
+    "id": 21501029,
+    "name": "Titanite",
+    "gemType": 5,
+    "color": "#9968EC",
+    "effectTag": "Jovian",
+    "synergyGroup": "jovian",
+    "scope": "synergy",
+    "elementKey": "Gravity",
+    "icon": "assets/catalysts/icon_gem_005.png",
+    "summary": "Synergy (Jovian): 2x Stardust/s & regains Jupiter at 12 stacks",
+    "desc": "When equipped alongside Jupiter, gain an additional 1 stacks of Stardust per second. If you have 12 stacks of Stardust when this effect triggers, regain 1 stacks of Jupiter afterwards.",
+    "stats": {},
+    "synergyWith": [
+      21501028
+    ],
+    "synergyNote": "2x Stardust gain & Jupiter refresh on Golden Topaz"
+  },
+  {
+    "id": 21501030,
+    "name": "Starbrite",
+    "gemType": 5,
+    "color": "#9968EC",
+    "effectTag": "Jovian",
+    "synergyGroup": "jovian",
+    "scope": "team",
+    "elementKey": "Gravity",
+    "icon": "assets/catalysts/icon_gem_005.png",
+    "summary": "+3% Team DMG Bonus (50s, when ally triggers 12-stack Comet Impact)",
+    "desc": "Triggers after using a Tactical Assault. For the rest of the battle, whenever a character on the team triggers Comet Impact while having 12 stacks of Stardust, all characters in the team gain a 3% DMG Bonus for 50s.",
+    "stats": {
+      "ATK_Damage_Add_Rate": 300
+    },
+    "synergyWith": [
+      21501028
+    ]
+  },
+  {
+    "id": 21501031,
+    "name": "Tourmaline",
+    "gemType": 4,
+    "color": "#E3C045",
+    "effectTag": "Thundercall",
+    "synergyGroup": "thundercall",
+    "scope": "self",
+    "elementKey": "Thunder",
+    "icon": "assets/catalysts/icon_gem_001.png",
+    "summary": "+12% Fulmen DMG Bonus (10s, on Lightning Strike)",
+    "desc": "Grants the holder Thundercall for 20s after they use a Tactical Assault. While Thundercall is active, Basic Attacks grant 1 stack of Conductivity on hit. (CD: 1s) When Conductivity reaches 16 stacks, it is fully expended to trigger Lightning Strike, which grants a 12% Fulmen DMG Bonus for 10s.",
+    "stats": {
+      "ATK_ThunderDamage_Add_Rate": 1200
+    }
+  },
+  {
+    "id": 21501032,
+    "name": "Refined Tourmaline",
+    "gemType": 4,
+    "color": "#E3C045",
+    "effectTag": "Thundercall",
+    "synergyGroup": "thundercall",
+    "scope": "synergy",
+    "elementKey": "Thunder",
+    "icon": "assets/catalysts/icon_gem_001.png",
+    "summary": "Synergy (Thundercall): Halves Conductivity needed (16 → 8) & resets duration",
+    "desc": "When equipped alongside Thundercall, halves the number of Conductivity stacks required to trigger Lightning Strike. Triggering Lightning Strike resets Thundercall's duration.",
+    "stats": {},
+    "synergyWith": [
+      21501031
+    ],
+    "synergyNote": "8 stacks for Lightning Strike & resets Tourmaline duration"
+  },
+  {
+    "id": 21501033,
+    "name": "Aurum Sand",
+    "gemType": 4,
+    "color": "#E3C045",
+    "effectTag": "Thundercall",
+    "synergyGroup": "thundercall",
+    "scope": "team",
+    "elementKey": "Thunder",
+    "icon": "assets/catalysts/icon_gem_001.png",
+    "summary": "+3% Team DMG Bonus (50s, when ally triggers Lightning Strike)",
+    "desc": "Triggers after using a Tactical Assault. For the rest of the battle, whenever a character on the team triggers Lightning Strike, all characters in the team gain a 3% DMG Bonus for 50s.",
+    "stats": {
+      "ATK_Damage_Add_Rate": 300
+    },
+    "synergyWith": [
+      21501031
+    ]
+  },
+  {
+    "id": 21501034,
+    "name": "Blaze Salts",
+    "gemType": 2,
+    "color": "#D55737",
+    "effectTag": "Scorch",
+    "synergyGroup": "scorch",
+    "scope": "self",
+    "elementKey": "Fire",
+    "icon": "assets/catalysts/icon_gem_004.png",
+    "summary": "+12% Ignis DMG Bonus (10s, on Flame Burst)",
+    "desc": "Grants the holder Scorch for 20s after they use a Tactical Assault. While Scorch is active, a successful Parry or Dodge grants 1 stack of Anticipation. The first time the holder accumulates 8 stacks of Anticipation, 8 stacks of Anticipation are expended to trigger Flame Burst, which grants a 12% Ignis DMG Bonus for 10s.",
+    "stats": {
+      "ATK_FireDamage_Add_Rate": 1200
+    }
+  },
+  {
+    "id": 21501035,
+    "name": "Galmei",
+    "gemType": 2,
+    "color": "#D55737",
+    "effectTag": "Scorch",
+    "synergyGroup": "scorch",
+    "scope": "synergy",
+    "elementKey": "Fire",
+    "icon": "assets/catalysts/icon_gem_004.png",
+    "summary": "Synergy (Scorch): 2x Anticipation gain & resets Scorch duration",
+    "desc": "When equipped alongside Scorch, doubles the rate at which Anticipation is gained. Triggering Flame Burst resets Scorch's duration.",
+    "stats": {},
+    "synergyWith": [
+      21501034
+    ],
+    "synergyNote": "2x Anticipation & resets Blaze Salts Scorch duration"
+  },
+  {
+    "id": 21501036,
+    "name": "Rhodonite",
+    "gemType": 2,
+    "color": "#D55737",
+    "effectTag": "Scorch",
+    "synergyGroup": "scorch",
+    "scope": "team",
+    "elementKey": "Fire",
+    "icon": "assets/catalysts/icon_gem_004.png",
+    "summary": "+3% Team DMG Bonus (50s, when ally triggers Flame Burst)",
+    "desc": "Triggers after using a Tactical Assault. For the rest of the battle, whenever a character in the team triggers Flame Burst, all characters in the team gain a 3% DMG Bonus for 50s.",
+    "stats": {
+      "ATK_Damage_Add_Rate": 300
+    },
+    "synergyWith": [
+      21501034
+    ]
+  },
+  {
+    "id": 21501037,
+    "name": "Asphaltnium",
+    "gemType": 1,
+    "color": "#B8A8D8",
+    "effectTag": "Trauma",
+    "synergyGroup": "trauma",
+    "scope": "enemy",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_009.png",
+    "summary": "Trauma Debuff: Enemy takes +3% DMG (20s; 50s w/ Fluorescent Uranium)",
+    "desc": "Grants Trauma when a Tactical Assault hits the target. Trauma: Increases DMG taken by 3% for 20s.",
+    "stats": {},
+    "enemyDmgTakenPct": 3
+  },
+  {
+    "id": 21501038,
+    "name": "Fluorescent Uranium",
+    "gemType": 1,
+    "color": "#B8A8D8",
+    "effectTag": "Trauma",
+    "synergyGroup": "trauma",
+    "scope": "synergy",
+    "elementKey": null,
+    "icon": "assets/catalysts/icon_gem_009.png",
+    "summary": "Synergy (Trauma): Extends Asphaltnium Trauma duration from 20s to 50s",
+    "desc": "When equipped alongside Trauma, increases Trauma's duration to 50s.",
+    "stats": {},
+    "synergyWith": [
+      21501037
+    ],
+    "synergyNote": "Extends Asphaltnium Trauma (+3% DMG Taken) to 50s"
+  }
+]

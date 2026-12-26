@@ -1,5 +1,6 @@
 import type {
   BuildConfig,
+  CatalystDef,
   CharacterDef,
   ComputedStats,
   DamageResult,
@@ -259,6 +260,7 @@ export function simulateRotation(params: {
   epiphany: EpiphanyDef | null;
   enchants: EnchantDef[];
   suits: SubSuitDef[];
+  catalysts?: CatalystDef[];
   activeTeamBuffs: TeamBuffDef[];
   skillLevels: Record<number, number>;
   enemy: EnemyDef;
@@ -276,6 +278,7 @@ export function simulateRotation(params: {
     epiphany,
     enchants,
     suits,
+    catalysts = [],
     activeTeamBuffs,
     skillLevels,
     enemy,
@@ -305,7 +308,8 @@ export function simulateRotation(params: {
     epiphany,
     enchants,
     suits,
-    activeTeamBuffs
+    activeTeamBuffs,
+    catalysts
   );
 
   const resDef = meta.resonances?.find((r) => r.elementKey === character.elementKey) ?? null;

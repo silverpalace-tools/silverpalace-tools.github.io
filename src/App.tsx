@@ -5,12 +5,14 @@ import rawMotives from './data/motives.json';
 import rawEpiphanies from './data/epiphanies.json';
 import rawEnchants from './data/enchants.json';
 import rawSuits from './data/suits.json';
+import rawCatalysts from './data/catalysts.json';
 import rawEnemies from './data/enemies.json';
 import rawTeamBuffs from './data/teamBuffs.json';
 import rawMeta from './data/meta.json';
 import rawGacha from './data/gacha.json';
 import type {
   BuildConfig,
+  CatalystDef,
   CharacterDef,
   EnchantDef,
   EnemyDef,
@@ -22,7 +24,13 @@ import type {
   SubSuitDef,
   TeamBuffDef,
 } from './types';
-import { computeCharacterStats } from './engine/damageCalculator';
+import {
+  collectSquadTeamCatalystBuffs,
+  computeCharacterStats,
+  getCharacterReactorCost,
+  makeDefaultCatalystSlots,
+  mergeTeamBuffsWithSquadCatalysts,
+} from './engine/damageCalculator';
 import type { GachaCatalog } from './engine/pullTracker';
 import { CharacterSelector } from './components/CharacterSelector';
 import { TeamBuilderPanel } from './components/TeamBuilderPanel';
@@ -42,6 +50,7 @@ const motives = rawMotives as unknown as MotiveDef[];
 const epiphanies = rawEpiphanies as unknown as EpiphanyDef[];
 const enchants = rawEnchants as unknown as EnchantDef[];
 const suits = rawSuits as unknown as SubSuitDef[];
+const catalysts = rawCatalysts as unknown as CatalystDef[];
 const enemies = rawEnemies as unknown as EnemyDef[];
 const teamBuffs = rawTeamBuffs as unknown as TeamBuffDef[];
 const meta = rawMeta as unknown as GameMeta;
@@ -89,6 +98,8 @@ function makeDefaultBuild(char: CharacterDef): BuildConfig {
       { suitId: null, rarity: 5, level: 60, refine: 0 },
       { suitId: null, rarity: 5, level: 60, refine: 0 },
     ],
+
+    catalysts: makeDefaultCatalystSlots(),
 
     subFlatAtk: 0,
     subFlatHp: 0,
@@ -341,11 +352,39 @@ export default function App() {
     [activeTeamBuffIds]
   );
 
+  // Squad Reactor power cost & automatic team-wide Catalyst buffs (Asphaltnium, Heavy Black Lead, Wolframite, etc.)
+  const squadBuilds = useMemo(
+    () =>
+      teamIds
+        .filter((id): id is number => id !== null)
+        .map((id) => {
+          const c = characters.find((x) => x.id === id);
+          return c ? buildsByChar[c.id] ?? makeDefaultBuild(c) : null;
+        })
+        .filter((b): b is BuildConfig => b !== null),
+    [teamIds, buildsByChar]
+  );
+
+  const squadReactorCost = useMemo(
+    () => squadBuilds.reduce((sum, b) => sum + getCharacterReactorCost(b.catalysts), 0),
+    [squadBuilds]
+  );
+
+  const squadCatalystBuffs = useMemo(
+    () => collectSquadTeamCatalystBuffs(squadBuilds, catalysts),
+    [squadBuilds]
+  );
+
+  const effectiveTeamBuffObjs = useMemo(
+    () => mergeTeamBuffsWithSquadCatalysts(activeTeamBuffObjs, squadCatalystBuffs),
+    [activeTeamBuffObjs, squadCatalystBuffs]
+  );
+
   // Enemy state including active team DEF/RES shred debuffs
   const effectiveEnemyState = useMemo<EnemyState>(() => {
     let extraDef = 0;
     let extraRes = 0;
-    for (const b of activeTeamBuffObjs) {
+    for (const b of effectiveTeamBuffObjs) {
       extraDef += b.effects.defShred || 0;
       extraRes += b.effects.resShred || 0;
     }
@@ -354,7 +393,7 @@ export default function App() {
       defShredPct: enemyState.defShredPct + extraDef,
       resShredPct: enemyState.resShredPct + extraRes,
     };
-  }, [enemyState, activeTeamBuffObjs]);
+  }, [enemyState, effectiveTeamBuffObjs]);
 
   const updateBuild = (patch: Partial<BuildConfig>) => {
     setBuildsByChar((prev) => ({
@@ -396,14 +435,15 @@ export default function App() {
         selectedEpiphany,
         enchants,
         suits,
-        activeTeamBuffObjs
+        effectiveTeamBuffObjs,
+        catalysts
       ),
     [
       character,
       currentBuild,
       selectedMotive,
       selectedEpiphany,
-      activeTeamBuffObjs,
+      effectiveTeamBuffObjs,
     ]
   );
 
@@ -590,6 +630,7 @@ export default function App() {
           epiphanies={epiphanies}
           enchants={enchants}
           suits={suits}
+          catalysts={catalysts}
           teamBuffs={teamBuffs}
           meta={meta}
           enemy={selectedEnemy}
@@ -619,6 +660,9 @@ export default function App() {
               epiphanies={epiphanies}
               enchants={enchants}
               suits={suits}
+              catalysts={catalysts}
+              squadReactorCost={squadReactorCost}
+              activeSquadCatalystBuffs={squadCatalystBuffs}
               onChange={updateBuild}
               onResetOverrides={() =>
                 updateBuild({
@@ -653,7 +697,8 @@ export default function App() {
               selectedEpiphany={selectedEpiphany}
               enchants={enchants}
               suits={suits}
-              activeTeamBuffs={activeTeamBuffObjs}
+              catalysts={catalysts}
+              activeTeamBuffs={effectiveTeamBuffObjs}
               stats={computedStats}
               enemy={selectedEnemy}
               enemyState={effectiveEnemyState}
@@ -702,6 +747,7 @@ export default function App() {
           epiphany={selectedEpiphany}
           enchants={enchants}
           suits={suits}
+          catalysts={catalysts}
           enemy={selectedEnemy}
           enemyState={enemyState}
           effectiveEnemyState={effectiveEnemyState}
@@ -711,7 +757,7 @@ export default function App() {
           rotation={currentRotation}
           teamIds={teamIds}
           activeTeamBuffIds={activeTeamBuffIds}
-          activeTeamBuffObjs={activeTeamBuffObjs}
+          activeTeamBuffObjs={effectiveTeamBuffObjs}
           onImport={handleImportSnapshot}
           onClose={() => setShowExportModal(false)}
         />

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type {
   BuildConfig,
+  CatalystDef,
   CharacterDef,
   EnchantDef,
   EnemyDef,
@@ -24,8 +25,12 @@ import type {
 } from '../types';
 import {
   calculateHitDamage,
+  collectSquadTeamCatalystBuffs,
   computeCharacterStats,
   getActiveFourPieceSuitId,
+  getCharacterReactorCost,
+  mergeTeamBuffsWithSquadCatalysts,
+  REACTOR_POWER_LIMIT,
 } from '../engine/damageCalculator';
 import { simulateRotation } from '../engine/rotationSimulator';
 import { IconDropdown, type IconDropdownOption } from './IconDropdown';
@@ -37,6 +42,7 @@ interface Props {
   epiphanies: EpiphanyDef[];
   enchants: EnchantDef[];
   suits: SubSuitDef[];
+  catalysts: CatalystDef[];
   teamBuffs: TeamBuffDef[];
   meta: GameMeta;
   enemy: EnemyDef;
@@ -63,9 +69,11 @@ function formatBuffEffectPills(tb: TeamBuffDef): string[] {
   if (e.atkPct) pills.push(`+${e.atkPct}% ATK`);
   if (e.critRate) pills.push(`+${e.critRate}% CR`);
   if (e.critDmg) pills.push(`+${e.critDmg}% CD`);
+  if (e.abnCritDmg) pills.push(`+${e.abnCritDmg}% Res CD`);
   if (e.allDmg) pills.push(`+${e.allDmg}% DMG`);
   if (e.elemDmg) pills.push(`+${e.elemDmg}% ${tb.element || 'Elem'} DMG`);
   if (e.finalDmg) pills.push(`+${e.finalDmg}% Final`);
+  if (e.enemyDmgTaken) pills.push(`+${e.enemyDmgTaken}% DMG Taken`);
   if (e.defShred) pills.push(`-${e.defShred}% DEF`);
   if (e.resShred) pills.push(`-${e.resShred}% RES`);
   return pills;
@@ -77,6 +85,7 @@ export const TeamBuilderPanel: React.FC<Props> = ({
   epiphanies,
   enchants,
   suits,
+  catalysts,
   teamBuffs,
   meta,
   enemy,
@@ -112,12 +121,34 @@ export const TeamBuilderPanel: React.FC<Props> = ({
     [teamIds, characters]
   );
 
+  // Squad builds, Reactor Power Cost, and automatic team-wide Catalyst auras
+  const squadBuilds = useMemo(
+    () => squadChars.filter((c): c is CharacterDef => c !== null).map((c) => getBuildForChar(c)),
+    [squadChars, getBuildForChar]
+  );
+
+  const squadReactorCost = useMemo(
+    () => squadBuilds.reduce((sum, b) => sum + getCharacterReactorCost(b.catalysts), 0),
+    [squadBuilds]
+  );
+
+  const squadCatalystBuffs = useMemo(
+    () => collectSquadTeamCatalystBuffs(squadBuilds, catalysts),
+    [squadBuilds, catalysts]
+  );
+
+  const mergedBuffObjs = useMemo(
+    () => mergeTeamBuffsWithSquadCatalysts(activeBuffObjs, squadCatalystBuffs),
+    [activeBuffObjs, squadCatalystBuffs]
+  );
+
   // Detect buffs that naturally match characters / gear currently in the 4-person squad
   const squadMatchedBuffIds = useMemo(() => {
     const charIdSet = new Set(teamIds.filter((x): x is number => x !== null));
     const motiveIdSet = new Set<number>();
     const epiIdSet = new Set<number>();
     const suitIdSet = new Set<number>();
+    const catalystIdSet = new Set<number>();
 
     for (const c of squadChars) {
       if (!c) continue;
@@ -126,6 +157,9 @@ export const TeamBuilderPanel: React.FC<Props> = ({
       if (b.epiphanyId) epiIdSet.add(b.epiphanyId);
       const activeSuitId = getActiveFourPieceSuitId(b.subEquipment) ?? b.suitId;
       if (activeSuitId) suitIdSet.add(activeSuitId);
+      for (const slot of b.catalysts || []) {
+        if (slot?.catalystId) catalystIdSet.add(slot.catalystId);
+      }
     }
 
     const matched = new Set<string>();
@@ -134,6 +168,7 @@ export const TeamBuilderPanel: React.FC<Props> = ({
       if (tb.motiveId && motiveIdSet.has(tb.motiveId)) matched.add(tb.id);
       if (tb.epiphanyId && epiIdSet.has(tb.epiphanyId)) matched.add(tb.id);
       if (tb.suitId && suitIdSet.has(tb.suitId)) matched.add(tb.id);
+      if (tb.catalystId && catalystIdSet.has(tb.catalystId)) matched.add(tb.id);
     }
     return matched;
   }, [teamIds, squadChars, getBuildForChar, teamBuffs]);
@@ -142,7 +177,7 @@ export const TeamBuilderPanel: React.FC<Props> = ({
   const teamEnemyState = useMemo<EnemyState>(() => {
     let extraDefShred = 0;
     let extraResShred = 0;
-    for (const b of activeBuffObjs) {
+    for (const b of mergedBuffObjs) {
       extraDefShred += b.effects.defShred || 0;
       extraResShred += b.effects.resShred || 0;
     }
@@ -151,7 +186,7 @@ export const TeamBuilderPanel: React.FC<Props> = ({
       defShredPct: enemyState.defShredPct + extraDefShred,
       resShredPct: enemyState.resShredPct + extraResShred,
     };
-  }, [enemyState, activeBuffObjs]);
+  }, [enemyState, mergedBuffObjs]);
 
   // Compute damage summary for every squad member!
   const squadResults = useMemo(() => {
@@ -171,8 +206,16 @@ export const TeamBuilderPanel: React.FC<Props> = ({
         epiphany,
         enchants,
         suits,
-        activeBuffObjs
+        mergedBuffObjs,
+        catalysts
       );
+      const equippedCatalysts = (build.catalysts || [])
+        .filter((s) => s && s.catalystId !== null)
+        .map((s) => ({
+          slot: s,
+          def: catalysts.find((x) => x.id === s.catalystId) ?? null,
+        }))
+        .filter((x): x is { slot: NonNullable<typeof x.slot>; def: CatalystDef } => x.def !== null);
 
       const skLvs = skillLevelsByChar[c.id] ?? {};
       const rot = rotationsByChar[c.id] ?? [];
@@ -226,7 +269,8 @@ export const TeamBuilderPanel: React.FC<Props> = ({
           epiphany,
           enchants,
           suits,
-          activeTeamBuffs: activeBuffObjs,
+          catalysts,
+          activeTeamBuffs: mergedBuffObjs,
           skillLevels: skLvs,
           enemy,
           enemyState: teamEnemyState,
@@ -249,6 +293,7 @@ export const TeamBuilderPanel: React.FC<Props> = ({
         motive,
         epiphany,
         suit,
+        equippedCatalysts,
         stats,
         basicAvg,
         skillAvg,
@@ -268,8 +313,9 @@ export const TeamBuilderPanel: React.FC<Props> = ({
     epiphanies,
     enchants,
     suits,
+    catalysts,
     meta,
-    activeBuffObjs,
+    mergedBuffObjs,
     skillLevelsByChar,
     rotationsByChar,
     enemy,
@@ -314,18 +360,30 @@ export const TeamBuilderPanel: React.FC<Props> = ({
   }, [teamBuffs, buffCat, squadMatchedBuffIds]);
 
   const buffTotalsSummary = useMemo(() => {
-    const t = { atkPct: 0, critRate: 0, critDmg: 0, allDmg: 0, elemDmg: 0, defShred: 0, resShred: 0 };
-    for (const b of activeBuffObjs) {
+    const t = {
+      atkPct: 0,
+      critRate: 0,
+      critDmg: 0,
+      abnCritDmg: 0,
+      allDmg: 0,
+      elemDmg: 0,
+      enemyDmgTaken: 0,
+      defShred: 0,
+      resShred: 0,
+    };
+    for (const b of mergedBuffObjs) {
       t.atkPct += b.effects.atkPct || 0;
       t.critRate += b.effects.critRate || 0;
       t.critDmg += b.effects.critDmg || 0;
+      t.abnCritDmg += b.effects.abnCritDmg || 0;
       t.allDmg += b.effects.allDmg || 0;
       t.elemDmg += b.effects.elemDmg || 0;
+      t.enemyDmgTaken += b.effects.enemyDmgTaken || 0;
       t.defShred += b.effects.defShred || 0;
       t.resShred += b.effects.resShred || 0;
     }
     return t;
-  }, [activeBuffObjs]);
+  }, [mergedBuffObjs]);
 
   return (
     <section className="sp-panel rounded-2xl overflow-hidden">
@@ -347,9 +405,21 @@ export const TeamBuilderPanel: React.FC<Props> = ({
               <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/8 text-slate-300 font-mono-num">
                 {teamIds.filter((x) => x !== null).length}/4 Members
               </span>
-              {activeBuffObjs.length > 0 && (
+              {squadReactorCost > 0 && (
+                <span
+                  title="Squad Reactor Catalyst Power Limit (Slot costs: 1 / 2 / 4)"
+                  className={`text-[11px] px-2 py-0.5 rounded-full border font-mono-num ${
+                    squadReactorCost > REACTOR_POWER_LIMIT
+                      ? 'bg-rose-500/20 text-rose-300 border-rose-400/45'
+                      : 'bg-[#d4af68]/18 text-[#f3d99d] border-[#d4af68]/35'
+                  }`}
+                >
+                  Reactor {squadReactorCost}/{REACTOR_POWER_LIMIT}
+                </span>
+              )}
+              {mergedBuffObjs.length > 0 && (
                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/18 text-emerald-300 border border-emerald-500/30 font-mono-num">
-                  {activeBuffObjs.length} Team Buffs Active
+                  {mergedBuffObjs.length} Team Buffs Active
                 </span>
               )}
             </div>
@@ -484,6 +554,19 @@ export const TeamBuilderPanel: React.FC<Props> = ({
                               className="w-5 h-5 rounded bg-white/5 border border-white/10 object-contain"
                             />
                           )}
+                          {res.equippedCatalysts.map((ec, cIdx) => (
+                            <img
+                              key={`${ec.def.id}-${cIdx}`}
+                              src={`./${ec.def.icon}`}
+                              alt={ec.def.name}
+                              title={`Catalyst: ${ec.def.name}${ec.slot.active ? '' : ' (OFF)'}`}
+                              className={`w-5 h-5 rounded-full bg-white/5 border object-contain ${
+                                ec.slot.active
+                                  ? 'border-[#d4af68]/50'
+                                  : 'border-white/10 opacity-45'
+                              }`}
+                            />
+                          ))}
                         </div>
                         <span className="font-mono-num text-slate-300">
                           ATK {fmtNum(res.stats.finalAtk)}
@@ -625,7 +708,7 @@ export const TeamBuilderPanel: React.FC<Props> = ({
             </div>
 
             {/* Active Team Buff Summary Pills */}
-            {activeBuffObjs.length > 0 && (
+            {mergedBuffObjs.length > 0 && (
               <div className="flex flex-wrap gap-1.5 text-[10.5px] font-mono-num">
                 {buffTotalsSummary.atkPct > 0 && (
                   <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
@@ -642,6 +725,11 @@ export const TeamBuilderPanel: React.FC<Props> = ({
                     Team CD +{buffTotalsSummary.critDmg.toFixed(1)}%
                   </span>
                 )}
+                {buffTotalsSummary.abnCritDmg > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                    Team Res CD +{buffTotalsSummary.abnCritDmg.toFixed(1)}%
+                  </span>
+                )}
                 {buffTotalsSummary.allDmg > 0 && (
                   <span className="px-2 py-0.5 rounded bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30">
                     Team DMG +{buffTotalsSummary.allDmg.toFixed(1)}%
@@ -650,6 +738,11 @@ export const TeamBuilderPanel: React.FC<Props> = ({
                 {buffTotalsSummary.elemDmg > 0 && (
                   <span className="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
                     Elem Buffs +{buffTotalsSummary.elemDmg.toFixed(1)}%
+                  </span>
+                )}
+                {buffTotalsSummary.enemyDmgTaken > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                    Enemy DMG Taken +{buffTotalsSummary.enemyDmgTaken.toFixed(1)}%
                   </span>
                 )}
                 {buffTotalsSummary.defShred > 0 && (
@@ -667,7 +760,7 @@ export const TeamBuilderPanel: React.FC<Props> = ({
 
             {/* Category Filter Pills */}
             <div className="flex flex-wrap gap-1">
-              {['All', 'Squad', 'Suit', 'Epiphany', 'Motive', 'Character', 'Consumable', 'Debuff'].map(
+              {['All', 'Squad', 'Catalyst', 'Suit', 'Epiphany', 'Motive', 'Character', 'Consumable', 'Debuff'].map(
                 (cat) => (
                   <button
                     key={cat}
