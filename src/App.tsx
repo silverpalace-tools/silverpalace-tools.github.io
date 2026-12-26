@@ -31,6 +31,7 @@ import { EnemyPanel } from './components/EnemyPanel';
 import { SkillsDamageView, type RotationItem } from './components/SkillsDamageView';
 import { ExportImportModal, type CalculatorExportPayload } from './components/ExportImportModal';
 import { PullTrackerView } from './components/PullTrackerView';
+import { SiteFooter } from './components/SiteFooter';
 
 const InteractiveMapView = lazy(() =>
   import('./components/InteractiveMapView').then((m) => ({ default: m.InteractiveMapView }))
@@ -689,6 +690,8 @@ export default function App() {
         )}
       </main>
       )}
+
+      {activeTool !== 'map' && <SiteFooter />}
 
       {showExportModal && activeTool === 'calculator' && (
         <ExportImportModal

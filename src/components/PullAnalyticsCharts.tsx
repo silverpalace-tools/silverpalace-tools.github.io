@@ -151,6 +151,15 @@ function fillDailySeries(timeline: DailyPullBucket[], range: TimeRange): DailyPu
   return series;
 }
 
+type Pity5BucketKey = 'charLimited' | 'charStandard' | 'motive' | 'all';
+
+function sumCounts(rec?: Record<number, number>): number {
+  if (!rec) return 0;
+  let total = 0;
+  for (const v of Object.values(rec)) total += Number(v) || 0;
+  return total;
+}
+
 /* -------------------------------------------------------------------------- */
 /* MAIN EXPORTED ANALYTICS PANEL (4 WUWATRACKER-INSPIRED CHARTS)              */
 /* -------------------------------------------------------------------------- */
@@ -160,6 +169,92 @@ export const PullAnalyticsCharts: React.FC<PullAnalyticsChartsProps> = ({
   emptyPity4Hint,
   headerSlot,
 }) => {
+  const limitedCount = useMemo(() => sumCounts(data.pity5CharLimited), [data.pity5CharLimited]);
+  const stdCharCount = useMemo(() => sumCounts(data.pity5CharStandard), [data.pity5CharStandard]);
+  const motiveCount = useMemo(() => sumCounts(data.pity5Motive), [data.pity5Motive]);
+  const combinedCount = useMemo(() => sumCounts(data.pity5Exact), [data.pity5Exact]);
+  const splitSum = limitedCount + stdCharCount + motiveCount;
+  const hasSplitFields =
+    !data.scopedBannerLabel &&
+    (data.pity5CharLimited !== undefined ||
+      data.pity5CharStandard !== undefined ||
+      data.pity5Motive !== undefined);
+  const hasLegacyUnsplit = hasSplitFields && combinedCount > splitSum;
+
+  const defaultBucket: Pity5BucketKey = useMemo(() => {
+    if (!hasSplitFields) return 'all';
+    if (splitSum === 0 && combinedCount > 0) return 'all';
+    if (limitedCount > 0) return 'charLimited';
+    if (motiveCount > 0) return 'motive';
+    if (stdCharCount > 0) return 'charStandard';
+    return 'charLimited';
+  }, [hasSplitFields, splitSum, combinedCount, limitedCount, motiveCount, stdCharCount]);
+
+  const [pity5Tab, setPity5Tab] = useState<Pity5BucketKey>(defaultBucket);
+
+  // Keep selected tab valid when switching accounts / global refreshes
+  const effectiveTab: Pity5BucketKey = useMemo(() => {
+    if (!hasSplitFields) return 'all';
+    if (pity5Tab === 'all' && !hasLegacyUnsplit) return defaultBucket;
+    return pity5Tab;
+  }, [hasSplitFields, pity5Tab, hasLegacyUnsplit, defaultBucket]);
+
+  const activePity5 = useMemo(() => {
+    if (!hasSplitFields || effectiveTab === 'all') {
+      return {
+        counts: data.pity5Exact,
+        maxPity: data.maxPity5,
+        total: combinedCount,
+        subtitleSuffix: data.scopedBannerLabel
+          ? `${data.scopedBannerLabel} · 1–${data.maxPity5}`
+          : `All Banners · 1–${data.maxPity5}`,
+      };
+    }
+    if (effectiveTab === 'charLimited') {
+      return {
+        counts: data.pity5CharLimited || {},
+        maxPity: 100,
+        total: limitedCount,
+        subtitleSuffix: 'Limited Character · 1–100',
+      };
+    }
+    if (effectiveTab === 'charStandard') {
+      return {
+        counts: data.pity5CharStandard || {},
+        maxPity: 80,
+        total: stdCharCount,
+        subtitleSuffix: 'Standard Character · 1–80',
+      };
+    }
+    return {
+      counts: data.pity5Motive || {},
+      maxPity: 80,
+      total: motiveCount,
+      subtitleSuffix: 'Motive Banners · 1–80',
+    };
+  }, [
+    hasSplitFields,
+    effectiveTab,
+    data,
+    combinedCount,
+    limitedCount,
+    stdCharCount,
+    motiveCount,
+  ]);
+
+  const pity5Tabs: { key: Pity5BucketKey; label: string; count: number }[] = useMemo(() => {
+    if (!hasSplitFields) return [];
+    const list: { key: Pity5BucketKey; label: string; count: number }[] = [
+      { key: 'charLimited', label: 'Limited Char', count: limitedCount },
+      { key: 'charStandard', label: 'Std Char', count: stdCharCount },
+      { key: 'motive', label: 'Motive', count: motiveCount },
+    ];
+    if (hasLegacyUnsplit) {
+      list.push({ key: 'all', label: 'All', count: combinedCount });
+    }
+    return list;
+  }, [hasSplitFields, hasLegacyUnsplit, limitedCount, stdCharCount, motiveCount, combinedCount]);
+
   return (
     <div className="space-y-4">
       {headerSlot}
@@ -183,9 +278,39 @@ export const PullAnalyticsCharts: React.FC<PullAnalyticsChartsProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <PityDistributionCard
           rarity={5}
-          maxPity={data.maxPity5}
-          counts={data.pity5Exact}
-          totalDrops={data.total5Stars}
+          maxPity={activePity5.maxPity}
+          counts={activePity5.counts}
+          totalDrops={activePity5.total}
+          subtitleSuffix={activePity5.subtitleSuffix}
+          emptyHint={
+            hasLegacyUnsplit && splitSum === 0
+              ? "Click 'Submit My Pulls' to include Character vs Motive pity breakdown in Global Stats."
+              : `No 5★ drops recorded for ${activePity5.subtitleSuffix.split(' · ')[0]} yet.`
+          }
+          switcherSlot={
+            pity5Tabs.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1 bg-[#0a0d14] p-0.5 rounded-lg border border-white/10 text-[11px]">
+                {pity5Tabs.map((t) => {
+                  const active = effectiveTab === t.key;
+                  return (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => setPity5Tab(t.key)}
+                      className={`px-2 py-0.5 rounded-md font-medium transition whitespace-nowrap ${
+                        active
+                          ? 'bg-amber-400/20 text-amber-200 border border-amber-400/40'
+                          : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                      }`}
+                    >
+                      {t.label}{' '}
+                      <span className="font-mono-num opacity-75">({t.count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : undefined
+          }
         />
         <PityDistributionCard
           rarity={4}
@@ -642,8 +767,10 @@ const PityDistributionCard: React.FC<{
   maxPity: number;
   counts: Record<number, number>;
   totalDrops: number;
+  subtitleSuffix?: string;
+  switcherSlot?: React.ReactNode;
   emptyHint?: string;
-}> = ({ rarity, maxPity, counts, totalDrops, emptyHint }) => {
+}> = ({ rarity, maxPity, counts, totalDrops, subtitleSuffix, switcherSlot, emptyHint }) => {
   const [hoverPity, setHoverPity] = useState<number | null>(null);
 
   const isFive = rarity === 5;
@@ -756,7 +883,7 @@ const PityDistributionCard: React.FC<{
 
   return (
     <section className="sp-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-display text-base sm:text-lg font-bold text-white leading-tight flex items-center gap-1.5">
             <span>{rarity}</span>
@@ -765,13 +892,20 @@ const PityDistributionCard: React.FC<{
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
             Showing total pulls per pity number
-            {isFive ? ` (1–${maxPity})` : ' (1–10)'}
+            {subtitleSuffix
+              ? ` (${subtitleSuffix})`
+              : isFive
+              ? ` (1–${maxPity})`
+              : ' (1–10)'}
           </p>
         </div>
-        <span className="text-[11px] font-mono-num text-slate-400 shrink-0">
-          {bars.total.toLocaleString()} {rarity}★
-          {bars.total === 0 && totalDrops > 0 ? ` (${totalDrops.toLocaleString()} total)` : ''}
-        </span>
+        <div className="flex flex-col items-end gap-1.5 shrink-0">
+          {switcherSlot}
+          <span className="text-[11px] font-mono-num text-slate-400">
+            {bars.total.toLocaleString()} {rarity}★
+            {bars.total === 0 && totalDrops > 0 ? ` (${totalDrops.toLocaleString()} total)` : ''}
+          </span>
+        </div>
       </div>
 
       {bars.total === 0 ? (

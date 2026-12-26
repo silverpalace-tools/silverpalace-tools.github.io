@@ -30,6 +30,9 @@ export interface AnonymizedPullSubmission {
   total3Stars: number;
   banners: Record<string, BannerSubmissionStats>;
   pityCounts: Record<string, number>;
+  pity5CharLimited?: Record<string, number>;
+  pity5CharStandard?: Record<string, number>;
+  pity5Motive?: Record<string, number>;
   pity4Counts?: Record<string, number>;
   dailyCounts?: Record<string, DailySubmissionStats>;
   fiveStarItems: Record<string, number>;
@@ -73,6 +76,9 @@ export interface GlobalCommunityStats {
   avgPity5: number | null;
   pityBins: GlobalPityBin[];
   pity5Exact: Record<number, number>;
+  pity5CharLimited: Record<number, number>;
+  pity5CharStandard: Record<number, number>;
+  pity5Motive: Record<number, number>;
   pity4Exact: Record<number, number>;
   dailyTimeline: DailyPullBucket[];
   maxPity5: number;
@@ -83,7 +89,7 @@ export interface GlobalCommunityStats {
   fetchedAt: string;
 }
 
-const CACHE_KEY = 'sp_firebase_global_stats_cache_v2';
+const CACHE_KEY = 'sp_firebase_global_stats_cache_v3';
 const CACHE_TTL_MS = 3 * 60 * 1000;
 
 export const DEFAULT_EXTRACTOR_DOWNLOAD_URL =
@@ -158,6 +164,24 @@ export function buildAnonymizedSubmission(
     };
   }
 
+  const pity5CharLimited: Record<string, number> = {};
+  for (const [pk, cnt] of Object.entries(analysis.pity5CharLimited || {})) {
+    const pVal = Number(pk);
+    if (pVal >= 1 && pVal <= 100 && cnt > 0) pity5CharLimited[String(pVal)] = cnt;
+  }
+
+  const pity5CharStandard: Record<string, number> = {};
+  for (const [pk, cnt] of Object.entries(analysis.pity5CharStandard || {})) {
+    const pVal = Number(pk);
+    if (pVal >= 1 && pVal <= 80 && cnt > 0) pity5CharStandard[String(pVal)] = cnt;
+  }
+
+  const pity5Motive: Record<string, number> = {};
+  for (const [pk, cnt] of Object.entries(analysis.pity5Motive || {})) {
+    const pVal = Number(pk);
+    if (pVal >= 1 && pVal <= 80 && cnt > 0) pity5Motive[String(pVal)] = cnt;
+  }
+
   const pity4Counts: Record<string, number> = {};
   for (const [pk, cnt] of Object.entries(analysis.pity4Exact || {})) {
     const pVal = Number(pk);
@@ -190,6 +214,9 @@ export function buildAnonymizedSubmission(
     total3Stars: analysis.total3Stars,
     banners,
     pityCounts,
+    pity5CharLimited,
+    pity5CharStandard,
+    pity5Motive,
     pity4Counts,
     dailyCounts,
     fiveStarItems,
@@ -256,6 +283,9 @@ export function aggregateSubmissions(
     count: 0,
   }));
   const pity5Exact: Record<number, number> = {};
+  const pity5CharLimited: Record<number, number> = {};
+  const pity5CharStandard: Record<number, number> = {};
+  const pity5Motive: Record<number, number> = {};
   const pity4Exact: Record<number, number> = {};
   const dailyMap = new Map<string, DailyPullBucket>();
 
@@ -302,6 +332,30 @@ export function aggregateSubmissions(
       pity5Exact[clamped5] = (pity5Exact[clamped5] || 0) + cVal;
       const binIdx = Math.min(9, Math.max(0, Math.floor((clamped5 - 1) / 10)));
       pityBins[binIdx].count += cVal;
+    }
+
+    for (const [pityStr, cnt] of Object.entries(s.pity5CharLimited || {})) {
+      const pVal = Number(pityStr);
+      const cVal = Number(cnt) || 0;
+      if (!Number.isFinite(pVal) || pVal < 1 || cVal <= 0) continue;
+      const k = Math.min(100, Math.max(1, Math.round(pVal)));
+      pity5CharLimited[k] = (pity5CharLimited[k] || 0) + cVal;
+    }
+
+    for (const [pityStr, cnt] of Object.entries(s.pity5CharStandard || {})) {
+      const pVal = Number(pityStr);
+      const cVal = Number(cnt) || 0;
+      if (!Number.isFinite(pVal) || pVal < 1 || cVal <= 0) continue;
+      const k = Math.min(80, Math.max(1, Math.round(pVal)));
+      pity5CharStandard[k] = (pity5CharStandard[k] || 0) + cVal;
+    }
+
+    for (const [pityStr, cnt] of Object.entries(s.pity5Motive || {})) {
+      const pVal = Number(pityStr);
+      const cVal = Number(cnt) || 0;
+      if (!Number.isFinite(pVal) || pVal < 1 || cVal <= 0) continue;
+      const k = Math.min(80, Math.max(1, Math.round(pVal)));
+      pity5Motive[k] = (pity5Motive[k] || 0) + cVal;
     }
 
     for (const [pityStr, cnt] of Object.entries(s.pity4Counts || {})) {
@@ -395,6 +449,9 @@ export function aggregateSubmissions(
     avgPity5: totalPityCount > 0 ? totalPitySum / totalPityCount : null,
     pityBins,
     pity5Exact,
+    pity5CharLimited,
+    pity5CharStandard,
+    pity5Motive,
     pity4Exact,
     dailyTimeline,
     maxPity5: has100Banner || maxObserved5 > 80 ? 100 : 80,

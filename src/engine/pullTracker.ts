@@ -119,10 +119,15 @@ export interface PullAnalyticsDataset {
   total5Stars: number;
   total4Stars: number;
   total3Stars: number;
-  pity5Exact: Record<number, number>; // 1..100 -> count of 5★ drops at exact pity
+  pity5Exact: Record<number, number>; // 1..100 -> combined count of 5★ drops at exact pity
+  pity5CharLimited?: Record<number, number>; // 1..100 -> Limited Character banners (2001, 2002)
+  pity5CharStandard?: Record<number, number>; // 1..80 -> Standard / Debut Character banners (1001, 4001)
+  pity5Motive?: Record<number, number>; // 1..80 -> Motive banners (3001, 3002, 1002)
   pity4Exact: Record<number, number>; // 1..10 -> count of 4★ drops at exact pity
   dailyTimeline: DailyPullBucket[]; // sorted ascending YYYY-MM-DD
   maxPity5: number; // 80 or 100 depending on banner/data
+  /** Set when already scoped to a single specific banner so the 5★ card hides the bucket tabs */
+  scopedBannerLabel?: string;
 }
 
 export interface PityDistributionBucket {
@@ -153,6 +158,9 @@ export interface PullTrackerAnalysis {
   luckTone: 'emerald' | 'sky' | 'amber' | 'rose' | 'slate';
   pityDistribution: PityDistributionBucket[];
   pity5Exact: Record<number, number>;
+  pity5CharLimited: Record<number, number>;
+  pity5CharStandard: Record<number, number>;
+  pity5Motive: Record<number, number>;
   pity4Exact: Record<number, number>;
   dailyTimeline: DailyPullBucket[];
   collection: CollectionEntry[];
@@ -390,6 +398,9 @@ export function analyzePullExport(
   let total3Stars = 0;
   const allFiveStarPities: { pity: number; isFeatured: boolean }[] = [];
   const pity5Exact: Record<number, number> = {};
+  const pity5CharLimited: Record<number, number> = {};
+  const pity5CharStandard: Record<number, number> = {};
+  const pity5Motive: Record<number, number> = {};
   const pity4Exact: Record<number, number> = {};
 
   for (const poolId of orderedPoolIds) {
@@ -544,6 +555,16 @@ export function analyzePullExport(
           isFeatured: featured,
         });
         pity5Exact[effPity5] = (pity5Exact[effPity5] || 0) + 1;
+        const bannerKind = def?.itemKind || fallbackKind;
+        if (bannerKind === 'Motive') {
+          const clampedM = Math.min(80, effPity5);
+          pity5Motive[clampedM] = (pity5Motive[clampedM] || 0) + 1;
+        } else if (isLimited) {
+          pity5CharLimited[effPity5] = (pity5CharLimited[effPity5] || 0) + 1;
+        } else {
+          const clampedS = Math.min(80, effPity5);
+          pity5CharStandard[clampedS] = (pity5CharStandard[clampedS] || 0) + 1;
+        }
 
         pity5Any = 0;
         pity4 = 0; // Verified on Pool 1001 (#71 Rex -> #81 Firtho = exact 10 pulls)
@@ -683,6 +704,9 @@ export function analyzePullExport(
     luckTone,
     pityDistribution,
     pity5Exact,
+    pity5CharLimited,
+    pity5CharStandard,
+    pity5Motive,
     pity4Exact,
     dailyTimeline,
     collection,
@@ -709,6 +733,9 @@ export function buildPersonalChartDataset(
       total4Stars: analysis.total4Stars,
       total3Stars: analysis.total3Stars,
       pity5Exact: analysis.pity5Exact,
+      pity5CharLimited: analysis.pity5CharLimited,
+      pity5CharStandard: analysis.pity5CharStandard,
+      pity5Motive: analysis.pity5Motive,
       pity4Exact: analysis.pity4Exact,
       dailyTimeline: analysis.dailyTimeline,
       maxPity5: has100Banner || maxObserved > 80 ? 100 : 80,
@@ -761,5 +788,6 @@ export function buildPersonalChartDataset(
     pity4Exact,
     dailyTimeline,
     maxPity5: Math.max(50, banner.hardPity || 80),
+    scopedBannerLabel: banner.poolTypeName,
   };
 }

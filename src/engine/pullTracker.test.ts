@@ -249,20 +249,32 @@ describe('Silver Palace Pull Tracker Engine', () => {
           makeDummyPull('Standard Repertoire', 'Rex', 'Character', '2026-12-21 15:00:00', 3),
           makeDummyPull('Standard Repertoire', 'Firtho', 'Character', '2026-12-21 14:59:59', 1),
         ],
+        '3001': [
+          makeDummyPull('Limited-Time Monologue', 'The Burning Stone Mystery', 'Motive', '2026-12-21 16:00:00', 4),
+          ...Array.from({ length: 14 }, (_, i) =>
+            makeDummyPull('Limited-Time Monologue', 'The Coin Mystery', 'Motive', `2026-12-21 15:59:${String(i).padStart(2, '0')}`, 0)
+          ),
+        ],
       },
     };
 
     const res = analyzePullExport(exp, typedGacha, typedChars, typedMotives);
-    expect(res.pity5Exact).toEqual({ 24: 1, 2: 1 });
+    expect(res.pity5Exact).toEqual({ 24: 1, 2: 1, 15: 1 });
+    expect(res.pity5CharLimited).toEqual({ 24: 1 });
+    expect(res.pity5CharStandard).toEqual({ 2: 1 });
+    expect(res.pity5Motive).toEqual({ 15: 1 });
     expect(res.pity4Exact).toEqual({ 4: 1, 10: 1, 1: 1 });
     expect(res.dailyTimeline).toEqual([
       { day: '2026-12-20', total: 25, ssr: 1, sr: 2, three: 22 },
-      { day: '2026-12-21', total: 2, ssr: 1, sr: 1, three: 0 },
+      { day: '2026-12-21', total: 17, ssr: 2, sr: 1, three: 14 },
     ]);
 
     const allChart = buildPersonalChartDataset(res, 'all');
     expect(allChart.maxPity5).toBe(100);
-    expect(allChart.totalPulls).toBe(27);
+    expect(allChart.totalPulls).toBe(42);
+    expect(allChart.pity5CharLimited).toEqual({ 24: 1 });
+    expect(allChart.pity5CharStandard).toEqual({ 2: 1 });
+    expect(allChart.pity5Motive).toEqual({ 15: 1 });
 
     const stdChart = buildPersonalChartDataset(res, '1001');
     expect(stdChart.maxPity5).toBe(80);
@@ -270,12 +282,25 @@ describe('Silver Palace Pull Tracker Engine', () => {
     expect(stdChart.pity5Exact).toEqual({ 2: 1 });
     expect(stdChart.pity4Exact).toEqual({ 1: 1 });
 
-    // Aggregating with a legacy submission missing pity4Counts / dailyCounts should not crash
+    // Aggregating with a legacy submission missing split 5★ / pity4Counts / dailyCounts should not crash
     const sub = buildAnonymizedSubmission(res);
+    expect(sub.pity5CharLimited).toEqual({ '24': 1 });
+    expect(sub.pity5CharStandard).toEqual({ '2': 1 });
+    expect(sub.pity5Motive).toEqual({ '15': 1 });
     expect(sub.pity4Counts).toEqual({ '1': 1, '4': 1, '10': 1 });
-    const legacySub = { ...sub, pity4Counts: undefined, dailyCounts: undefined };
+    const legacySub = {
+      ...sub,
+      pity5CharLimited: undefined,
+      pity5CharStandard: undefined,
+      pity5Motive: undefined,
+      pity4Counts: undefined,
+      dailyCounts: undefined,
+    };
     const agg = aggregateSubmissions([sub, legacySub]);
+    expect(agg.pity5CharLimited).toEqual({ 24: 1 });
+    expect(agg.pity5CharStandard).toEqual({ 2: 1 });
+    expect(agg.pity5Motive).toEqual({ 15: 1 });
     expect(agg.pity4Exact).toEqual({ 1: 1, 4: 1, 10: 1 });
-    expect(agg.pity5Exact).toEqual({ 2: 2, 24: 2 });
+    expect(agg.pity5Exact).toEqual({ 2: 2, 15: 2, 24: 2 });
   });
 });
