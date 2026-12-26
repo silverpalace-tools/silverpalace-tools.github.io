@@ -860,6 +860,15 @@ def build_map_data() -> None:
             "trackable": False,
         },
         {
+            "id": "potential_exploration",
+            "name": "Potential Exploration (Elemental)",
+            "group": "Bosses & Encounters",
+            "color": "#38bdf8",
+            "icon": icon_file("T_Navigation_MaterialPoint"),
+            "defaultVisible": False,
+            "trackable": False,
+        },
+        {
             "id": "method_mastery",
             "name": "Method Mastery (Domains)",
             "group": "Bosses & Encounters",
@@ -875,6 +884,51 @@ def build_map_data() -> None:
             "color": "#34d399",
             "icon": icon_file("T_Navigation_MaterialPoint"),
             "defaultVisible": True,
+            "trackable": False,
+        },
+        {
+            "id": "farm_werewolf",
+            "name": "Enemy Sites: Werewolves (Claws)",
+            "group": "Bosses & Encounters",
+            "color": "#f87171",
+            "icon": icon_file("T_Navigation_Expose_Werewolves"),
+            "defaultVisible": False,
+            "trackable": False,
+        },
+        {
+            "id": "farm_miss",
+            "name": "Enemy Sites: MISS (Name Tags)",
+            "group": "Bosses & Encounters",
+            "color": "#f472b6",
+            "icon": icon_file("T_Navigation_Boss"),
+            "defaultVisible": False,
+            "trackable": False,
+        },
+        {
+            "id": "farm_umi",
+            "name": "Enemy Sites: UMI Security (Receivers)",
+            "group": "Bosses & Encounters",
+            "color": "#60a5fa",
+            "icon": icon_file("T_Navigation_Boss"),
+            "defaultVisible": False,
+            "trackable": False,
+        },
+        {
+            "id": "farm_punkster",
+            "name": "Enemy Sites: Street Punksters (Chains)",
+            "group": "Bosses & Encounters",
+            "color": "#fb923c",
+            "icon": icon_file("T_Navigation_Boss"),
+            "defaultVisible": False,
+            "trackable": False,
+        },
+        {
+            "id": "farm_automaton",
+            "name": "Enemy Sites: Automata (Power Cores)",
+            "group": "Bosses & Encounters",
+            "color": "#a78bfa",
+            "icon": icon_file("T_Navigation_Boss"),
+            "defaultVisible": False,
             "trackable": False,
         },
         {
@@ -1251,6 +1305,86 @@ def build_map_data() -> None:
             icon_override=icon_file(ic_stem) if ic_stem in available_icons else "",
         )
 
+    # C2. Complete Method Mastery (Guardian's Resilience & Saviour's Aid) & Potential Exploration (7 Elemental Bosses)
+    rdg_rows = to_map(load_table("c_repeatabledungeonsgrouptable.json"))
+    added_pin_ids = {p["id"] for p in pins}
+    for wd in wd_tbl.values():
+        dgid = int(wd.get("DungeonGroupID") or 0)
+        wid = int(wd.get("ID") or 0)
+        if dgid in (20301, 20302, 20303, 20304, 20305, 20306):
+            pid = f"npc_{wid}"
+            if pid in added_pin_ids:
+                continue
+            p = pvs_st4.get(wid)
+            if not p:
+                continue
+            rdg = rdg_rows.get(dgid) or {}
+            name = tr(rdg.get("DungeonGroupName")) or f"Method Mastery #{dgid}"
+            dist = nearest_district(p["PosX"], p["PosY"])
+            desc = tr(rdg.get("ListDesc")) or f"Method Mastery domain in {dist}."
+            add_pin(pid, "method_mastery", name, p["PosX"], p["PosY"], p["PosZ"], dist, desc=f"Method Mastery · {desc}")
+            added_pin_ids.add(pid)
+        elif 20601 <= dgid <= 20607:
+            tp_id = int(wd.get("TeleportPointID") or 0)
+            fn = fnpc_main.get(tp_id) or fnpc_com.get(tp_id)
+            if not fn:
+                continue
+            vec = parse_fvector(fn.get("Position"))
+            if not vec:
+                continue
+            rdg = rdg_rows.get(dgid) or {}
+            name = tr(rdg.get("DungeonGroupName")) or f"Potential Exploration #{dgid}"
+            desc = tr(rdg.get("ListDesc")) or "Elemental Character Ascension material domain."
+            dist = nearest_district(vec[0], vec[1], int(fn.get("MapID") or 0))
+            add_pin(f"pe_{dgid}", "potential_exploration", name, vec[0], vec[1], vec[2], dist, desc=f"Potential Exploration · {desc}")
+
+    # C3. Enemy Drop Farm Sites (c_monsternavtable.json -> MonsterAIEditMode/*_Partition.json real Silvernia world coords)
+    mnav_rows = load_table("c_monsternavtable.json") or []
+    monster_ai_pos: dict[int, tuple[float, float, float]] = {}
+    for exp_dir in export_dirs:
+        mai_root = exp_dir / "raw" / "SilverPalace" / "Content" / "SceneManagement" / "Static" / "100" / "MonsterAIEditMode"
+        if not mai_root.exists():
+            continue
+        for pf in sorted(mai_root.rglob("*_Partition.json")):
+            try:
+                pdata = json.loads(pf.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            cells = (pdata.get("streamingCells") or []) + (pdata.get("nonStreamingCells") or [])
+            for cell in cells:
+                cb = (cell.get("runtimeCellData") or {}).get("contentBounds") or {}
+                if not cb.get("isValid"):
+                    continue
+                bmin, bmax = cb.get("min") or {}, cb.get("max") or {}
+                cx = (float(bmin.get("x", 0)) + float(bmax.get("x", 0))) * 0.5
+                cy = (float(bmin.get("y", 0)) + float(bmax.get("y", 0))) * 0.5
+                cz = (float(bmin.get("z", 0)) + float(bmax.get("z", 0))) * 0.5
+                # Guard against non-Silvernia / local origin coords
+                if not (25000.0 <= cx <= 220000.0 and 5000.0 <= cy <= 145000.0):
+                    continue
+                for sysm in (cell.get("instanceBySystemMap") or {}).values():
+                    for iid in sysm.get("instanceIds") or []:
+                        monster_ai_pos.setdefault(int(iid), (cx, cy, cz))
+
+    farm_group_meta = {
+        101: ("farm_umi", "UMI Security Personnel Site", "Drops Signal Receivers (Broken / Intact / Special / Customised)."),
+        102: ("farm_punkster", "Street Punkster Site", "Drops Chains (Old / Mass-Produced / Newly-Forged / Artificed)."),
+        103: ("farm_werewolf", "Werewolf Site", "Drops Metal-Blooded Claws (Crude / Intact / Rare / Heirloom)."),
+        104: ("farm_miss", "MISS Member Site", "Drops Maid Name Tags (Intern / Official / Advanced / Royal)."),
+        105: ("farm_automaton", "Automaton Site", "Drops Power Cores (Damaged / Short-Circuited / Complete / Custom)."),
+    }
+    for r in mnav_rows:
+        pm_id = int(r.get("PatrolMonsterID") or 0)
+        pos = monster_ai_pos.get(pm_id)
+        if not pos:
+            continue
+        for gid in r.get("MonsterNavGroupIDList") or []:
+            if gid not in farm_group_meta:
+                continue
+            cat_id, label, desc = farm_group_meta[gid]
+            dist = nearest_district(pos[0], pos[1])
+            add_pin(f"mnav_{gid}_{pm_id}", cat_id, f"{label} ({dist})", pos[0], pos[1], pos[2], dist, desc=desc)
+
     # D. Exposed Monster Hunts (c_intelcentermonsterexpose.json)
     for r in expose_rows:
         vec = parse_fvector(r.get("Position"))
@@ -1521,6 +1655,18 @@ def build_map_data() -> None:
                         continue
                     mnx, mny = float(mn["x"]), float(mn["y"])
                     mxx, mxy = float(mx["x"]), float(mx["y"])
+                    # Intersect with grid cellBounds when present so overhanging actors in the same cell don't inflate the search box
+                    cstr = str((cell.get("runtimeCellData") or {}).get("cellBounds") or "")
+                    cm = re.search(
+                        r"Min=\(X=([-\d.]+),Y=([-\d.]+),Z=[-\d.]+\),Max=\(X=([-\d.]+),Y=([-\d.]+),Z=[-\d.]+\)",
+                        cstr,
+                    )
+                    if cm:
+                        c_mnx, c_mny, c_mxx, c_mxy = map(float, cm.groups())
+                        ix0, iy0 = max(mnx, c_mnx), max(mny, c_mny)
+                        ix1, iy1 = min(mxx, c_mxx), min(mxy, c_mxy)
+                        if ix1 > ix0 + 50.0 and iy1 > iy0 + 50.0:
+                            mnx, mny, mxx, mxy = ix0, iy0, ix1, iy1
                     cx = (mnx + mxx) * 0.5
                     cy = (mny + mxy) * 0.5
                     cz = (float(mn["z"]) + float(mx["z"])) * 0.5
@@ -1893,6 +2039,11 @@ def build_map_data() -> None:
             p["bldg"] = b_obj["name"]
             if floor_label:
                 p["floor"] = floor_label
+            # Indoor pins already belong to this building's floorplan; drop oversized outdoor Grid64 boxes
+            if "approxBox" in p:
+                del p["approxBox"]
+            if "approxSizeM" in p:
+                del p["approxSizeM"]
             b_obj["pinCount"] += 1
             if p["cat"] == "streetside_gossip":
                 b_obj["gossipCount"] += 1

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { Calculator, Download, Map as MapIcon, RotateCcw, Sparkles } from 'lucide-react';
+import { Calculator, Download, Hammer, Image as ImageIcon, Map as MapIcon, RotateCcw, Sparkles } from 'lucide-react';
 import rawCharacters from './data/characters.json';
 import rawMotives from './data/motives.json';
 import rawEpiphanies from './data/epiphanies.json';
@@ -38,11 +38,17 @@ import { BuildPanel } from './components/BuildPanel';
 import { EnemyPanel } from './components/EnemyPanel';
 import { SkillsDamageView, type RotationItem } from './components/SkillsDamageView';
 import { ExportImportModal, type CalculatorExportPayload } from './components/ExportImportModal';
+import { BuildCardModal } from './components/BuildCardModal';
 import { PullTrackerView } from './components/PullTrackerView';
 import { SiteFooter } from './components/SiteFooter';
+import type { MapFocusTarget } from './components/InteractiveMapView';
+import type { MapJumpTarget } from './engine/ascensionPlanner';
 
 const InteractiveMapView = lazy(() =>
   import('./components/InteractiveMapView').then((m) => ({ default: m.InteractiveMapView }))
+);
+const AscensionPlannerView = lazy(() =>
+  import('./components/AscensionPlannerView').then((m) => ({ default: m.AscensionPlannerView }))
 );
 
 const characters = rawCharacters as unknown as CharacterDef[];
@@ -56,7 +62,7 @@ const teamBuffs = rawTeamBuffs as unknown as TeamBuffDef[];
 const meta = rawMeta as unknown as GameMeta;
 const gachaCatalog = rawGacha as unknown as GachaCatalog;
 
-type ToolPage = 'calculator' | 'pulls' | 'map';
+type ToolPage = 'calculator' | 'buildcard' | 'planner' | 'pulls' | 'map';
 
 function makeDefaultBuild(char: CharacterDef): BuildConfig {
   const bestMotive =
@@ -154,20 +160,49 @@ const DEFAULT_FORMULA: FormulaConfig = {
 const DEFAULT_TEAM: (number | null)[] = [1001, 1502, 1004, 1501];
 const STORAGE_KEY = 'sp_damage_calc_v5';
 
+function readSharedPinFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const searchPin = new URLSearchParams(window.location.search).get('pin');
+  if (searchPin) return searchPin;
+  const h = window.location.hash;
+  const qIdx = h.indexOf('?');
+  if (qIdx >= 0) {
+    return new URLSearchParams(h.slice(qIdx + 1)).get('pin');
+  }
+  return null;
+}
+
 export default function App() {
   const [activeTool, setActiveTool] = useState<ToolPage>(() => {
     if (typeof window !== 'undefined') {
+      if (readSharedPinFromUrl()) return 'map';
       const h = window.location.hash.toLowerCase();
+      if (h.includes('card')) return 'buildcard';
+      if (h.includes('plan') || h.includes('ascen')) return 'planner';
       if (h.includes('pull')) return 'pulls';
       if (h.includes('map')) return 'map';
     }
     return 'calculator';
   });
 
+  const [mapFocusTarget, setMapFocusTarget] = useState<MapFocusTarget | null>(() => {
+    const sharedPin = readSharedPinFromUrl();
+    if (!sharedPin) return null;
+    return { pinId: sharedPin, keepFilters: true, nonce: Date.now() };
+  });
+
   useEffect(() => {
     const onHash = () => {
+      const sharedPin = readSharedPinFromUrl();
+      if (sharedPin) {
+        setMapFocusTarget({ pinId: sharedPin, keepFilters: true, nonce: Date.now() });
+        setActiveTool('map');
+        return;
+      }
       const h = window.location.hash.toLowerCase();
-      if (h.includes('pull')) setActiveTool('pulls');
+      if (h.includes('card')) setActiveTool('buildcard');
+      else if (h.includes('plan') || h.includes('ascen')) setActiveTool('planner');
+      else if (h.includes('pull')) setActiveTool('pulls');
       else if (h.includes('map')) setActiveTool('map');
       else if (h.includes('calc')) setActiveTool('calculator');
     };
@@ -178,9 +213,28 @@ export default function App() {
   const switchTool = (page: ToolPage) => {
     setActiveTool(page);
     if (typeof window !== 'undefined') {
-      const hash = page === 'pulls' ? '#pulls' : page === 'map' ? '#map' : '#calculator';
-      window.history.replaceState(null, '', hash);
+      const hash =
+        page === 'buildcard'
+          ? '#buildcard'
+          : page === 'planner'
+          ? '#planner'
+          : page === 'pulls'
+          ? '#pulls'
+          : page === 'map'
+          ? '#map'
+          : '#calculator';
+      const url = new URL(window.location.href);
+      if (page !== 'map') {
+        url.searchParams.delete('pin');
+      }
+      url.hash = hash;
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
     }
+  };
+
+  const handleJumpToMap = (target: MapJumpTarget) => {
+    setMapFocusTarget({ ...target, nonce: Date.now() });
+    switchTool('map');
   };
 
   const [selectedCharId, setSelectedCharId] = useState<number>(() => {
@@ -549,25 +603,51 @@ export default function App() {
             )}
           </div>
 
-          {/* Row 2 on mobile (full-width 3-column bar); inline tabs on desktop */}
-          <nav className="grid grid-cols-3 md:flex md:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full md:w-auto md:order-2">
+          {/* Row 2 on mobile (full-width bar); inline tabs on desktop */}
+          <nav className="grid grid-cols-3 sm:grid-cols-5 md:flex md:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full md:w-auto md:order-2">
             <button
               type="button"
               onClick={() => switchTool('calculator')}
-              className={`flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 md:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'calculator'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               <Calculator className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">Calc</span>
-              <span className="hidden sm:inline">Damage Calculator</span>
+              <span className="lg:hidden">Calc</span>
+              <span className="hidden lg:inline">Damage Calculator</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTool('buildcard')}
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 md:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+                activeTool === 'buildcard'
+                  ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Card</span>
+              <span className="hidden sm:inline">Build Card</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTool('planner')}
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 md:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+                activeTool === 'planner'
+                  ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              <Hammer className="w-3.5 h-3.5 shrink-0" />
+              <span className="lg:hidden">Planner</span>
+              <span className="hidden lg:inline">Ascension Planner</span>
             </button>
             <button
               type="button"
               onClick={() => switchTool('pulls')}
-              className={`flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'pulls'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -580,7 +660,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => switchTool('map')}
-              className={`flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'map'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -604,12 +684,52 @@ export default function App() {
               </div>
             }
           >
-            <InteractiveMapView />
+            <InteractiveMapView
+              focusTarget={mapFocusTarget}
+              onClearFocusTarget={() => setMapFocusTarget(null)}
+            />
           </Suspense>
         </main>
       ) : (
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 space-y-4">
-        {activeTool === 'pulls' ? (
+        {activeTool === 'buildcard' ? (
+          <BuildCardModal
+            inline
+            character={character}
+            characters={characters}
+            onSelectCharacter={handleSelectFromRoster}
+            build={currentBuild}
+            onChangeBuild={updateBuild}
+            stats={computedStats}
+            meta={meta}
+            motive={selectedMotive}
+            motives={motives}
+            epiphany={selectedEpiphany}
+            epiphanies={epiphanies}
+            enchants={enchants}
+            suits={suits}
+            catalysts={catalysts}
+            activeTeamBuffs={effectiveTeamBuffObjs}
+            skillLevels={currentSkillLevels}
+            onChangeSkillLevel={handleSkillLevel}
+          />
+        ) : activeTool === 'planner' ? (
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center py-20 text-sm text-slate-400">
+                Loading Ascension &amp; Material Farming Planner...
+              </div>
+            }
+          >
+            <AscensionPlannerView
+              characters={characters}
+              motives={motives}
+              activeCharacter={character}
+              activeBuild={currentBuild}
+              onJumpToMap={handleJumpToMap}
+            />
+          </Suspense>
+        ) : activeTool === 'pulls' ? (
           <PullTrackerView
             gacha={gachaCatalog}
             characters={characters}

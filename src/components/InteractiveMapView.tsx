@@ -22,6 +22,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Share2,
   Sparkles,
   Upload,
   X,
@@ -66,7 +67,23 @@ function getAssetUrl(relPath: string): string {
   return `${base}${relPath.replace(/^\/+/, '')}`;
 }
 
-export const InteractiveMapView: React.FC = () => {
+export interface MapFocusTarget {
+  category?: string;
+  pinId?: string;
+  label?: string;
+  keepFilters?: boolean;
+  nonce: number;
+}
+
+interface InteractiveMapViewProps {
+  focusTarget?: MapFocusTarget | null;
+  onClearFocusTarget?: () => void;
+}
+
+export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
+  focusTarget,
+  onClearFocusTarget,
+}) => {
   // Categories grouped for Raider King-style sidebar
   const categoryById = useMemo(() => {
     const m = new Map<string, MapCategory>();
@@ -118,7 +135,16 @@ export const InteractiveMapView: React.FC = () => {
   const [hoveredPinId, setHoveredPinId] = useState<string | null>(null);
   const [cursorWorld, setCursorWorld] = useState<{ wx: number; wy: number } | null>(null);
   const [copiedCoords, setCopiedCoords] = useState(false);
+  const [copiedPinLink, setCopiedPinLink] = useState(false);
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
+  const [activeFocusLabel, setActiveFocusLabel] = useState<{ label: string; count: number } | null>(
+    null
+  );
+  const savedFiltersBeforeFocusRef = useRef<{
+    cats: Set<string>;
+    district: string;
+    layer: MapLayerMode;
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1245,6 +1271,120 @@ export const InteractiveMapView: React.FC = () => {
   const showAllCategories = () => setEnabledCats(new Set(MAP_DATA.categories.map((c) => c.id)));
   const hideAllCategories = () => setEnabledCats(new Set());
 
+  const restoreFiltersFromFocus = useCallback(() => {
+    const prev = savedFiltersBeforeFocusRef.current;
+    if (prev) {
+      setEnabledCats(new Set(prev.cats));
+      setSelectedDistrict(prev.district);
+      setLayerMode(prev.layer);
+      savedFiltersBeforeFocusRef.current = null;
+    }
+    setActiveFocusLabel(null);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('pin')) {
+        url.searchParams.delete('pin');
+        window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    }
+    onClearFocusTarget?.();
+  }, [onClearFocusTarget]);
+
+  // Apply external focusTarget (e.g. "Show on Map" from Ascension Planner OR shared ?pin= URL)
+  useEffect(() => {
+    if (!focusTarget) return;
+
+    const exactPin = focusTarget.pinId
+      ? MAP_DATA.pins.find((p) => p.id === focusTarget.pinId) ?? null
+      : null;
+    const resolvedCategory = focusTarget.category || exactPin?.cat || '';
+    if (!resolvedCategory && !exactPin) return;
+
+    if (!savedFiltersBeforeFocusRef.current) {
+      savedFiltersBeforeFocusRef.current = {
+        cats: new Set(enabledCats),
+        district: selectedDistrict,
+        layer: layerMode,
+      };
+    }
+
+    if (focusTarget.keepFilters) {
+      setEnabledCats((prev) => {
+        const next = new Set(prev);
+        if (resolvedCategory) next.add(resolvedCategory);
+        next.add('cognito_pin');
+        return next;
+      });
+    } else {
+      const nextCats = new Set<string>(['cognito_pin']);
+      if (resolvedCategory) nextCats.add(resolvedCategory);
+      setEnabledCats(nextCats);
+    }
+
+    setSelectedDistrict('ALL');
+    setHideFound(false);
+
+    if (exactPin && exactPin.ug && !exactPin.bothLayers) {
+      setLayerMode('sewers');
+    } else {
+      setLayerMode('surface');
+    }
+
+    const catPins = resolvedCategory
+      ? MAP_DATA.pins.filter((p) => p.cat === resolvedCategory)
+      : [];
+
+    const catMeta = resolvedCategory ? categoryById.get(resolvedCategory) : null;
+    setActiveFocusLabel({
+      label: focusTarget.label || exactPin?.name || catMeta?.name || resolvedCategory,
+      count: exactPin ? 1 : catPins.length,
+    });
+
+    const timer = window.setTimeout(() => {
+      if (exactPin) {
+        setSelectedPin(exactPin);
+        if (exactPin.bldgId) {
+          setShowIndoors(true);
+          setActiveBuildingId(exactPin.bldgId);
+          const bldg = INDOORS.find((b) => b.id === exactPin.bldgId);
+          if (bldg) {
+            const matchedFl = exactPin.floor
+              ? bldg.floors.find(
+                  (f) => f.label.toLowerCase() === exactPin.floor!.toLowerCase()
+                )
+              : null;
+            if (matchedFl) {
+              setBuildingFloors((prev) => ({ ...prev, [bldg.id]: matchedFl.floorId }));
+            }
+          }
+          flyTo(exactPin.x, exactPin.y, 1.55);
+        } else {
+          flyTo(exactPin.x, exactPin.y, 1.25);
+        }
+      } else if (catPins.length > 0) {
+        let minX = Infinity,
+          maxX = -Infinity,
+          minY = Infinity,
+          maxY = -Infinity;
+        for (const p of catPins) {
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
+        }
+        const cx = (minX + maxX) * 0.5;
+        const cy = (minY + maxY) * 0.5;
+        const span = Math.max(maxX - minX, maxY - minY, 600);
+        const { w, h } = viewportRef.current;
+        const targetZoom = Math.max(0.24, Math.min(0.85, (Math.min(w || 900, h || 600) * 0.68) / span));
+        setSelectedPin(catPins.length === 1 ? catPins[0] : null);
+        flyTo(cx, cy, targetZoom);
+      }
+    }, 80);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusTarget?.nonce]);
+
   const handleSelectDistrict = (val: string) => {
     setSelectedDistrict(val);
     setSelectedPin(null);
@@ -1329,6 +1469,17 @@ export const InteractiveMapView: React.FC = () => {
     navigator.clipboard?.writeText(txt).catch(() => undefined);
     setCopiedCoords(true);
     setTimeout(() => setCopiedCoords(false), 1800);
+  };
+
+  const copySelectedPinLink = () => {
+    if (!selectedPin || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('pin', selectedPin.id);
+    url.hash = '#map';
+    const shareUrl = url.toString();
+    navigator.clipboard?.writeText(shareUrl).catch(() => undefined);
+    setCopiedPinLink(true);
+    setTimeout(() => setCopiedPinLink(false), 2000);
   };
 
   const completionPct = totalTrackable > 0 ? Math.round((foundTrackable / totalTrackable) * 1000) / 10 : 0;
@@ -1833,6 +1984,26 @@ export const InteractiveMapView: React.FC = () => {
           className="block w-full h-full"
         />
 
+        {/* Top-center Material Source Focus Banner (from Ascension Planner) */}
+        {activeFocusLabel && (
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#0d121d]/95 border border-[#d4af68]/60 shadow-2xl backdrop-blur-md text-xs max-w-[92%]">
+            <MapPinIcon className="w-4 h-4 text-[#f3d99d] shrink-0" />
+            <span className="text-slate-200 truncate">
+              Showing <strong className="text-[#f3d99d]">{activeFocusLabel.label}</strong>
+              <span className="text-slate-400 font-mono-num ml-1.5">
+                ({activeFocusLabel.count} {activeFocusLabel.count === 1 ? 'spot' : 'spots'})
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={restoreFiltersFromFocus}
+              className="px-2.5 py-1 rounded-lg bg-[#d4af68]/20 hover:bg-[#d4af68]/35 text-[#f3d99d] border border-[#d4af68]/45 font-semibold shrink-0 transition"
+            >
+              Restore Filters
+            </button>
+          </div>
+        )}
+
         {/* Top-left floating Filter / Expand Sidebar button when sidebar is collapsed */}
         {!sidebarOpen && (
           <button
@@ -2251,36 +2422,52 @@ export const InteractiveMapView: React.FC = () => {
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2 pt-0.5">
-              <button
-                type="button"
-                onClick={copySelectedCoords}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-slate-300 transition"
-                title="Copy exact world coordinates"
-              >
-                {copiedCoords ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5 text-slate-400" />
-                )}
-                <span>
-                  {copiedCoords
-                    ? 'Copied!'
-                    : `${selectedPin.wx}, ${selectedPin.wy}, ${selectedPin.wz}`}
-                </span>
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={copySelectedCoords}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-slate-300 transition"
+                  title="Copy exact world coordinates"
+                >
+                  {copiedCoords ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 text-slate-400" />
+                  )}
+                  <span>
+                    {copiedCoords
+                      ? 'Copied!'
+                      : `${selectedPin.wx}, ${selectedPin.wy}`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={copySelectedPinLink}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/14 hover:bg-sky-500/25 border border-sky-400/40 text-[11px] font-semibold text-sky-200 transition"
+                  title="Copy a direct link to this pin on the Interactive Map"
+                >
+                  {copiedPinLink ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-300" />
+                  ) : (
+                    <Share2 className="w-3.5 h-3.5 text-sky-300" />
+                  )}
+                  <span>{copiedPinLink ? 'Link Copied!' : 'Share'}</span>
+                </button>
+              </div>
 
               <button
                 type="button"
                 onClick={() => togglePinFound(selectedPin.id)}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
                   selectedIsFound
                     ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border-emerald-400/50'
                     : 'bg-[#d4af68]/22 hover:bg-[#d4af68]/35 text-[#f3d99d] border-[#d4af68]/50'
                 }`}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>{selectedIsFound ? 'Found ✓' : 'Mark as Found'}</span>
+                <span>{selectedIsFound ? 'Found ✓' : 'Mark Found'}</span>
               </button>
             </div>
           </div>
