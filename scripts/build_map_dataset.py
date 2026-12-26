@@ -532,7 +532,7 @@ def build_map_data() -> None:
             "group": "Locations & Travel",
             "color": "#e2b857",
             "icon": icon_file("T_Navigation_LandMark_Obtained"),
-            "defaultVisible": True,
+            "defaultVisible": False,
             "trackable": False,
         },
         {
@@ -541,7 +541,7 @@ def build_map_data() -> None:
             "group": "Locations & Travel",
             "color": "#fb923c",
             "icon": icon_file("T_Navigation_Shop_Common"),
-            "defaultVisible": True,
+            "defaultVisible": False,
             "trackable": False,
         },
         {
@@ -614,7 +614,7 @@ def build_map_data() -> None:
             "group": "Chests & Exploration",
             "color": "#38bdf8",
             "icon": icon_file("T_Navigation_Regional_Message"),
-            "defaultVisible": False,
+            "defaultVisible": True,
             "trackable": True,
         },
         # Group: Lore & World Curios (Non-Progress)
@@ -697,7 +697,7 @@ def build_map_data() -> None:
             "group": "Bosses & Encounters",
             "color": "#f97316",
             "icon": icon_file("T_Navigation_WorldBoss_S"),
-            "defaultVisible": True,
+            "defaultVisible": False,
             "trackable": False,
         },
         {
@@ -742,7 +742,7 @@ def build_map_data() -> None:
             "group": "Bosses & Encounters",
             "color": "#fb7185",
             "icon": icon_file("T_Navigation_Expose_Werewolves"),
-            "defaultVisible": True,
+            "defaultVisible": False,
             "trackable": False,
         },
         {
@@ -751,7 +751,7 @@ def build_map_data() -> None:
             "group": "Chests & Exploration",
             "color": "#38bdf8",
             "icon": icon_file("T_Navigation_Regional_Decrypt", "T_Navigation_ClueBoard"),
-            "defaultVisible": False,
+            "defaultVisible": True,
             "trackable": True,
         },
         {
@@ -760,7 +760,7 @@ def build_map_data() -> None:
             "group": "Bosses & Encounters",
             "color": "#fb923c",
             "icon": icon_file("T_Navigation_Combat_Target", "T_Navigation_Boss"),
-            "defaultVisible": False,
+            "defaultVisible": True,
             "trackable": True,
         },
         {
@@ -769,7 +769,7 @@ def build_map_data() -> None:
             "group": "Chests & Exploration",
             "color": "#60a5fa",
             "icon": icon_file("T_Navigation_Regional_Explore", "T_Navigation_LandMark_Obtained"),
-            "defaultVisible": False,
+            "defaultVisible": True,
             "trackable": True,
         },
         # Group: Specialty Materials
