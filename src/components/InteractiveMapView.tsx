@@ -368,10 +368,10 @@ export const InteractiveMapView: React.FC = () => {
       g.strokeStyle = isFound ? '#64748b' : color;
       g.stroke();
 
-      // Draw official WebP icon inside circle (slightly larger for crisp readability)
+      // Draw official trimmed WebP icon inside circle (mathematically optimal inscribed fit)
       const iconImg = iconCacheRef.current.get(iconFile);
       if (iconImg && iconImg.complete && iconImg.naturalWidth > 0) {
-        const iconPad = r * 1.72;
+        const iconPad = r * 1.56;
         g.drawImage(iconImg, half - iconPad * 0.5, half - iconPad * 0.5, iconPad, iconPad);
       } else {
         g.beginPath();
@@ -1437,63 +1437,65 @@ export const InteractiveMapView: React.FC = () => {
           </div>
 
           {/* Total Chest Rewards Collected Widget */}
-          <div className="rounded-lg bg-gradient-to-br from-[#d4af68]/10 to-white/[0.02] border border-[#d4af68]/25 p-2.5 space-y-1.5">
+          <div className="rounded-lg bg-gradient-to-br from-[#d4af68]/10 to-white/[0.02] border border-[#d4af68]/25 p-2.5 space-y-2">
             <button
               type="button"
               onClick={() => setRewardsExpanded((v) => !v)}
               className="w-full flex items-center justify-between text-left"
             >
-              <span className="text-[11px] font-semibold text-[#f3d99d] flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-[#f3d99d] flex items-center gap-2">
                 <img
                   src={getAssetUrl(`${MAP_CFG.iconBasePath}T_Navigation_Regional_Box.webp`)}
                   alt=""
-                  className="w-4 h-4 object-contain shrink-0"
+                  className="w-6 h-6 object-contain shrink-0 drop-shadow"
                 />
                 Chest Rewards
               </span>
-              <span className="text-[10px] font-mono text-slate-400 flex items-center gap-1">
+              <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1">
                 {chestRewardSummary.foundChests}/{chestRewardSummary.totalChests}
                 {rewardsExpanded ? (
-                  <ChevronUp className="w-3 h-3" />
+                  <ChevronUp className="w-3.5 h-3.5" />
                 ) : (
-                  <ChevronDown className="w-3 h-3" />
+                  <ChevronDown className="w-3.5 h-3.5" />
                 )}
               </span>
             </button>
 
             <div className="grid grid-cols-2 gap-1.5">
-              <div className="rounded-md bg-black/30 border border-white/8 px-2 py-1">
-                <div className="text-[9px] uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                  <img
-                    src={getAssetUrl(`${MAP_CFG.iconBasePath}icon_reactor_crystal.webp`)}
-                    alt=""
-                    className="w-3.5 h-3.5 object-contain shrink-0"
-                  />
-                  <span>Reactor Crystals</span>
-                </div>
-                <div className="text-xs font-mono font-bold text-amber-300 mt-0.5">
-                  {chestRewardSummary.foundCrystals.toLocaleString()}
-                  <span className="text-[10px] font-normal text-slate-500">
-                    {' '}
-                    / {chestRewardSummary.totalCrystals.toLocaleString()}
-                  </span>
+              <div className="rounded-lg bg-black/30 border border-white/8 px-2 py-1.5 flex items-center gap-2">
+                <img
+                  src={getAssetUrl(`${MAP_CFG.iconBasePath}icon_reactor_crystal.webp`)}
+                  alt="Reactor Crystals"
+                  className="w-7 h-7 object-contain shrink-0 drop-shadow"
+                />
+                <div className="min-w-0">
+                  <div className="text-[9px] uppercase tracking-wider text-slate-400 leading-tight truncate">
+                    Crystals
+                  </div>
+                  <div className="text-xs font-mono font-bold text-amber-300 leading-tight mt-0.5">
+                    {chestRewardSummary.foundCrystals.toLocaleString()}
+                    <span className="text-[10px] font-normal text-slate-500">
+                      /{chestRewardSummary.totalCrystals.toLocaleString()}
+                    </span>
+                  </div>
                 </div>
               </div>
-              <div className="rounded-md bg-black/30 border border-white/8 px-2 py-1">
-                <div className="text-[9px] uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                  <img
-                    src={getAssetUrl(`${MAP_CFG.iconBasePath}icon_ounce.webp`)}
-                    alt=""
-                    className="w-3.5 h-3.5 object-contain shrink-0"
-                  />
-                  <span>Ounce</span>
-                </div>
-                <div className="text-xs font-mono font-bold text-slate-100 mt-0.5">
-                  {chestRewardSummary.foundOunce.toLocaleString()}
-                  <span className="text-[10px] font-normal text-slate-500">
-                    {' '}
-                    / {chestRewardSummary.totalOunce.toLocaleString()}
-                  </span>
+              <div className="rounded-lg bg-black/30 border border-white/8 px-2 py-1.5 flex items-center gap-2">
+                <img
+                  src={getAssetUrl(`${MAP_CFG.iconBasePath}icon_ounce.webp`)}
+                  alt="Ounce"
+                  className="w-7 h-7 object-contain shrink-0 drop-shadow"
+                />
+                <div className="min-w-0">
+                  <div className="text-[9px] uppercase tracking-wider text-slate-400 leading-tight truncate">
+                    Ounce
+                  </div>
+                  <div className="text-xs font-mono font-bold text-slate-100 leading-tight mt-0.5">
+                    {chestRewardSummary.foundOunce.toLocaleString()}
+                    <span className="text-[10px] font-normal text-slate-500">
+                      /{chestRewardSummary.totalOunce.toLocaleString()}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

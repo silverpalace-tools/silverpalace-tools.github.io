@@ -208,9 +208,20 @@ def convert_assets_multithreaded(export_dirs: list[Path], tiles_cfg: list[dict[s
     def process_icon(stem: str, src: Path) -> tuple[str, int]:
         dst = ICONS_OUT / f"{stem}.webp"
         im = Image.open(src).convert("RGBA")
-        if im.width > 96 or im.height > 96:
+        # Auto-trim excess transparent border into a centered square (+8% margin) so
+        # icons with large atlas padding (e.g. T_Navigation_Regional_Box) render crisp & full-sized.
+        bbox = im.getbbox()
+        if bbox:
+            cropped = im.crop(bbox)
+            side = max(cropped.width, cropped.height)
+            pad = max(2, round(side * 0.08))
+            canvas_side = side + pad * 2
+            sq = Image.new("RGBA", (canvas_side, canvas_side), (0, 0, 0, 0))
+            sq.paste(cropped, ((canvas_side - cropped.width) // 2, (canvas_side - cropped.height) // 2))
+            im = sq
+        if im.width != 96 or im.height != 96:
             im = im.resize((96, 96), Image.Resampling.LANCZOS)
-        im.save(dst, "WEBP", quality=90, method=4)
+        im.save(dst, "WEBP", quality=92, method=4)
         return (stem, dst.stat().st_size)
 
     total_tile_bytes = 0
