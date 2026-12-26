@@ -1069,7 +1069,7 @@ def build_map_data() -> None:
         else:
             continue
 
-        dist = nearest_district(p["PosX"], p["PosY"])
+        dist = nearest_district(p["PosX"], p["PosY"], int(fc.get("MapID") or 0) or None)
         desc_parts = [x for x in [func, tr(info.get("DescID"))] if x]
         add_pin(
             f"npc_{inst_id}",
@@ -1211,7 +1211,7 @@ def build_map_data() -> None:
             continue
         tid = int(r.get("TemplateID") or 0)
         oid = r["ID"]
-        dist = nearest_district(wx, wy)
+        dist = nearest_district(wx, wy, int(bid) if bid.isdigit() else None)
         ug = wz < 30800.0
 
         if tid in CHEST_LUXURY:
@@ -1228,7 +1228,7 @@ def build_map_data() -> None:
                 underground=ug,
             )
         elif tid in CHEST_COMMON:
-            sub_lbl = "Sky Chest (Common)" if tid == 302 else "Common Chest"
+            sub_lbl = "Sky Chest (Common)" if tid == 302 else ("Postbox Chest (Common)" if tid == 301 else "Common Chest")
             add_pin(
                 f"wc_{oid}", "chest_common", sub_lbl, wx, wy, wz, dist,
                 desc="Rewards: 5× Reactor Crystal, Science of All Things Vol. I, Paper Bookmark, 1,000 Ounce.",
@@ -1424,7 +1424,7 @@ def build_map_data() -> None:
             content = decode_sp_text(tr(b.get("UnlockedContent")))
             if len(content) > 190:
                 content = content[:187] + "..."
-            dist = nearest_district(p["PosX"], p["PosY"])
+            dist = nearest_district(p["PosX"], p["PosY"], int(fc.get("MapID") or 0) or None)
             ug = p["PosZ"] < 30800.0
             add_pin(
                 f"gossip_{inst_id}",
@@ -1447,7 +1447,7 @@ def build_map_data() -> None:
             title = t1 or t2 or f"Billboard #{tid}"
             if t2 and t2 != t1:
                 title = f"{title} ({t2})"
-            dist = nearest_district(p["PosX"], p["PosY"])
+            dist = nearest_district(p["PosX"], p["PosY"], int(fc.get("MapID") or 0) or None)
             ug = p["PosZ"] < 30800.0
             add_pin(
                 f"bill_{inst_id}",
@@ -1480,6 +1480,15 @@ def build_map_data() -> None:
             if xyz:
                 safe_param_nav.setdefault(int(p1), xyz)
 
+    # Build official safe -> district map from active region progress sequences
+    safe_seq_dist: dict[int, str] = {}
+    for seq in reg_seqs:
+        if seq.get("Type") in (5, 9):
+            s_dist = tr(seq.get("SubRegionName"))
+            if s_dist:
+                for pid in seq.get("ParamID") or []:
+                    safe_seq_dist[int(pid)] = s_dist
+
     for sf in safe_rows:
         sid = int(sf["ID"])
         pw = str(sf.get("Password") or "").strip()
@@ -1494,12 +1503,21 @@ def build_map_data() -> None:
         safe_task_ids.add(sid)
         sub_id = int(tui.get("SubregionID") or 0)
         ug = pos[2] < 30800.0 or str(sid).startswith("61")
-        dist = "Sewer (Underground)" if str(sid).startswith("61") else nearest_district(pos[0], pos[1], sub_id or None)
+        in_exploration = sid in safe_seq_dist
+        if in_exploration:
+            dist = safe_seq_dist[sid]
+        elif ug:
+            dist = "Sewer (Underground)"
+        else:
+            dist = nearest_district(pos[0], pos[1], sub_id or None)
         tname = decode_sp_text(tr(tui.get("task_name")))
         label = tname if tname and not tname.isdigit() else "Combination Safe"
         if label == "Challenger's Lockbox":
             label = f"Challenger's Lockbox — {dist}"
-        desc = "Number-combination vault/safe. Collect nearby clues or reveal the 4-digit passcode below."
+        if in_exploration:
+            desc = "Number-combination vault/safe (counts toward district Mini Enigma progress). Collect nearby clues or reveal the 4-digit passcode below."
+        else:
+            desc = "Quest / Extra combination safe (does not count toward surface district Mini Enigma progress). Reveal the 4-digit passcode below."
         add_pin(
             f"safe_{sid}",
             "vault_safe",
