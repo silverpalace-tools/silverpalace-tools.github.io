@@ -390,7 +390,7 @@ def build_map_data() -> None:
     def tr(val: Any) -> str:
         if val is None or val == "":
             return ""
-        return en.get(str(val), str(val)).strip()
+        return decode_sp_text(en.get(str(val), str(val))).strip()
 
     tiles_cfg = load_table("c_maptile_sp.json") or []
     clean_tiles, available_icons = convert_assets_multithreaded(export_dirs, tiles_cfg)
@@ -1039,7 +1039,9 @@ def build_map_data() -> None:
             continue
         tid = fc.get("TemplateID")
         ninfo_id = fc.get("NPCInfoID") or 0
-        wd_row = wd_tbl.get(tid) or wd_tbl.get(inst_id)
+        # Only Type=104 entries are live World Dungeon / Boss / Routine portals;
+        # Type=102 rows referencing a dungeon TemplateID (e.g. 10041, 10043) are unused dev duplicates.
+        wd_row = (wd_tbl.get(tid) or wd_tbl.get(inst_id)) if fc.get("Type") == 104 else None
         if not ninfo_id and wd_row:
             ninfo_id = wd_row.get("UnLockInfoID") or wd_row.get("LockInfoID") or 0
         if not ninfo_id or ninfo_id in (13, 14, 1074):

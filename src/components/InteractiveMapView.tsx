@@ -1866,7 +1866,7 @@ export const InteractiveMapView: React.FC = () => {
             </div>
 
             {selectedPin.desc && (
-              <p className="text-xs text-slate-300 leading-relaxed bg-white/[0.03] border border-white/8 rounded-lg px-2.5 py-2">
+              <p className="text-xs text-slate-300 leading-relaxed bg-white/[0.03] border border-white/8 rounded-lg px-2.5 py-2 whitespace-pre-line break-words">
                 {selectedPin.desc}
               </p>
             )}
