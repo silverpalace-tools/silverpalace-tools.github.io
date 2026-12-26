@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -1864,6 +1865,21 @@ export const InteractiveMapView: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {selectedPin.cat === 'catalyst_boss' && (
+              <div className="flex items-start gap-2 rounded-xl bg-rose-500/14 border border-rose-400/45 px-3 py-2 text-xs">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <div className="leading-snug">
+                  <div className="font-bold text-rose-200 uppercase tracking-wider text-[10.5px]">
+                    Boss Enemy Warning · Perilous Personage
+                  </div>
+                  <p className="text-[11px] text-rose-100/85 mt-0.5">
+                    Guarded by a high-difficulty overworld Boss enemy. Defeat it to claim this
+                    Reactor Catalyst.
+                  </p>
+                </div>
+              </div>
+            )}
 
             {selectedPin.desc && (
               <p className="text-xs text-slate-300 leading-relaxed bg-white/[0.03] border border-white/8 rounded-lg px-2.5 py-2 whitespace-pre-line break-words">

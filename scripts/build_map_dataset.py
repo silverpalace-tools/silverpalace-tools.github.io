@@ -675,7 +675,7 @@ def build_map_data() -> None:
         # Group: Bosses & Encounters
         {
             "id": "catalyst_boss",
-            "name": "Catalysts (Powerful Adversary)",
+            "name": "Catalyst Bosses (Perilous Personage)",
             "group": "Bosses & Encounters",
             "color": "#f59e0b",
             "icon": icon_file("T_Navigation_Boss"),
@@ -1308,12 +1308,112 @@ def build_map_data() -> None:
                 desc="Character ascension specialty material.",
             )
 
-    # G2. Streetside Gossip (p_observecollectiontable + c_observeboardtable) & Billboards/Posters (c_billboardtable)
+    # G2. Streetside Gossip (all 129 live Type=108 ObserveCollection spots) & Billboards/Posters (c_billboardtable)
     obs_col = to_map(load_table("p_observecollectiontable.json"))
     obs_board = to_map(load_table("c_observeboardtable.json"))
     bill_tbl = to_map(load_table("c_billboardtable.json"))
 
+    # Collect active City Exploration sequence IDs from official region progress tables
+    active_seq_ids: set[int] = set()
+    for fn in ("p_regionprogresstable_morgue.json", "p_regionprogresstable_four.json", "p_regionprogresstable_dayfair.json"):
+        for r in load_table(fn) or []:
+            for sq in r.get("SequenceID") or []:
+                active_seq_ids.add(int(sq))
+
+    reg_seqs_all: list[dict[str, Any]] = []
+    for fn in ("p_regionsequencetable_morgue.json", "p_regionsequencetable_four.json", "p_regionsequencetable_dayfair.json"):
+        reg_seqs_all.extend(load_table(fn) or [])
+    reg_seqs = [s for s in reg_seqs_all if int(s.get("ID") or 0) in active_seq_ids] if active_seq_ids else reg_seqs_all
+
+    # Parse exported WorldRegionEditMode streaming-cell bounds to locate all 106 Streetside Gossip NPCs
+    # whose exact coordinates are streamed dynamically by the server rather than listed in c_worldpvsobj.json.
+    wrem_cell_pos: dict[int, tuple[float, float, float, float]] = {}
+    for exp_d in export_dirs:
+        for sub in (
+            exp_d / "raw" / "SilverPalace" / "Content" / "SceneManagement" / "Static" / "100" / "WorldRegionEditMode",
+            exp_d / "SilverPalace" / "Content" / "SceneManagement" / "Static" / "100" / "WorldRegionEditMode",
+        ):
+            if not sub.exists():
+                continue
+            for pf in sorted(sub.rglob("*_Partition.json")):
+                try:
+                    pdata = json.loads(pf.read_text(encoding="utf-8"))
+                except Exception:
+                    continue
+                for cell in (pdata.get("streamingCells") or []) + (pdata.get("nonStreamingCells") or []):
+                    wrem = (cell.get("instanceBySystemMap") or {}).get("WorldRegionEditMode") or {}
+                    ids = wrem.get("instanceIds") or []
+                    if not ids:
+                        continue
+                    cb = (cell.get("runtimeCellData") or {}).get("contentBounds") or {}
+                    mn, mx = cb.get("min") or {}, cb.get("max") or {}
+                    if not mn or not mx:
+                        continue
+                    cx = (float(mn["x"]) + float(mx["x"])) * 0.5
+                    cy = (float(mn["y"]) + float(mx["y"])) * 0.5
+                    cz = (float(mn["z"]) + float(mx["z"])) * 0.5
+                    span = max(float(mx["x"]) - float(mn["x"]), float(mx["y"]) - float(mn["y"]))
+                    for iid in ids:
+                        iid_int = int(iid)
+                        prev = wrem_cell_pos.get(iid_int)
+                        if prev is None or span < prev[3]:
+                            wrem_cell_pos[iid_int] = (cx, cy, cz, span)
+
+    # Add all 129 live Streetside Gossip entries from p_functionalnpc_com (Type=108),
+    # preferring exact c_worldpvsobj coordinates when present and falling back to WorldRegionEditMode cell bounds.
+    added_gossip_ids: set[int] = set()
+    cell_stack_counts: dict[tuple[int, int], int] = {}
+    for inst_id, fc in sorted(fnpc_com.items()):
+        if fc.get("Type") != 108:
+            continue
+        tid = fc.get("TemplateID")
+        if tid not in obs_col and tid not in obs_board:
+            continue
+        p = pvs_st4.get(inst_id)
+        is_exact = p is not None
+        if p is not None:
+            wx, wy, wz = float(p["PosX"]), float(p["PosY"]), float(p["PosZ"])
+        elif inst_id in wrem_cell_pos:
+            wx, wy, wz, _ = wrem_cell_pos[inst_id]
+            # Spread pins sharing identical cell bounds slightly (~180 UU = ~4.5 map px) so every pin is clickable
+            cell_key = (int(round(wx)), int(round(wy)))
+            idx = cell_stack_counts.get(cell_key, 0)
+            cell_stack_counts[cell_key] = idx + 1
+            if idx > 0:
+                angle = (idx - 1) * 2.399963229728653  # golden angle
+                radius = 180.0 * math.sqrt(idx)
+                wx += math.cos(angle) * radius
+                wy += math.sin(angle) * radius
+        else:
+            continue
+
+        b = obs_board.get(tid) or {}
+        title = decode_sp_text(tr(b.get("UnlockedTitle1") or b.get("UnlockedTitle2"))) or f"Streetside Gossip #{tid}"
+        content = decode_sp_text(tr(b.get("UnlockedContent")))
+        if len(content) > 190:
+            content = content[:187] + "..."
+        map_id = int(fc.get("MapID") or 0)
+        dist = nearest_district(wx, wy, map_id or None)
+        ug = wz < 30800.0
+        desc_txt = content or f"Streetside Gossip observation spot in {dist} (Rewards: 1,000 Antique Coin)."
+        if not is_exact:
+            desc_txt = f"{desc_txt}\n(Area block marker — check nearby wall notice, poster, or plaque.)"
+        add_pin(
+            f"gossip_{inst_id}",
+            "streetside_gossip",
+            title,
+            wx,
+            wy,
+            wz,
+            dist,
+            desc=desc_txt,
+            underground=ug,
+        )
+        added_gossip_ids.add(inst_id)
+
     for inst_id, p in sorted(pvs_st4.items()):
+        if inst_id in added_gossip_ids:
+            continue
         fc = fnpc_com.get(inst_id) or fnpc_main.get(inst_id)
         if not fc:
             continue
@@ -1414,9 +1514,7 @@ def build_map_data() -> None:
         )
 
     # I. Region Exploration POI Tasks: 12 Catalyst Bosses (Perilous Personage), Mini Enigmas, Borough Blitz, Strongholds, Nightmares, Casual Commissions
-    reg_seqs: list[dict[str, Any]] = []
-    for fn in ("p_regionsequencetable_morgue.json", "p_regionsequencetable_four.json", "p_regionsequencetable_dayfair.json"):
-        reg_seqs.extend(load_table(fn) or [])
+    # (Uses active reg_seqs filtered by p_regionprogresstable_* loaded above)
 
     poi_type_to_cat = {
         4: ("catalyst_boss", "Powerful Adversary"),
