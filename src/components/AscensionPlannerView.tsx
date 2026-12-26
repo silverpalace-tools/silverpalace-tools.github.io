@@ -42,6 +42,7 @@ import {
   type MotivePlanEntry,
 } from '../engine/ascensionPlanner';
 import { PlannerMethodsTree } from './CharacterMethodsTree';
+import { NumericLevelInput } from './NumericLevelInput';
 
 const ASCENSION_DATA = rawAscension as unknown as AscensionDataset;
 const STORAGE_KEY = 'sp_ascension_planner_v1';
@@ -592,20 +593,19 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
 
                     {expanded && (
                       <div className="p-3.5 space-y-3.5 border-t border-white/8 text-xs">
-                        {/* Level & Break Row */}
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <div className="rounded-xl bg-[#0a0d14] border border-white/8 p-2.5 space-y-1.5">
+                        {/* Level & Break Row (stacks cleanly on mobile, 2-col on sm+) */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div className="rounded-xl bg-[#0a0d14] border border-white/8 p-2.5 space-y-1.5 min-w-0">
                             <div className="text-[10px] uppercase tracking-wider text-slate-400">
                               Current Lv &amp; Break
                             </div>
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="number"
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <NumericLevelInput
+                                value={plan.curLevel}
                                 min={1}
                                 max={80}
-                                value={plan.curLevel}
-                                onChange={(e) => {
-                                  const lv = Math.max(1, Math.min(80, Number(e.target.value) || 1));
+                                ariaLabel="Current character level"
+                                onCommit={(lv) => {
                                   updateCharPlan(plan.id, (p) => {
                                     const nb = clampBreakForLevel(lv, p.curBreak, ASCENSION_DATA.charLevelCaps);
                                     const tLv = Math.max(lv, p.targetLevel);
@@ -616,7 +616,7 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
                                     return { ...p, curLevel: lv, curBreak: nb, targetLevel: tLv, targetBreak: tBrk };
                                   });
                                 }}
-                                className="sp-input w-16 px-2 py-1 text-xs font-mono-num"
+                                className="sp-input w-14 shrink-0 px-2 py-1 text-xs font-mono-num text-center"
                               />
                               <select
                                 value={plan.curBreak}
@@ -628,7 +628,7 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
                                     targetBreak: Math.max(b, p.targetBreak),
                                   }));
                                 }}
-                                className="sp-input flex-1 px-2 py-1 text-xs font-mono-num"
+                                className="sp-input flex-1 min-w-0 px-2 py-1 text-xs font-mono-num"
                               >
                                 {Array.from({ length: curMaxB - curMinB + 1 }, (_, i) => curMinB + i).map((b) => (
                                   <option key={b} value={b}>
@@ -639,18 +639,17 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
                             </div>
                           </div>
 
-                          <div className="rounded-xl bg-[#0a0d14] border border-[#d4af68]/30 p-2.5 space-y-1.5">
+                          <div className="rounded-xl bg-[#0a0d14] border border-[#d4af68]/30 p-2.5 space-y-1.5 min-w-0">
                             <div className="text-[10px] uppercase tracking-wider text-[#e6c88a]">
                               Target Lv &amp; Break
                             </div>
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="number"
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <NumericLevelInput
+                                value={plan.targetLevel}
                                 min={plan.curLevel}
                                 max={80}
-                                value={plan.targetLevel}
-                                onChange={(e) => {
-                                  const lv = Math.max(plan.curLevel, Math.min(80, Number(e.target.value) || plan.curLevel));
+                                ariaLabel="Target character level"
+                                onCommit={(lv) => {
                                   updateCharPlan(plan.id, (p) => ({
                                     ...p,
                                     targetLevel: lv,
@@ -660,7 +659,7 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
                                     ),
                                   }));
                                 }}
-                                className="sp-input w-16 px-2 py-1 text-xs font-mono-num"
+                                className="sp-input w-14 shrink-0 px-2 py-1 text-xs font-mono-num text-center"
                               />
                               <select
                                 value={plan.targetBreak}
@@ -670,7 +669,7 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
                                     targetBreak: Math.max(p.curBreak, Number(e.target.value)),
                                   }))
                                 }
-                                className="sp-input flex-1 px-2 py-1 text-xs font-mono-num"
+                                className="sp-input flex-1 min-w-0 px-2 py-1 text-xs font-mono-num"
                               >
                                 {Array.from({ length: tgtMaxB - tgtMinB + 1 }, (_, i) => tgtMinB + i).map((b) => (
                                   <option key={b} value={b} disabled={b < plan.curBreak}>
@@ -859,19 +858,18 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
                     </div>
 
                     {expanded && (
-                      <div className="p-3.5 border-t border-white/8 grid grid-cols-2 gap-2.5 text-xs">
-                        <div className="rounded-xl bg-[#0a0d14] border border-white/8 p-2.5 space-y-1.5">
+                      <div className="p-3.5 border-t border-white/8 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div className="rounded-xl bg-[#0a0d14] border border-white/8 p-2.5 space-y-1.5 min-w-0">
                           <div className="text-[10px] uppercase tracking-wider text-slate-400">
                             Current Lv &amp; Break
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="number"
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <NumericLevelInput
+                              value={plan.curLevel}
                               min={1}
                               max={80}
-                              value={plan.curLevel}
-                              onChange={(e) => {
-                                const lv = Math.max(1, Math.min(80, Number(e.target.value) || 1));
+                              ariaLabel="Current motive level"
+                              onCommit={(lv) => {
                                 updateMotivePlan(plan.id, (p) => {
                                   const nb = clampBreakForLevel(lv, p.curBreak, ASCENSION_DATA.motiveLevelCaps);
                                   const tLv = Math.max(lv, p.targetLevel);
@@ -882,7 +880,7 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
                                   return { ...p, curLevel: lv, curBreak: nb, targetLevel: tLv, targetBreak: tBrk };
                                 });
                               }}
-                              className="sp-input w-16 px-2 py-1 text-xs font-mono-num"
+                              className="sp-input w-14 shrink-0 px-2 py-1 text-xs font-mono-num text-center"
                             />
                             <select
                               value={plan.curBreak}
@@ -894,7 +892,7 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
                                   targetBreak: Math.max(b, p.targetBreak),
                                 }));
                               }}
-                              className="sp-input flex-1 px-2 py-1 text-xs font-mono-num"
+                              className="sp-input flex-1 min-w-0 px-2 py-1 text-xs font-mono-num"
                             >
                               {Array.from({ length: curMaxB - curMinB + 1 }, (_, i) => curMinB + i).map((b) => (
                                 <option key={b} value={b}>
@@ -905,18 +903,17 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
                           </div>
                         </div>
 
-                        <div className="rounded-xl bg-[#0a0d14] border border-[#d4af68]/30 p-2.5 space-y-1.5">
+                        <div className="rounded-xl bg-[#0a0d14] border border-[#d4af68]/30 p-2.5 space-y-1.5 min-w-0">
                           <div className="text-[10px] uppercase tracking-wider text-[#e6c88a]">
                             Target Lv &amp; Break
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="number"
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <NumericLevelInput
+                              value={plan.targetLevel}
                               min={plan.curLevel}
                               max={80}
-                              value={plan.targetLevel}
-                              onChange={(e) => {
-                                const lv = Math.max(plan.curLevel, Math.min(80, Number(e.target.value) || plan.curLevel));
+                              ariaLabel="Target motive level"
+                              onCommit={(lv) => {
                                 updateMotivePlan(plan.id, (p) => ({
                                   ...p,
                                   targetLevel: lv,
@@ -926,7 +923,7 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
                                   ),
                                 }));
                               }}
-                              className="sp-input w-16 px-2 py-1 text-xs font-mono-num"
+                              className="sp-input w-14 shrink-0 px-2 py-1 text-xs font-mono-num text-center"
                             />
                             <select
                               value={plan.targetBreak}
@@ -936,7 +933,7 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
                                   targetBreak: Math.max(p.curBreak, Number(e.target.value)),
                                 }))
                               }
-                              className="sp-input flex-1 px-2 py-1 text-xs font-mono-num"
+                              className="sp-input flex-1 min-w-0 px-2 py-1 text-xs font-mono-num"
                             >
                               {Array.from({ length: tgtMaxB - tgtMinB + 1 }, (_, i) => tgtMinB + i).map((b) => (
                                 <option key={b} value={b} disabled={b < plan.curBreak}>

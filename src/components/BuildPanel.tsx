@@ -25,6 +25,7 @@ import {
   STAT_LABELS,
 } from '../engine/damageCalculator';
 import { IconDropdown, type IconDropdownOption } from './IconDropdown';
+import { NumericLevelInput } from './NumericLevelInput';
 
 interface Props {
   character: CharacterDef;
@@ -727,13 +728,12 @@ export const BuildPanel: React.FC<Props> = ({
                 <div className="grid grid-cols-3 gap-2">
                   <label className="flex flex-col gap-1">
                     <span className="text-[10.5px] text-slate-400">Lv. (1-80)</span>
-                    <input
-                      type="number"
+                    <NumericLevelInput
+                      value={build.motiveLevel}
                       min={1}
                       max={80}
-                      value={build.motiveLevel}
-                      onChange={(e) => {
-                        const lv = Math.max(1, Math.min(80, Number(e.target.value) || 1));
+                      ariaLabel="Motive level"
+                      onCommit={(lv) => {
                         const brs = meta.motiveLevelCurve
                           .filter((r) => r.level === lv)
                           .map((r) => r.breakLevel);

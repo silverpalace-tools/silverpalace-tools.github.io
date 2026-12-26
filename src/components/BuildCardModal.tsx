@@ -34,6 +34,7 @@ import {
 } from '../engine/damageCalculator';
 import { BuildCardMethodsTree, shortStatBadge } from './CharacterMethodsTree';
 import { IconDropdown, type IconDropdownOption } from './IconDropdown';
+import { NumericLevelInput } from './NumericLevelInput';
 
 interface BuildCardModalProps {
   character: CharacterDef;
@@ -1464,13 +1465,12 @@ export const BuildCardModal: React.FC<BuildCardModalProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <input
-                      type="number"
+                    <NumericLevelInput
+                      value={build.charLevel}
                       min={1}
                       max={80}
-                      value={build.charLevel}
-                      onChange={(e) => {
-                        const lv = Math.max(1, Math.min(80, Number(e.target.value) || 1));
+                      ariaLabel="Character level"
+                      onCommit={(lv) => {
                         const brs = meta?.charLevelCurve
                           ? Array.from(
                               new Set(
@@ -1794,13 +1794,12 @@ export const BuildCardModal: React.FC<BuildCardModalProps> = ({
                     <div className="grid grid-cols-3 gap-2">
                       <div>
                         <label className="text-[10px] text-slate-400 block mb-0.5">Level</label>
-                        <input
-                          type="number"
+                        <NumericLevelInput
+                          value={build.motiveLevel}
                           min={1}
                           max={80}
-                          value={build.motiveLevel}
-                          onChange={(e) => {
-                            const lv = Math.max(1, Math.min(80, Number(e.target.value) || 1));
+                          ariaLabel="Motive level"
+                          onCommit={(lv) => {
                             const brs = meta?.motiveLevelCurve
                               ? Array.from(
                                   new Set(
@@ -1815,7 +1814,7 @@ export const BuildCardModal: React.FC<BuildCardModalProps> = ({
                               motiveBreak: brs[0] ?? 0,
                             });
                           }}
-                          className="sp-input w-full px-2 py-1 text-xs font-mono-num"
+                          className="sp-input w-full px-2 py-1 text-xs font-mono-num text-center"
                         />
                       </div>
                       <div>
