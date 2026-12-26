@@ -5,3 +5,9 @@ dist/
 .env.local
 .env.*.local
 tsconfig.tsbuildinfo
+
+# Local-only documentation & templates (kept on disk, excluded from GitHub)
+AGENTS.md
+GAME_MECHANICS_AND_DATA.md
+.env.example
+missing_assets_fmodel.txt
