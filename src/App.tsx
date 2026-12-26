@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Calculator, Download, RotateCcw, Sparkles } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Calculator, Download, Map as MapIcon, RotateCcw, Sparkles } from 'lucide-react';
 import rawCharacters from './data/characters.json';
 import rawMotives from './data/motives.json';
 import rawEpiphanies from './data/epiphanies.json';
@@ -32,6 +32,10 @@ import { SkillsDamageView, type RotationItem } from './components/SkillsDamageVi
 import { ExportImportModal, type CalculatorExportPayload } from './components/ExportImportModal';
 import { PullTrackerView } from './components/PullTrackerView';
 
+const InteractiveMapView = lazy(() =>
+  import('./components/InteractiveMapView').then((m) => ({ default: m.InteractiveMapView }))
+);
+
 const characters = rawCharacters as unknown as CharacterDef[];
 const motives = rawMotives as unknown as MotiveDef[];
 const epiphanies = rawEpiphanies as unknown as EpiphanyDef[];
@@ -42,7 +46,7 @@ const teamBuffs = rawTeamBuffs as unknown as TeamBuffDef[];
 const meta = rawMeta as unknown as GameMeta;
 const gachaCatalog = rawGacha as unknown as GachaCatalog;
 
-type ToolPage = 'calculator' | 'pulls';
+type ToolPage = 'calculator' | 'pulls' | 'map';
 
 function makeDefaultBuild(char: CharacterDef): BuildConfig {
   const bestMotive =
@@ -140,16 +144,20 @@ const STORAGE_KEY = 'sp_damage_calc_v5';
 
 export default function App() {
   const [activeTool, setActiveTool] = useState<ToolPage>(() => {
-    if (typeof window !== 'undefined' && window.location.hash.toLowerCase().includes('pull')) {
-      return 'pulls';
+    if (typeof window !== 'undefined') {
+      const h = window.location.hash.toLowerCase();
+      if (h.includes('pull')) return 'pulls';
+      if (h.includes('map')) return 'map';
     }
     return 'calculator';
   });
 
   useEffect(() => {
     const onHash = () => {
-      if (window.location.hash.toLowerCase().includes('pull')) setActiveTool('pulls');
-      else if (window.location.hash.toLowerCase().includes('calc')) setActiveTool('calculator');
+      const h = window.location.hash.toLowerCase();
+      if (h.includes('pull')) setActiveTool('pulls');
+      else if (h.includes('map')) setActiveTool('map');
+      else if (h.includes('calc')) setActiveTool('calculator');
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -158,7 +166,8 @@ export default function App() {
   const switchTool = (page: ToolPage) => {
     setActiveTool(page);
     if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', page === 'pulls' ? '#pulls' : '#calculator');
+      const hash = page === 'pulls' ? '#pulls' : page === 'map' ? '#map' : '#calculator';
+      window.history.replaceState(null, '', hash);
     }
   };
 
@@ -499,37 +508,65 @@ export default function App() {
             )}
           </div>
 
-          {/* Row 2 on mobile (full-width 50/50 bar); inline tabs on desktop */}
-          <nav className="grid grid-cols-2 md:flex md:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full md:w-auto md:order-2">
+          {/* Row 2 on mobile (full-width 3-column bar); inline tabs on desktop */}
+          <nav className="grid grid-cols-3 md:flex md:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full md:w-auto md:order-2">
             <button
               type="button"
               onClick={() => switchTool('calculator')}
-              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 md:py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'calculator'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               <Calculator className="w-3.5 h-3.5 shrink-0" />
-              <span>Damage Calculator</span>
+              <span className="sm:hidden">Calc</span>
+              <span className="hidden sm:inline">Damage Calculator</span>
             </button>
             <button
               type="button"
               onClick={() => switchTool('pulls')}
-              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 md:py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'pulls'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>Pull Tracker</span>
+              <span className="sm:hidden">Pulls</span>
+              <span className="hidden sm:inline">Pull Tracker</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTool('map')}
+              className={`flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
+                activeTool === 'map'
+                  ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              <MapIcon className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Map</span>
+              <span className="hidden sm:inline">Interactive Map</span>
             </button>
           </nav>
         </div>
       </header>
 
       {/* Main Content */}
+      {activeTool === 'map' ? (
+        <main className="flex-1 w-full overflow-hidden">
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center h-[calc(100vh-80px)] text-sm text-slate-400">
+                Loading Silvernia Interactive Map...
+              </div>
+            }
+          >
+            <InteractiveMapView />
+          </Suspense>
+        </main>
+      ) : (
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 space-y-4">
         {activeTool === 'pulls' ? (
           <PullTrackerView
@@ -651,6 +688,7 @@ export default function App() {
           </>
         )}
       </main>
+      )}
 
       {showExportModal && activeTool === 'calculator' && (
         <ExportImportModal
