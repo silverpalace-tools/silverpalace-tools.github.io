@@ -666,11 +666,44 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
                   {analysis.luckLabel}
                 </span>
               </div>
-              <div className="text-2xl font-mono-num font-bold text-sky-300 mt-1">
-                {analysis.avgPity5Overall !== null ? analysis.avgPity5Overall.toFixed(1) : '—'}
-              </div>
-              <div className="text-[11px] font-mono-num text-slate-400 mt-0.5">
-                Target avg: ~58–62 pulls
+              <div className="mt-1.5 space-y-1">
+                {(() => {
+                  const active = analysis.banners.filter((b) => b.fiveStarCount > 0);
+                  if (active.length === 0) {
+                    return (
+                      <div className="text-xl font-mono-num font-bold text-slate-500">—</div>
+                    );
+                  }
+                  const shortLabel = (b: BannerSummary) =>
+                    b.poolId.startsWith('2')
+                      ? 'Ltd Char'
+                      : b.poolId.startsWith('3')
+                      ? 'Ltd Motive'
+                      : b.poolId === '1001'
+                      ? 'Std Char'
+                      : b.poolId === '1002'
+                      ? 'Std Motive'
+                      : b.poolId.startsWith('4')
+                      ? 'Debut'
+                      : b.poolTypeName;
+                  return active.map((b) => (
+                    <div
+                      key={b.poolId}
+                      className="flex items-baseline justify-between gap-2 text-xs font-mono-num"
+                      title={`${b.poolTypeName} (${b.bannerName}) · ${b.fiveStarCount} × 5★ · Max pity ${b.hardPity}`}
+                    >
+                      <span className="text-slate-400 truncate text-[11px]">
+                        {shortLabel(b)}
+                      </span>
+                      <span className="font-bold text-sky-300 shrink-0">
+                        {b.avgPity5 !== null ? b.avgPity5.toFixed(1) : '—'}
+                        <span className="text-[10px] font-normal text-slate-500">
+                          /{b.hardPity}
+                        </span>
+                      </span>
+                    </div>
+                  ));
+                })()}
               </div>
             </div>
 
@@ -887,7 +920,7 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
                   <tbody className="divide-y divide-white/[0.05] text-xs">
                     {pageItems.map((p) => {
                       const hard = p.poolId.startsWith('2') ? 100 : p.poolId.startsWith('4') ? 50 : 80;
-                      const shownPity = p.rarity === 5 ? p.pity5 : p.rarity === 4 ? p.pity4 : p.pity5;
+                      const shownPity = p.rarity === 4 ? p.pity4 : p.pity5Any;
                       const rowBg =
                         p.rarity === 5
                           ? 'bg-gradient-to-r from-[#d4af68]/15 via-[#d4af68]/6 to-transparent'
@@ -968,9 +1001,14 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
                             </div>
                           </td>
                           <td className="py-2 px-2 text-slate-300">{p.poolTypeName}</td>
-                          <td className="py-2 px-2 text-right font-mono-num">
+                          <td className="py-2 px-2 text-right font-mono-num whitespace-nowrap">
                             {p.rarity === 5 ? (
                               <span
+                                title={
+                                  p.pity5 !== p.pity5Any
+                                    ? `${shownPity} pull${shownPity === 1 ? '' : 's'} since last 5★ · Featured Guarantee ${p.pity5}/${hard}`
+                                    : `${shownPity} pull${shownPity === 1 ? '' : 's'} since last 5★`
+                                }
                                 className={`px-2 py-0.5 rounded-md font-bold border ${pityBadgeClass(
                                   getPityTone(shownPity, hard)
                                 )}`}
@@ -1235,6 +1273,14 @@ const BannerCard: React.FC<{
                 {banner.currentPity5}
               </span>{' '}
               <span className="text-slate-500">/ {banner.hardPity}</span>
+              {banner.isLimited && banner.currentPity5 !== banner.currentPity5Any && (
+                <span
+                  title="Pulls since your last 5★ (off-banner 5★s do not reset the Featured Guarantee counter)"
+                  className="ml-1.5 text-[10.5px] font-normal text-slate-400"
+                >
+                  ({banner.currentPity5Any} since 5★)
+                </span>
+              )}
             </span>
           </div>
           <div className="w-full h-2 rounded-full bg-white/8 overflow-hidden">
@@ -1315,12 +1361,20 @@ const BannerCard: React.FC<{
           {banner.fiveStarPulls.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
               {banner.fiveStarPulls.map((p) => {
-                const shownPity = banner.isLimited && p.isFeatured ? p.pity5 : p.pity5Any;
+                const shownPity = p.pity5Any;
+                const showGuaranteeTag =
+                  banner.isLimited && p.isFeatured && p.pity5 !== p.pity5Any;
+                const showStdTag = banner.isLimited && !p.isFeatured;
                 const tone = getPityTone(shownPity, banner.hardPity);
+                const chipTitle = showGuaranteeTag
+                  ? `${p.displayName} · ${shownPity} pulls since last 5★ · Featured Guarantee ${p.pity5}/${banner.hardPity} · ${p.date}`
+                  : showStdTag
+                  ? `${p.displayName} (Standard / off-banner — does not reset Featured Guarantee) · ${shownPity} pulls · ${p.date}`
+                  : `${p.displayName} · Pity ${shownPity} · ${p.date}`;
                 return (
                   <div
                     key={p.uidKey}
-                    title={`${p.displayName} · Pity ${shownPity} · ${p.date}`}
+                    title={chipTitle}
                     className="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-xl bg-[#090b10] border border-[#d4af68]/40 text-xs"
                   >
                     <div className="w-6 h-6 rounded-lg overflow-hidden bg-[#141824] border border-[#e6c88a]/60 shrink-0 flex items-center justify-center">
@@ -1337,6 +1391,11 @@ const BannerCard: React.FC<{
                     <span className="font-semibold text-slate-100 max-w-[140px] truncate">
                       {p.displayName}
                     </span>
+                    {showStdTag && (
+                      <span className="text-[9px] font-semibold uppercase px-1 py-0.5 rounded bg-white/8 text-slate-300 border border-white/12">
+                        STD
+                      </span>
+                    )}
                     <span
                       className={`text-[10.5px] font-mono-num font-bold px-1.5 py-0.5 rounded border ${pityBadgeClass(
                         tone
@@ -1540,11 +1599,48 @@ const GlobalStatsSection: React.FC<{
             </div>
             <div className="sp-panel rounded-2xl p-3.5">
               <div className="text-[10.5px] uppercase text-slate-400">Global Avg 5★ Pity</div>
-              <div className="text-2xl font-mono-num font-bold text-sky-300 mt-1">
-                {stats.avgPity5 !== null ? stats.avgPity5.toFixed(1) : '—'}
-              </div>
-              <div className="text-[11px] font-mono-num text-slate-400 mt-0.5">
-                Across all 5★ drops
+              <div className="mt-1.5 space-y-1">
+                {(() => {
+                  const active = stats.banners.filter((gb) => gb.fiveStars > 0 && gb.avgPity5 !== null);
+                  if (active.length === 0) {
+                    return (
+                      <div className="text-xl font-mono-num font-bold text-slate-500">—</div>
+                    );
+                  }
+                  const shortGlobalLabel = (poolId: string, fallback: string) =>
+                    poolId.startsWith('2')
+                      ? 'Ltd Char'
+                      : poolId.startsWith('3')
+                      ? 'Ltd Motive'
+                      : poolId === '1001'
+                      ? 'Std Char'
+                      : poolId === '1002'
+                      ? 'Std Motive'
+                      : poolId.startsWith('4')
+                      ? 'Debut'
+                      : fallback;
+                  return active.map((gb) => {
+                    const def = gacha.banners.find((x) => x.id === gb.poolId);
+                    const maxPity = def?.hardPity ?? (gb.poolId.startsWith('2') ? 100 : gb.poolId.startsWith('4') ? 50 : 80);
+                    return (
+                      <div
+                        key={gb.poolId}
+                        className="flex items-baseline justify-between gap-2 text-xs font-mono-num"
+                        title={`${def?.poolTypeName || `Pool #${gb.poolId}`} · ${gb.fiveStars} × 5★ · Max pity ${maxPity}`}
+                      >
+                        <span className="text-slate-400 truncate text-[11px]">
+                          {shortGlobalLabel(gb.poolId, def?.poolTypeName || `Pool #${gb.poolId}`)}
+                        </span>
+                        <span className="font-bold text-sky-300 shrink-0">
+                          {gb.avgPity5 !== null ? gb.avgPity5.toFixed(1) : '—'}
+                          <span className="text-[10px] font-normal text-slate-500">
+                            /{maxPity}
+                          </span>
+                        </span>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             </div>
             <div className="sp-panel rounded-2xl p-3.5 border-violet-400/25">

@@ -29,6 +29,7 @@ EXPORT_ROOT = Path(r"C:\Users\joshu\AppData\Local\FModelMcp\Exports")
 
 TILES_OUT = ROOT / "public" / "assets" / "map" / "tiles"
 SEWERS_OUT = ROOT / "public" / "assets" / "map" / "sewers"
+INDOORS_OUT = ROOT / "public" / "assets" / "map" / "indoors"
 ICONS_OUT = ROOT / "public" / "assets" / "map" / "icons"
 OVERVIEW_OUT = ROOT / "public" / "assets" / "map" / "overview.webp"
 DATA_OUT = ROOT / "src" / "data" / "mapData.json"
@@ -364,6 +365,173 @@ def build_sewer_overlays(export_dirs: list[Path], tr_fn) -> list[dict[str, Any]]
 
     print(f"  Sewers: {len(sewers_out)} networks ({sum(len(s['floors']) for s in sewers_out)} WebP floor layers, {total_bytes / 1024:.1f} KB)")
     return sewers_out
+
+
+def build_indoor_overlays(
+    export_dirs: list[Path],
+    tr_fn,
+    nearest_district_fn,
+) -> tuple[list[dict[str, Any]], dict[int, tuple[float, float, float, float]]]:
+    """
+    Converts all official indoor building floorplan blueprints (c_indoortable.json IndoorGroup==1
+    plus Quadric Emporium / First Crown Mall T_MapTiles_Mall_1 & 2) into crisp WebP overlays
+    and computes exact tight world footprints from non-transparent blueprint pixels.
+    """
+    INDOORS_OUT.mkdir(parents=True, exist_ok=True)
+    indoor_pngs: dict[str, Path] = {}
+    for d in export_dirs:
+        for p in d.rglob("T_MapTiles_*.png"):
+            if "MiniIndoor" in p.parts or "Sewer" in p.parts:
+                continue
+            indoor_pngs[p.stem] = p
+
+    indoor_rows = load_table("c_indoortable.json") or []
+    floor_m = to_map(load_table("c_floortable.json"))
+
+    # Collect entries from c_indoortable (IndoorGroup == 1) + Quadric Emporium (First Crown Mall)
+    specs: list[dict[str, Any]] = []
+    for ind in indoor_rows:
+        if ind.get("IndoorGroup") != 1:
+            continue
+        ind_id = int(ind["ID"])
+        wl = ind.get("WorldLocation", {}).get("items", [])
+        if len(wl) < 3:
+            continue
+        wx, wy = float(wl[1]), float(wl[2])
+        name = tr_fn(ind.get("NameID")) or f"Building #{ind_id}"
+        fl_specs = []
+        for fid in ind.get("FloorIDList") or []:
+            fl = floor_m.get(fid)
+            if not fl:
+                continue
+            img_path = str(fl.get("ImagePath") or "")
+            stem = img_path.split("/")[-1].split(".")[0]
+            img_sz = fl.get("ImageSize", {}).get("items", [])
+            px_w = float(img_sz[1]) if len(img_sz) >= 3 and img_sz[1] else 1024.0
+            px_h = float(img_sz[2]) if len(img_sz) >= 3 and img_sz[2] else 1024.0
+            fl_specs.append({
+                "floorId": int(fid),
+                "floorNum": int(fl.get("FloorNum") or 1),
+                "label": tr_fn(fl.get("NameID")) or f"F{fl.get('FloorNum') or 1}",
+                "stem": stem,
+                "px_w": px_w,
+                "px_h": px_h,
+                "rate": float(fl.get("PixelSizeRate") or 5.0),
+            })
+        if fl_specs:
+            specs.append({"id": ind_id, "name": name, "wx": wx, "wy": wy, "floors": fl_specs})
+
+    # Add Quadric Emporium (First Crown Mall) — official 2-floor blueprint (T_MapTiles_Mall_1 / 2)
+    # Verified aligned onto the First Crown department store roof at (51160, 77540) @ rate=5.0
+    if "T_MapTiles_Mall_1" in indoor_pngs:
+        specs.append({
+            "id": 120,
+            "name": "Quadric Emporium (First Crown Mall)",
+            "wx": 51160.0,
+            "wy": 77540.0,
+            "floors": [
+                {
+                    "floorId": 12001,
+                    "floorNum": 1,
+                    "label": "GF",
+                    "stem": "T_MapTiles_Mall_1",
+                    "px_w": 2816.0,
+                    "px_h": 2816.0,
+                    "rate": 5.0,
+                },
+                {
+                    "floorId": 12002,
+                    "floorNum": 2,
+                    "label": "1F",
+                    "stem": "T_MapTiles_Mall_2",
+                    "px_w": 2816.0,
+                    "px_h": 2816.0,
+                    "rate": 5.0,
+                },
+            ],
+        })
+
+    indoors_out: list[dict[str, Any]] = []
+    tight_boxes: dict[int, tuple[float, float, float, float]] = {}
+    total_bytes = 0
+
+    INDOOR_DIST_OVERRIDES = {
+        102: "Sentinel",
+    }
+
+    for sp in specs:
+        ind_id = sp["id"]
+        wx, wy = sp["wx"], sp["wy"]
+        cx, cy = world_to_map(wx, wy)
+        dist_name = INDOOR_DIST_OVERRIDES.get(ind_id) or nearest_district_fn(wx, wy)
+
+        floors_meta: list[dict[str, Any]] = []
+        mw_final, mh_final = 0.0, 0.0
+        min_wx, min_wy, max_wx, max_wy = 1e18, 1e18, -1e18, -1e18
+
+        # Sort floors ascending: Basement (-1), GF (1), 1F (2), 2F (3)
+        for fl in sorted(sp["floors"], key=lambda x: x["floorNum"]):
+            src_png = indoor_pngs.get(fl["stem"])
+            if not src_png:
+                continue
+            im = Image.open(src_png).convert("RGBA")
+            orig_w, orig_h = im.size
+            rate = fl["rate"]
+            mw = (orig_w * rate) / PIXEL_SIZE_RATE
+            mh = (orig_h * rate) / PIXEL_SIZE_RATE
+            mw_final, mh_final = mw, mh
+
+            bbox = im.getbbox()
+            if bbox:
+                x0, y0, x1, y1 = bbox
+                min_wx = min(min_wx, wx + (x0 - orig_w * 0.5) * rate)
+                min_wy = min(min_wy, wy + (y0 - orig_h * 0.5) * rate)
+                max_wx = max(max_wx, wx + (x1 - orig_w * 0.5) * rate)
+                max_wy = max(max_wy, wy + (y1 - orig_h * 0.5) * rate)
+
+            # Cap longest edge at 1024px WebP for crisp zooming & tiny download size
+            max_dim = max(orig_w, orig_h)
+            if max_dim > 1024:
+                scale = 1024.0 / max_dim
+                im = im.resize(
+                    (max(1, round(orig_w * scale)), max(1, round(orig_h * scale))),
+                    Image.Resampling.LANCZOS,
+                )
+
+            fnum_tag = f"b{abs(fl['floorNum'])}" if fl["floorNum"] < 0 else f"f{fl['floorNum']}"
+            fname = f"indoor_{ind_id}_{fnum_tag}.webp"
+            out_path = INDOORS_OUT / fname
+            im.save(out_path, "WEBP", quality=88, method=4)
+            total_bytes += out_path.stat().st_size
+
+            floors_meta.append({
+                "floorNum": fl["floorNum"],
+                "floorId": fl["floorId"],
+                "label": fl["label"],
+                "file": fname,
+            })
+
+        if floors_meta and min_wx < max_wx:
+            # Visual focus center = midpoint of actual non-transparent building footprint
+            fcx, fcy = world_to_map((min_wx + max_wx) * 0.5, (min_wy + max_wy) * 0.5)
+            tight_boxes[ind_id] = (min_wx, min_wy, max_wx, max_wy)
+            indoors_out.append({
+                "id": ind_id,
+                "name": sp["name"],
+                "dist": dist_name,
+                "cx": round(fcx, 1),
+                "cy": round(fcy, 1),
+                "x": round(cx - mw_final * 0.5, 1),
+                "y": round(cy - mh_final * 0.5, 1),
+                "w": round(mw_final, 1),
+                "h": round(mh_final, 1),
+                "gossipCount": 0,
+                "pinCount": 0,
+                "floors": floors_meta,
+            })
+
+    print(f"  Indoors: {len(indoors_out)} buildings ({sum(len(b['floors']) for b in indoors_out)} WebP blueprints, {total_bytes / 1024:.1f} KB)")
+    return indoors_out, tight_boxes
 
 
 def build_map_data() -> None:
@@ -1326,8 +1494,10 @@ def build_map_data() -> None:
     reg_seqs = [s for s in reg_seqs_all if int(s.get("ID") or 0) in active_seq_ids] if active_seq_ids else reg_seqs_all
 
     # Parse exported WorldRegionEditMode streaming-cell bounds to locate all 106 Streetside Gossip NPCs
-    # whose exact coordinates are streamed dynamically by the server rather than listed in c_worldpvsobj.json.
-    wrem_cell_pos: dict[int, tuple[float, float, float, float]] = {}
+    # whose exact coordinates are streamed from the game server (CS_NPC_POS_REQ / SC_NPC_POS_RES)
+    # rather than shipped in p_functionalnpc_com.json or c_worldpvsobj.json.
+    # Stores (cx, cy, cz, span, min_x, min_y, max_x, max_y).
+    wrem_cell_pos: dict[int, tuple[float, float, float, float, float, float, float, float]] = {}
     for exp_d in export_dirs:
         for sub in (
             exp_d / "raw" / "SilverPalace" / "Content" / "SceneManagement" / "Static" / "100" / "WorldRegionEditMode",
@@ -1349,15 +1519,17 @@ def build_map_data() -> None:
                     mn, mx = cb.get("min") or {}, cb.get("max") or {}
                     if not mn or not mx:
                         continue
-                    cx = (float(mn["x"]) + float(mx["x"])) * 0.5
-                    cy = (float(mn["y"]) + float(mx["y"])) * 0.5
+                    mnx, mny = float(mn["x"]), float(mn["y"])
+                    mxx, mxy = float(mx["x"]), float(mx["y"])
+                    cx = (mnx + mxx) * 0.5
+                    cy = (mny + mxy) * 0.5
                     cz = (float(mn["z"]) + float(mx["z"])) * 0.5
-                    span = max(float(mx["x"]) - float(mn["x"]), float(mx["y"]) - float(mn["y"]))
+                    span = max(mxx - mnx, mxy - mny)
                     for iid in ids:
                         iid_int = int(iid)
                         prev = wrem_cell_pos.get(iid_int)
                         if prev is None or span < prev[3]:
-                            wrem_cell_pos[iid_int] = (cx, cy, cz, span)
+                            wrem_cell_pos[iid_int] = (cx, cy, cz, span, mnx, mny, mxx, mxy)
 
     # Add all 129 live Streetside Gossip entries from p_functionalnpc_com (Type=108),
     # preferring exact c_worldpvsobj coordinates when present and falling back to WorldRegionEditMode cell bounds.
@@ -1371,10 +1543,21 @@ def build_map_data() -> None:
             continue
         p = pvs_st4.get(inst_id)
         is_exact = p is not None
+        approx_box: list[float] | None = None
+        approx_meters: list[int] | None = None
         if p is not None:
             wx, wy, wz = float(p["PosX"]), float(p["PosY"]), float(p["PosZ"])
         elif inst_id in wrem_cell_pos:
-            wx, wy, wz, _ = wrem_cell_pos[inst_id]
+            wx, wy, wz, _, mnx, mny, mxx, mxy = wrem_cell_pos[inst_id]
+            bx0, by0 = world_to_map(mnx, mny)
+            bx1, by1 = world_to_map(mxx, mxy)
+            approx_box = [
+                round(min(bx0, bx1), 1),
+                round(min(by0, by1), 1),
+                round(max(bx0, bx1), 1),
+                round(max(by0, by1), 1),
+            ]
+            approx_meters = [max(1, round((mxx - mnx) / 100.0)), max(1, round((mxy - mny) / 100.0))]
             # Spread pins sharing identical cell bounds slightly (~180 UU = ~4.5 map px) so every pin is clickable
             cell_key = (int(round(wx)), int(round(wy)))
             idx = cell_stack_counts.get(cell_key, 0)
@@ -1389,6 +1572,8 @@ def build_map_data() -> None:
 
         b = obs_board.get(tid) or {}
         title = decode_sp_text(tr(b.get("UnlockedTitle1") or b.get("UnlockedTitle2"))) or f"Streetside Gossip #{tid}"
+        if inst_id == 1010297 and title.startswith("Streetside Gossip #"):
+            title = "Restricted Area (Royal Bank)"
         content = decode_sp_text(tr(b.get("UnlockedContent")))
         if len(content) > 190:
             content = content[:187] + "..."
@@ -1396,8 +1581,6 @@ def build_map_data() -> None:
         dist = nearest_district(wx, wy, map_id or None)
         ug = wz < 30800.0
         desc_txt = content or f"Streetside Gossip observation spot in {dist} (Rewards: 1,000 Antique Coin)."
-        if not is_exact:
-            desc_txt = f"{desc_txt}\n(Area block marker — check nearby wall notice, poster, or plaque.)"
         add_pin(
             f"gossip_{inst_id}",
             "streetside_gossip",
@@ -1409,6 +1592,10 @@ def build_map_data() -> None:
             desc=desc_txt,
             underground=ug,
         )
+        if not is_exact and approx_box is not None and pins and pins[-1]["id"] == f"gossip_{inst_id}":
+            pins[-1]["approxBox"] = approx_box
+            if approx_meters is not None:
+                pins[-1]["approxSizeM"] = approx_meters
         added_gossip_ids.add(inst_id)
 
     for inst_id, p in sorted(pvs_st4.items()):
@@ -1631,6 +1818,88 @@ def build_map_data() -> None:
             "r": round(radius_px, 1),
         })
 
+    # K. Official Indoor Building Floorplans (10 c_indoortable buildings + Quadric Emporium Mall)
+    # and automatic + curated indoor pin tagging (especially Streetside Gossips inside buildings!)
+    indoor_overlays, indoor_tight_boxes = build_indoor_overlays(export_dirs, tr, nearest_district)
+    indoor_by_id = {b["id"]: b for b in indoor_overlays}
+
+    # Explicit indoor floor assignments & coordinate refinements for streaming-cell gossips
+    # whose cell midpoint drifted slightly outside their building walls
+    CURATED_INDOOR_GOSSIPS: dict[str, dict[str, Any]] = {
+        # The Corner Clinic (#103): Basement (z~31422..31605) & GF Ward (z~32503)
+        "gossip_10050205": {"bldgId": 103, "floor": "Basement"},
+        "gossip_10050201": {"bldgId": 103, "floor": "Basement"},
+        "gossip_10050202": {"bldgId": 103, "floor": "Basement"},
+        "gossip_10050200": {"bldgId": 103, "floor": "GF"},
+        "gossip_10050203": {"bldgId": 103, "floor": "GF", "wx": 139700.0, "wy": 82880.0},
+        "gossip_10050204": {"bldgId": 103, "floor": "GF", "wx": 140050.0, "wy": 83060.0},
+        # River Constabulary (#102): GF / 1F
+        "gossip_10050188": {"bldgId": 102, "floor": "GF"},
+        "gossip_10050189": {"bldgId": 102, "floor": "GF / 1F"},
+        "gossip_10050190": {"bldgId": 102, "floor": "GF / 1F"},
+        "gossip_10050195": {"bldgId": 102, "floor": "GF / 1F"},
+        "gossip_100104100": {"bldgId": 102, "floor": "GF / 1F"},
+        "gossip_100104300": {"bldgId": 102, "floor": "GF / 1F"},
+        "gossip_100104200": {"bldgId": 102, "floor": "GF / 1F"},
+        "gossip_100103700": {"bldgId": 102, "floor": "1F"},
+        # S.T.A.T.S. (#101)
+        "gossip_10050022": {"bldgId": 101, "floor": "GF / 1F"},
+        # Skea Private Hospital (#105)
+        "gossip_10050212": {"bldgId": 105, "floor": "GF"},
+        "gossip_1010268": {"bldgId": 105, "floor": "GF / 1F"},
+        # Royal Bank (#111)
+        "gossip_1010295": {"bldgId": 111, "floor": "GF"},
+        "gossip_1010296": {"bldgId": 111, "floor": "GF"},
+        "gossip_1010297": {"bldgId": 111, "floor": "GF"},
+        # Quadric Emporium / First Crown Mall (#120)
+        "gossip_1001014": {"bldgId": 120, "floor": "GF"},
+        "gossip_1001020": {"bldgId": 120, "floor": "GF"},
+        "gossip_1001021": {"bldgId": 120, "floor": "GF"},
+    }
+
+    for p in pins:
+        if p.get("ug") and p.get("cat") != "streetside_gossip":
+            continue
+        pid = p["id"]
+        curated = CURATED_INDOOR_GOSSIPS.get(pid)
+        matched_bid: int | None = None
+        floor_label = ""
+
+        if curated and curated["bldgId"] in indoor_by_id:
+            matched_bid = curated["bldgId"]
+            floor_label = curated["floor"]
+            if "wx" in curated and "wy" in curated:
+                p["wx"] = round(curated["wx"])
+                p["wy"] = round(curated["wy"])
+                mx_n, my_n = world_to_map(curated["wx"], curated["wy"])
+                p["x"] = round(mx_n, 1)
+                p["y"] = round(my_n, 1)
+        else:
+            gx, gy = float(p["wx"]), float(p["wy"])
+            margin = 350.0 if p["cat"] == "streetside_gossip" else 0.0
+            for bid, (x0, y0, x1, y1) in indoor_tight_boxes.items():
+                if (x0 - margin) <= gx <= (x1 + margin) and (y0 - margin) <= gy <= (y1 + margin):
+                    matched_bid = bid
+                    b_obj = indoor_by_id[bid]
+                    if len(b_obj["floors"]) == 1:
+                        floor_label = b_obj["floors"][0]["label"]
+                    else:
+                        floor_label = " / ".join(fl["label"] for fl in b_obj["floors"])
+                    break
+
+        if matched_bid is not None and matched_bid in indoor_by_id:
+            b_obj = indoor_by_id[matched_bid]
+            p["bldgId"] = matched_bid
+            p["bldg"] = b_obj["name"]
+            if floor_label:
+                p["floor"] = floor_label
+            b_obj["pinCount"] += 1
+            if p["cat"] == "streetside_gossip":
+                b_obj["gossipCount"] += 1
+
+    # Sort indoor buildings with gossips first (descending gossipCount, then name)
+    indoor_overlays.sort(key=lambda b: (-b["gossipCount"], -b["pinCount"], b["name"]))
+
     # Attach counts to categories and drop empty categories if any
     cat_counts: dict[str, int] = {}
     for p in pins:
@@ -1694,10 +1963,12 @@ def build_map_data() -> None:
             "overview": "assets/map/overview.webp",
             "tileBasePath": "assets/map/tiles/",
             "sewerBasePath": "assets/map/sewers/",
+            "indoorBasePath": "assets/map/indoors/",
             "iconBasePath": "assets/map/icons/",
             "tiles": clean_tiles,
         },
         "sewers": sewer_overlays,
+        "indoors": indoor_overlays,
         "chestRewards": chest_rewards,
         "regions": regions,
         "subregions": clean_subregions,

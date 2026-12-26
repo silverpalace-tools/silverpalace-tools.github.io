@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Building2,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -44,17 +45,19 @@ import {
   type MapCamera,
   type MapCategory,
   type MapDataset,
+  type MapIndoorOverlay,
   type MapPin,
 } from '../engine/mapCoords';
 
 const MAP_DATA = rawMapData as unknown as MapDataset;
 const MAP_CFG = MAP_DATA.map;
 const SEWERS = MAP_DATA.sewers || [];
+const INDOORS = MAP_DATA.indoors || [];
 
 type MapLayerMode = 'surface' | 'sewers' | 'all';
 
 const MIN_ZOOM = 0.14;
-const MAX_ZOOM = 2.4;
+const MAX_ZOOM = 3.6;
 const HI_RES_TILE_ZOOM_THRESHOLD = 0.28;
 const BADGE_SPRITE_SIZE = 72; // Pre-baked HiDPI badge sprite size
 
@@ -100,6 +103,9 @@ export const InteractiveMapView: React.FC = () => {
   const [showZones, setShowZones] = useState(false);
   const [layerMode, setLayerMode] = useState<MapLayerMode>('surface');
   const [sewerLevel, setSewerLevel] = useState<number>(1);
+  const [showIndoors, setShowIndoors] = useState<boolean>(false);
+  const [activeBuildingId, setActiveBuildingId] = useState<number | null>(null);
+  const [buildingFloors, setBuildingFloors] = useState<Record<number, number>>({});
   const [selectedDistrict, setSelectedDistrict] = useState<string>('ALL');
   const [rewardsExpanded, setRewardsExpanded] = useState(false);
   const [revealCodePinId, setRevealCodePinId] = useState<string | null>(null);
@@ -214,11 +220,36 @@ export const InteractiveMapView: React.FC = () => {
     };
   }, [scopedPins, foundPins, categoryById]);
 
-  // Quick search results across ALL pins & districts
+  // Quick search results across ALL pins, indoor buildings & districts
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (q.length < 2) return [];
-    const matches: { kind: 'district' | 'pin'; label: string; sub: string; x: number; y: number; pin?: MapPin }[] = [];
+    const matches: {
+      kind: 'district' | 'building' | 'pin';
+      label: string;
+      sub: string;
+      x: number;
+      y: number;
+      pin?: MapPin;
+      building?: MapIndoorOverlay;
+    }[] = [];
+    for (const b of INDOORS) {
+      if (
+        b.name.toLowerCase().includes(q) ||
+        b.dist.toLowerCase().includes(q) ||
+        'indoor'.includes(q) ||
+        'building'.includes(q)
+      ) {
+        matches.push({
+          kind: 'building',
+          label: b.name,
+          sub: `Indoor Floorplan · ${b.dist}${b.gossipCount > 0 ? ` · ${b.gossipCount} Gossips` : ''}`,
+          x: b.cx,
+          y: b.cy,
+          building: b,
+        });
+      }
+    }
     for (const s of MAP_DATA.subregions) {
       if (s.name.toLowerCase().includes(q)) {
         matches.push({ kind: 'district', label: s.name, sub: 'District', x: s.x, y: s.y });
@@ -230,13 +261,14 @@ export const InteractiveMapView: React.FC = () => {
       if (
         p.name.toLowerCase().includes(q) ||
         p.dist.toLowerCase().includes(q) ||
+        (p.bldg && p.bldg.toLowerCase().includes(q)) ||
         (cat && cat.name.toLowerCase().includes(q)) ||
         (p.desc && p.desc.toLowerCase().includes(q))
       ) {
         matches.push({
           kind: 'pin',
           label: p.name,
-          sub: `${cat?.name ?? p.cat} · ${p.dist}`,
+          sub: `${cat?.name ?? p.cat} · ${p.bldg ? `${p.bldg}${p.floor ? ` (${p.floor})` : ''}` : p.dist}`,
           x: p.x,
           y: p.y,
           pin: p,
@@ -283,6 +315,12 @@ export const InteractiveMapView: React.FC = () => {
   layerModeRef.current = layerMode;
   const sewerLevelRef = useRef(sewerLevel);
   sewerLevelRef.current = sewerLevel;
+  const showIndoorsRef = useRef(showIndoors);
+  showIndoorsRef.current = showIndoors;
+  const activeBuildingIdRef = useRef(activeBuildingId);
+  activeBuildingIdRef.current = activeBuildingId;
+  const buildingFloorsRef = useRef(buildingFloors);
+  buildingFloorsRef.current = buildingFloors;
   const selectedDistrictRef = useRef(selectedDistrict);
   selectedDistrictRef.current = selectedDistrict;
 
@@ -290,6 +328,7 @@ export const InteractiveMapView: React.FC = () => {
   const overviewImgRef = useRef<HTMLImageElement | null>(null);
   const tileCacheRef = useRef<Map<number, HTMLImageElement | 'loading'>>(new Map());
   const sewerCacheRef = useRef<Map<string, HTMLImageElement | 'loading'>>(new Map());
+  const indoorCacheRef = useRef<Map<string, HTMLImageElement | 'loading'>>(new Map());
   const iconCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const badgeCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const dirtyRef = useRef(true);
@@ -462,6 +501,24 @@ export const InteractiveMapView: React.FC = () => {
     [markDirty]
   );
 
+  const requestIndoorImage = useCallback(
+    (file: string) => {
+      if (indoorCacheRef.current.has(file)) return;
+      indoorCacheRef.current.set(file, 'loading');
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = getAssetUrl(`${MAP_CFG.indoorBasePath || 'assets/map/indoors/'}${file}`);
+      img.onload = () => {
+        indoorCacheRef.current.set(file, img);
+        markDirty();
+      };
+      img.onerror = () => {
+        indoorCacheRef.current.delete(file);
+      };
+    },
+    [markDirty]
+  );
+
   // Fit entire island cleanly into viewport
   const fitMapToViewport = useCallback(
     (animate = false) => {
@@ -512,6 +569,30 @@ export const InteractiveMapView: React.FC = () => {
     [markDirty]
   );
 
+  const openBuildingFloorplan = useCallback(
+    (buildingId: number, preferredFloorLabel?: string, focusCoord?: { x: number; y: number }) => {
+      const b = INDOORS.find((x) => x.id === buildingId);
+      if (!b) return;
+      if (layerMode === 'sewers') setLayerMode('surface');
+      setShowIndoors(true);
+      setActiveBuildingId(b.id);
+      if (preferredFloorLabel) {
+        const low = preferredFloorLabel.toLowerCase();
+        const match =
+          b.floors.find((f) => f.label.toLowerCase() === low) ||
+          b.floors.find((f) => low.includes(f.label.toLowerCase()));
+        if (match) {
+          setBuildingFloors((prev) => ({ ...prev, [b.id]: match.floorNum }));
+        }
+      }
+      const tx = focusCoord ? focusCoord.x : b.cx;
+      const ty = focusCoord ? focusCoord.y : b.cy;
+      // Zoom smoothly to inspect architectural rooms clearly
+      flyTo(tx, ty, Math.max(cameraRef.current.zoom, b.w > 280 ? 1.75 : 2.35));
+    },
+    [layerMode, flyTo]
+  );
+
   // ResizeObserver for crisp HiDPI canvas sizing
   useEffect(() => {
     const container = containerRef.current;
@@ -554,6 +635,9 @@ export const InteractiveMapView: React.FC = () => {
     foundPins,
     layerMode,
     sewerLevel,
+    showIndoors,
+    activeBuildingId,
+    buildingFloors,
     selectedDistrict,
     markDirty,
   ]);
@@ -653,6 +737,32 @@ export const InteractiveMapView: React.FC = () => {
             }
           }
 
+          // ---- 1c. Building Interior Floorplan Blueprints ----
+          const showInd = showIndoorsRef.current;
+          const activeBId = activeBuildingIdRef.current;
+          if ((showInd || activeBId !== null) && curLayer !== 'sewers' && INDOORS.length > 0) {
+            const flMap = buildingFloorsRef.current;
+            for (let i = 0; i < INDOORS.length; i++) {
+              const b = INDOORS[i];
+              if (!showInd && b.id !== activeBId) continue;
+              const desiredNum = flMap[b.id];
+              const floor =
+                (desiredNum !== undefined
+                  ? b.floors.find((f) => f.floorNum === desiredNum)
+                  : b.floors.find((f) => f.floorNum === 1)) || b.floors[0];
+              if (!floor) continue;
+              const cached = indoorCacheRef.current.get(floor.file);
+              if (cached instanceof HTMLImageElement) {
+                ctx.save();
+                ctx.globalAlpha = b.id === activeBId ? 0.97 : 0.9;
+                ctx.drawImage(cached, b.x, b.y, b.w, b.h);
+                ctx.restore();
+              } else if (!cached) {
+                requestIndoorImage(floor.file);
+              }
+            }
+          }
+
           // ---- 2. Optional Gathering Enrichment Zones ----
           if (showZonesRef.current) {
             for (let i = 0; i < MAP_DATA.zones.length; i++) {
@@ -665,6 +775,28 @@ export const InteractiveMapView: React.FC = () => {
               ctx.strokeStyle = `${z.color}aa`;
               ctx.stroke();
             }
+          }
+
+          // ---- 2b. Approximate Search Area Box for hovered/selected server-streamed Streetside Gossip ----
+          const activeApproxPin =
+            (selectedPinRef.current?.approxBox ? selectedPinRef.current : null) ||
+            (hoveredPinIdRef.current
+              ? MAP_DATA.pins.find(
+                  (p) => p.id === hoveredPinIdRef.current && Boolean(p.approxBox)
+                ) || null
+              : null);
+          if (activeApproxPin?.approxBox) {
+            const [bx0, by0, bx1, by1] = activeApproxPin.approxBox;
+            const bw = Math.max(8, bx1 - bx0);
+            const bh = Math.max(8, by1 - by0);
+            ctx.save();
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+            ctx.fillRect(bx0, by0, bw, bh);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.92)';
+            ctx.lineWidth = Math.max(1.5, 2.2 / cam.zoom);
+            ctx.setLineDash([Math.max(4, 7 / cam.zoom), Math.max(3, 5 / cam.zoom)]);
+            ctx.strokeRect(bx0, by0, bw, bh);
+            ctx.restore();
           }
 
           ctx.restore();
@@ -816,7 +948,7 @@ export const InteractiveMapView: React.FC = () => {
       alive = false;
       cancelAnimationFrame(rafRef.current);
     };
-  }, [categoryById, getOrBakeBadge, requestSewerImage, requestTile]);
+  }, [categoryById, getOrBakeBadge, requestIndoorImage, requestSewerImage, requestTile]);
 
   // ======================== POINTER, WHEEL & TOUCH INTERACTION ========================
   const dragRef = useRef<{
@@ -1284,7 +1416,9 @@ export const InteractiveMapView: React.FC = () => {
                   key={`${res.kind}_${res.label}_${idx}`}
                   type="button"
                   onClick={() => {
-                    if (res.pin) {
+                    if (res.building) {
+                      openBuildingFloorplan(res.building.id);
+                    } else if (res.pin) {
                       if (!enabledCats.has(res.pin.cat)) {
                         toggleCategory(res.pin.cat);
                       }
@@ -1303,7 +1437,14 @@ export const InteractiveMapView: React.FC = () => {
                       }
                       setSelectedPin(res.pin);
                       setRevealCodePinId(null);
-                      flyTo(res.x, res.y, 1.15);
+                      if (res.pin.bldgId) {
+                        openBuildingFloorplan(res.pin.bldgId, res.pin.floor, {
+                          x: res.x,
+                          y: res.y,
+                        });
+                      } else {
+                        flyTo(res.x, res.y, 1.15);
+                      }
                     } else {
                       handleSelectDistrict(res.label);
                     }
@@ -1742,7 +1883,135 @@ export const InteractiveMapView: React.FC = () => {
                 <span className="hidden sm:inline">{m.label}</span>
               </button>
             ))}
+            {INDOORS.length > 0 && (
+              <>
+                <span className="w-px h-4 bg-white/12 mx-0.5 shrink-0" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (showIndoors) {
+                      setShowIndoors(false);
+                      setActiveBuildingId(null);
+                    } else {
+                      if (layerMode === 'sewers') setLayerMode('surface');
+                      setShowIndoors(true);
+                    }
+                  }}
+                  title="Overlay official architectural floorplans for all 11 indoor buildings"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition whitespace-nowrap ${
+                    showIndoors
+                      ? 'bg-sky-500/26 text-sky-200 border border-sky-400/55'
+                      : 'text-slate-400 hover:text-slate-100 border border-transparent'
+                  }`}
+                >
+                  <Building2 className="w-3.5 h-3.5 shrink-0" />
+                  <span className="sm:hidden">Indoors</span>
+                  <span className="hidden sm:inline">Building Maps</span>
+                </button>
+              </>
+            )}
           </div>
+
+          {showIndoors && layerMode !== 'sewers' && INDOORS.length > 0 && (() => {
+            const activeBldg =
+              activeBuildingId !== null
+                ? INDOORS.find((b) => b.id === activeBuildingId) ?? null
+                : null;
+            const currentFloorNum = activeBldg
+              ? buildingFloors[activeBldg.id] ??
+                (activeBldg.floors.find((f) => f.floorNum === 1)?.floorNum ??
+                  activeBldg.floors[0]?.floorNum)
+              : undefined;
+
+            return (
+              <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#0d111a]/92 backdrop-blur-md border border-sky-400/35 shadow-lg text-[10.5px] max-w-full">
+                <select
+                  value={activeBuildingId ?? ''}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!val) {
+                      setActiveBuildingId(null);
+                      return;
+                    }
+                    openBuildingFloorplan(Number(val));
+                  }}
+                  aria-label="Jump to indoor building floorplan"
+                  className="px-2 py-0.5 rounded-md bg-white/[0.08] border border-sky-400/35 text-sky-100 font-semibold text-[10.5px] outline-none cursor-pointer max-w-[205px]"
+                >
+                  <option value="" className="bg-[#121826] text-slate-200">
+                    All 11 Buildings (Jump to...)
+                  </option>
+                  {INDOORS.map((b) => (
+                    <option key={b.id} value={b.id} className="bg-[#121826] text-slate-100">
+                      {b.name}
+                      {b.gossipCount > 0 ? ` (${b.gossipCount} gossips)` : ` (${b.pinCount} pins)`}
+                    </option>
+                  ))}
+                </select>
+
+                {activeBldg ? (
+                  <>
+                    <div className="flex items-center gap-1">
+                      {activeBldg.floors.map((fl) => (
+                        <button
+                          key={fl.floorId}
+                          type="button"
+                          onClick={() =>
+                            setBuildingFloors((prev) => ({
+                              ...prev,
+                              [activeBldg.id]: fl.floorNum,
+                            }))
+                          }
+                          className={`px-2 py-0.5 rounded-md font-mono font-semibold transition ${
+                            currentFloorNum === fl.floorNum
+                              ? 'bg-sky-500/35 text-white border border-sky-300/60'
+                              : 'bg-white/6 text-slate-300 hover:text-white border border-transparent'
+                          }`}
+                        >
+                          {fl.label}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => flyTo(activeBldg.cx, activeBldg.cy, activeBldg.w > 280 ? 1.75 : 2.35)}
+                      className="px-2 py-0.5 rounded-md bg-[#d4af68]/20 hover:bg-[#d4af68]/35 text-[#f3d99d] border border-[#d4af68]/40 font-semibold transition"
+                      title={`Center on ${activeBldg.name}`}
+                    >
+                      Center
+                    </button>
+                  </>
+                ) : (
+                  <div className="hidden md:flex items-center gap-1">
+                    {INDOORS.filter((b) => b.gossipCount > 0).map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => openBuildingFloorplan(b.id)}
+                        className="px-2 py-0.5 rounded-md bg-white/[0.06] hover:bg-sky-500/25 text-slate-200 border border-white/10 transition whitespace-nowrap"
+                        title={`Open ${b.name} floorplan (${b.gossipCount} indoor gossips)`}
+                      >
+                        {b.name.replace(' (First Crown Mall)', '')}{' '}
+                        <span className="text-sky-300 font-mono">({b.gossipCount})</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowIndoors(false);
+                    setActiveBuildingId(null);
+                  }}
+                  title="Hide Building Maps"
+                  className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-white/10 transition"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            );
+          })()}
 
           {(layerMode === 'sewers' || layerMode === 'all') && SEWERS.length > 0 && (
             <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 px-2 py-1 rounded-xl bg-[#0d111a]/90 backdrop-blur-md border border-purple-400/30 shadow-lg text-[10px]">
@@ -1851,11 +2120,29 @@ export const InteractiveMapView: React.FC = () => {
                       Underground / Sewer
                     </span>
                   ) : null}
+                  {selectedPin.bldg && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/40">
+                      <Building2 className="w-3 h-3" />
+                      Indoor · {selectedPin.bldg}
+                      {selectedPin.floor ? ` (${selectedPin.floor})` : ''}
+                    </span>
+                  )}
+                  {selectedPin.approxBox && (
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/18 text-amber-200 border border-amber-400/40">
+                      Approx. Area
+                      {selectedPin.approxSizeM
+                        ? ` (${selectedPin.approxSizeM[0]}m × ${selectedPin.approxSizeM[1]}m)`
+                        : ''}
+                    </span>
+                  )}
                 </div>
                 <h3 className="text-sm font-bold text-slate-100 mt-1 leading-snug">
                   {selectedPin.name}
                 </h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">District: {selectedPin.dist}</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  District: {selectedPin.dist}
+                  {selectedPin.bldg ? ` · Inside ${selectedPin.bldg}` : ''}
+                </p>
               </div>
               <button
                 type="button"
@@ -1865,6 +2152,30 @@ export const InteractiveMapView: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {selectedPin.bldgId && selectedPin.bldg && (
+              <button
+                type="button"
+                onClick={() =>
+                  openBuildingFloorplan(selectedPin.bldgId!, selectedPin.floor, {
+                    x: selectedPin.x,
+                    y: selectedPin.y,
+                  })
+                }
+                className="w-full flex items-center justify-between gap-2 rounded-xl bg-sky-500/14 hover:bg-sky-500/24 border border-sky-400/45 px-3 py-2 text-xs text-sky-100 font-semibold transition"
+              >
+                <span className="flex items-center gap-2 min-w-0 truncate">
+                  <Building2 className="w-4 h-4 text-sky-300 shrink-0" />
+                  <span className="truncate">
+                    View {selectedPin.bldg} Floorplan
+                    {selectedPin.floor ? ` (${selectedPin.floor})` : ''}
+                  </span>
+                </span>
+                <span className="text-[10.5px] px-2 py-0.5 rounded bg-sky-400/20 text-sky-200 border border-sky-300/35 shrink-0">
+                  Open Map
+                </span>
+              </button>
+            )}
 
             {selectedPin.cat === 'catalyst_boss' && (
               <div className="flex items-start gap-2 rounded-xl bg-rose-500/14 border border-rose-400/45 px-3 py-2 text-xs">
@@ -1885,6 +2196,18 @@ export const InteractiveMapView: React.FC = () => {
               <p className="text-xs text-slate-300 leading-relaxed bg-white/[0.03] border border-white/8 rounded-lg px-2.5 py-2 whitespace-pre-line break-words">
                 {selectedPin.desc}
               </p>
+            )}
+
+            {selectedPin.approxBox && (
+              <div className="flex items-start gap-2 rounded-xl bg-amber-500/10 border border-amber-400/35 px-3 py-2 text-[11px] text-amber-100/90 leading-snug">
+                <Compass className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="text-amber-200">Server-Streamed Area Pin:</strong> Exact
+                  coordinates for this gossip are sent by the game server at runtime, not stored
+                  in offline client files. The <strong>dashed blue box</strong> on the map shows
+                  the exact streaming cell where it spawns.
+                </div>
+              </div>
             )}
 
             {selectedPin.code && (

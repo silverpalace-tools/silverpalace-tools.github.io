@@ -146,7 +146,7 @@ export function buildAnonymizedSubmission(
     if (b.totalPulls <= 0) continue;
     let pitySum = 0;
     for (const p of b.fiveStarPulls) {
-      const pityVal = Math.max(1, Math.min(100, b.isLimited && p.isFeatured ? p.pity5 : p.pity5Any));
+      const pityVal = Math.max(1, Math.min(100, p.pity5Any));
       pitySum += pityVal;
       const pk = String(pityVal);
       pityCounts[pk] = (pityCounts[pk] || 0) + 1;

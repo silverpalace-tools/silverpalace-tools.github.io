@@ -303,4 +303,65 @@ describe('Silver Palace Pull Tracker Engine', () => {
     expect(agg.pity4Exact).toEqual({ 1: 1, 4: 1, 10: 1 });
     expect(agg.pity5Exact).toEqual({ 2: 2, 15: 2, 24: 2 });
   });
+
+  it('tracks pulls-between-5★ (pity5Any) separately from Featured Guarantee (pity5) and averages true pulls per 5★', () => {
+    // Reproduces Limited-Time Monologue (80 hard guarantee):
+    // Pull #67 = off-banner Standard 5★ (The Daydream Mystery)
+    // Pull #80 = featured Rate-Up 5★ (The Burning Stone Mystery) -> 13 pulls apart, hits 80/80 Guarantee
+    const chron3001: RawGachaPull[] = [];
+    for (let i = 1; i <= 80; i++) {
+      const date = `2026-12-20 19:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`;
+      if (i === 67) {
+        chron3001.push(makeDummyPull('Limited-Time Monologue', 'The Daydream Mystery', 'Motive', date, 3));
+      } else if (i === 80) {
+        chron3001.push(makeDummyPull('Limited-Time Monologue', 'The Burning Stone Mystery', 'Motive', date, 4));
+      } else {
+        chron3001.push(makeDummyPull('Limited-Time Monologue', 'The Coin Mystery', 'Motive', date, 0));
+      }
+    }
+
+    const exp: RawGachaExport = {
+      uid: '4000044014',
+      region: 'eu',
+      pools: { '3001': [...chron3001].reverse() },
+    };
+
+    const res = analyzePullExport(exp, typedGacha, typedChars, typedMotives);
+    const b3001 = res.banners.find((b) => b.poolId === '3001')!;
+    expect(b3001.totalPulls).toBe(80);
+    expect(b3001.currentPity5).toBe(0);
+    expect(b3001.currentPity5Any).toBe(0);
+    // Average pulls per 5★ must be (67 + 13) / 2 = 40.0, NOT (67 + 80) / 2 = 73.5
+    expect(b3001.avgPity5).toBeCloseTo(40, 4);
+    expect(res.avgPity5Overall).toBeCloseTo(40, 4);
+    expect(res.pity5Motive).toEqual({ 67: 1, 13: 1 });
+
+    // Burning Stone Mystery (#80): 13 pulls since last 5★, 80/80 Featured Guarantee
+    const featuredPull = b3001.fiveStarPulls[0];
+    expect(featuredPull.pity5Any).toBe(13);
+    expect(featuredPull.pity5).toBe(80);
+    expect(featuredPull.isFeatured).toBe(true);
+
+    // Daydream Mystery (#67): 67 pulls since start, does NOT reset Featured Guarantee
+    const offRatePull = b3001.fiveStarPulls[1];
+    expect(offRatePull.pity5Any).toBe(67);
+    expect(offRatePull.pity5).toBe(67);
+    expect(offRatePull.isFeatured).toBe(false);
+
+    // Pull #68 immediately after off-banner 5★: pity5Any resets to 1, while Guarantee continues at 68
+    const pull68 = b3001.pulls.find((p) => p.index === 68)!;
+    expect(pull68.pity5Any).toBe(1);
+    expect(pull68.pity5).toBe(68);
+
+    // Mid-pity check (72 pulls total = 5 pulls after off-banner at #67)
+    const expMid: RawGachaExport = {
+      uid: '4000044014',
+      region: 'eu',
+      pools: { '3001': [...chron3001.slice(0, 72)].reverse() },
+    };
+    const resMid = analyzePullExport(expMid, typedGacha, typedChars, typedMotives);
+    const bMid = resMid.banners.find((b) => b.poolId === '3001')!;
+    expect(bMid.currentPity5).toBe(72);
+    expect(bMid.currentPity5Any).toBe(5);
+  });
 });

@@ -78,6 +78,7 @@ export interface BannerSummary {
   portrait: string;
   totalPulls: number;
   currentPity5: number;
+  currentPity5Any: number;
   currentPity4: number;
   fiveStarCount: number;
   featuredFiveStarCount: number;
@@ -546,10 +547,7 @@ export function analyzePullExport(
           totalOffRate5Stars += 1;
         }
         fiveStarPullsChron.push(enriched);
-        const effPity5 = Math.max(
-          1,
-          Math.min(100, isLimited ? (featured ? pity5Guarantee : pity5Any) : pity5Any)
-        );
+        const effPity5 = Math.max(1, Math.min(100, pity5Any));
         allFiveStarPities.push({
           pity: effPity5,
           isFeatured: featured,
@@ -591,7 +589,7 @@ export function analyzePullExport(
     totalPulls += chron.length;
     const avgPity5 =
       fiveStarPullsChron.length > 0
-        ? fiveStarPullsChron.reduce((s, p) => s + (isLimited && p.isFeatured ? p.pity5 : p.pity5Any), 0) /
+        ? fiveStarPullsChron.reduce((s, p) => s + p.pity5Any, 0) /
           fiveStarPullsChron.length
         : null;
 
@@ -610,6 +608,7 @@ export function analyzePullExport(
       portrait: def?.portrait ?? '',
       totalPulls: chron.length,
       currentPity5: pity5Guarantee,
+      currentPity5Any: pity5Any,
       currentPity4: pity4,
       fiveStarCount,
       featuredFiveStarCount,
@@ -766,7 +765,7 @@ export function buildPersonalChartDataset(
     bkt.total += 1;
     if (p.rarity === 5) {
       bkt.ssr += 1;
-      const eff5 = Math.max(1, Math.min(100, banner.isLimited && p.isFeatured ? p.pity5 : p.pity5Any));
+      const eff5 = Math.max(1, Math.min(100, p.pity5Any));
       pity5Exact[eff5] = (pity5Exact[eff5] || 0) + 1;
     } else if (p.rarity === 4) {
       bkt.sr += 1;

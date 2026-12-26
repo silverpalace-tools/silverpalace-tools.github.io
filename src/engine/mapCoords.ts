@@ -25,6 +25,28 @@ export interface MapSewerOverlay {
   floors: MapSewerFloor[];
 }
 
+export interface MapIndoorFloor {
+  floorNum: number;
+  floorId: number;
+  label: string;
+  file: string;
+}
+
+export interface MapIndoorOverlay {
+  id: number;
+  name: string;
+  dist: string;
+  cx: number;
+  cy: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  gossipCount: number;
+  pinCount: number;
+  floors: MapIndoorFloor[];
+}
+
 export interface ChestRewardSpec {
   label: string;
   reactorCrystals: number;
@@ -52,6 +74,7 @@ export interface MapConfig {
   overview: string;
   tileBasePath: string;
   sewerBasePath?: string;
+  indoorBasePath?: string;
   iconBasePath: string;
   tiles: MapTile[];
 }
@@ -102,11 +125,19 @@ export interface MapPin {
   ug?: boolean;
   bothLayers?: boolean;
   code?: string;
+  bldgId?: number;
+  bldg?: string;
+  floor?: string;
+  /** [x0, y0, x1, y1] map-pixel bounding box for server-streamed gossip cells */
+  approxBox?: [number, number, number, number];
+  /** [widthMeters, heightMeters] approximate span of the streaming cell */
+  approxSizeM?: [number, number];
 }
 
 export interface MapDataset {
   map: MapConfig;
   sewers?: MapSewerOverlay[];
+  indoors?: MapIndoorOverlay[];
   chestRewards?: Record<string, ChestRewardSpec>;
   regions: MapRegion[];
   subregions: MapRegion[];
