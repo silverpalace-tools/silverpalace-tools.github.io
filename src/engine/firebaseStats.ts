@@ -1,4 +1,4 @@
-import type { PullTrackerAnalysis } from './pullTracker';
+import type { DailyPullBucket, PullTrackerAnalysis } from './pullTracker';
 
 export interface FirebaseConfig {
   projectId: string;
@@ -13,6 +13,12 @@ export interface BannerSubmissionStats {
   pitySum: number;
 }
 
+export interface DailySubmissionStats {
+  t: number;
+  ssr: number;
+  sr: number;
+}
+
 export interface AnonymizedPullSubmission {
   region: string;
   updatedAt: string;
@@ -24,6 +30,8 @@ export interface AnonymizedPullSubmission {
   total3Stars: number;
   banners: Record<string, BannerSubmissionStats>;
   pityCounts: Record<string, number>;
+  pity4Counts?: Record<string, number>;
+  dailyCounts?: Record<string, DailySubmissionStats>;
   fiveStarItems: Record<string, number>;
 }
 
@@ -64,6 +72,10 @@ export interface GlobalCommunityStats {
   fourStarRatePct: number;
   avgPity5: number | null;
   pityBins: GlobalPityBin[];
+  pity5Exact: Record<number, number>;
+  pity4Exact: Record<number, number>;
+  dailyTimeline: DailyPullBucket[];
+  maxPity5: number;
   banners: GlobalBannerAggregate[];
   topCharacters: GlobalItemAggregate[];
   topMotives: GlobalItemAggregate[];
@@ -71,7 +83,7 @@ export interface GlobalCommunityStats {
   fetchedAt: string;
 }
 
-const CACHE_KEY = 'sp_firebase_global_stats_cache_v1';
+const CACHE_KEY = 'sp_firebase_global_stats_cache_v2';
 const CACHE_TTL_MS = 3 * 60 * 1000;
 
 export const DEFAULT_EXTRACTOR_DOWNLOAD_URL =
@@ -146,6 +158,27 @@ export function buildAnonymizedSubmission(
     };
   }
 
+  const pity4Counts: Record<string, number> = {};
+  for (const [pk, cnt] of Object.entries(analysis.pity4Exact || {})) {
+    const pVal = Number(pk);
+    if (pVal >= 1 && pVal <= 10 && cnt > 0) {
+      pity4Counts[String(pVal)] = cnt;
+    }
+  }
+
+  // Keep up to the 180 most recent active days to keep Firestore docs compact
+  const dailyCounts: Record<string, DailySubmissionStats> = {};
+  const recentDays = (analysis.dailyTimeline || [])
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.day) && d.total > 0)
+    .slice(-180);
+  for (const d of recentDays) {
+    dailyCounts[d.day] = {
+      t: d.total,
+      ssr: d.ssr,
+      sr: d.sr,
+    };
+  }
+
   return {
     region: analysis.region || 'GLOBAL',
     updatedAt: new Date().toISOString(),
@@ -157,6 +190,8 @@ export function buildAnonymizedSubmission(
     total3Stars: analysis.total3Stars,
     banners,
     pityCounts,
+    pity4Counts,
+    dailyCounts,
     fiveStarItems,
   };
 }
@@ -220,6 +255,9 @@ export function aggregateSubmissions(
     max: (idx + 1) * 10,
     count: 0,
   }));
+  const pity5Exact: Record<number, number> = {};
+  const pity4Exact: Record<number, number> = {};
+  const dailyMap = new Map<string, DailyPullBucket>();
 
   const bannerMap = new Map<string, BannerSubmissionStats>();
   const charItemCounts = new Map<string, number>();
@@ -258,10 +296,34 @@ export function aggregateSubmissions(
       const pVal = Number(pityStr);
       const cVal = Number(cnt) || 0;
       if (!Number.isFinite(pVal) || pVal < 1 || cVal <= 0) continue;
-      totalPitySum += pVal * cVal;
+      const clamped5 = Math.min(100, Math.max(1, Math.round(pVal)));
+      totalPitySum += clamped5 * cVal;
       totalPityCount += cVal;
-      const binIdx = Math.min(9, Math.max(0, Math.floor((pVal - 1) / 10)));
+      pity5Exact[clamped5] = (pity5Exact[clamped5] || 0) + cVal;
+      const binIdx = Math.min(9, Math.max(0, Math.floor((clamped5 - 1) / 10)));
       pityBins[binIdx].count += cVal;
+    }
+
+    for (const [pityStr, cnt] of Object.entries(s.pity4Counts || {})) {
+      const pVal = Number(pityStr);
+      const cVal = Number(cnt) || 0;
+      if (!Number.isFinite(pVal) || pVal < 1 || pVal > 10 || cVal <= 0) continue;
+      const clamped4 = Math.round(pVal);
+      pity4Exact[clamped4] = (pity4Exact[clamped4] || 0) + cVal;
+    }
+
+    for (const [day, d] of Object.entries(s.dailyCounts || {})) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !d) continue;
+      const t = Number(d.t) || 0;
+      const ssr = Number(d.ssr) || 0;
+      const sr = Number(d.sr) || 0;
+      if (t <= 0) continue;
+      const bkt = dailyMap.get(day) ?? { day, total: 0, ssr: 0, sr: 0, three: 0 };
+      bkt.total += t;
+      bkt.ssr += ssr;
+      bkt.sr += sr;
+      bkt.three += Math.max(0, t - ssr - sr);
+      dailyMap.set(day, bkt);
     }
 
     for (const [key, cnt] of Object.entries(s.fiveStarItems || {})) {
@@ -316,6 +378,10 @@ export function aggregateSubmissions(
       sharePct: totalMotives5 > 0 ? (count / totalMotives5) * 100 : 0,
     }));
 
+  const dailyTimeline = Array.from(dailyMap.values()).sort((a, b) => a.day.localeCompare(b.day));
+  const has100Banner = banners.some((b) => b.poolId.startsWith('2') && b.totalPulls > 0);
+  const maxObserved5 = Object.keys(pity5Exact).reduce((m, k) => Math.max(m, Number(k) || 0), 0);
+
   return {
     contributorCount: subs.filter((s) => s.totalPulls > 0).length,
     totalPulls,
@@ -328,6 +394,10 @@ export function aggregateSubmissions(
     fourStarRatePct: totalPulls > 0 ? (total4Stars / totalPulls) * 100 : 0,
     avgPity5: totalPityCount > 0 ? totalPitySum / totalPityCount : null,
     pityBins,
+    pity5Exact,
+    pity4Exact,
+    dailyTimeline,
+    maxPity5: has100Banner || maxObserved5 > 80 ? 100 : 80,
     banners,
     topCharacters,
     topMotives,

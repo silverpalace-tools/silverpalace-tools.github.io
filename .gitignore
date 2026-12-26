@@ -9,6 +9,7 @@ tsconfig.tsbuildinfo
 # Local-only documentation & templates (kept on disk, excluded from GitHub)
 __pycache__/
 AGENTS.md
+DESIGN.md
 GAME_MECHANICS_AND_DATA.md
 TOOL_IDEAS.md
 .env.example

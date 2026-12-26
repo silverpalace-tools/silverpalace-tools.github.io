@@ -111,6 +111,18 @@ export interface DailyPullBucket {
   total: number;
   ssr: number;
   sr: number;
+  three: number;
+}
+
+export interface PullAnalyticsDataset {
+  totalPulls: number;
+  total5Stars: number;
+  total4Stars: number;
+  total3Stars: number;
+  pity5Exact: Record<number, number>; // 1..100 -> count of 5★ drops at exact pity
+  pity4Exact: Record<number, number>; // 1..10 -> count of 4★ drops at exact pity
+  dailyTimeline: DailyPullBucket[]; // sorted ascending YYYY-MM-DD
+  maxPity5: number; // 80 or 100 depending on banner/data
 }
 
 export interface PityDistributionBucket {
@@ -140,6 +152,8 @@ export interface PullTrackerAnalysis {
   luckLabel: string;
   luckTone: 'emerald' | 'sky' | 'amber' | 'rose' | 'slate';
   pityDistribution: PityDistributionBucket[];
+  pity5Exact: Record<number, number>;
+  pity4Exact: Record<number, number>;
   dailyTimeline: DailyPullBucket[];
   collection: CollectionEntry[];
 }
@@ -375,6 +389,8 @@ export function analyzePullExport(
   let totalFeatured4Stars = 0;
   let total3Stars = 0;
   const allFiveStarPities: { pity: number; isFeatured: boolean }[] = [];
+  const pity5Exact: Record<number, number> = {};
+  const pity4Exact: Record<number, number> = {};
 
   for (const poolId of orderedPoolIds) {
     const rawNewestFirst = exp.pools[poolId] ?? [];
@@ -475,10 +491,11 @@ export function analyzePullExport(
 
       // Update daily timeline
       const day = raw.date.slice(0, 10) || 'Unknown';
-      const bucket = dailyMap.get(day) ?? { day, total: 0, ssr: 0, sr: 0 };
+      const bucket = dailyMap.get(day) ?? { day, total: 0, ssr: 0, sr: 0, three: 0 };
       bucket.total += 1;
       if (rarity === 5) bucket.ssr += 1;
       else if (rarity === 4) bucket.sr += 1;
+      else bucket.three += 1;
       dailyMap.set(day, bucket);
 
       // Update collection counts
@@ -518,10 +535,15 @@ export function analyzePullExport(
           totalOffRate5Stars += 1;
         }
         fiveStarPullsChron.push(enriched);
+        const effPity5 = Math.max(
+          1,
+          Math.min(100, isLimited ? (featured ? pity5Guarantee : pity5Any) : pity5Any)
+        );
         allFiveStarPities.push({
-          pity: isLimited ? (featured ? pity5Guarantee : pity5Any) : pity5Any,
+          pity: effPity5,
           isFeatured: featured,
         });
+        pity5Exact[effPity5] = (pity5Exact[effPity5] || 0) + 1;
 
         pity5Any = 0;
         pity4 = 0; // Verified on Pool 1001 (#71 Rex -> #81 Firtho = exact 10 pulls)
@@ -536,6 +558,8 @@ export function analyzePullExport(
           featuredFourStarCount += 1;
           totalFeatured4Stars += 1;
         }
+        const effPity4 = Math.max(1, Math.min(10, pity4));
+        pity4Exact[effPity4] = (pity4Exact[effPity4] || 0) + 1;
         pity4 = 0;
       } else {
         threeStarCount += 1;
@@ -658,7 +682,84 @@ export function analyzePullExport(
     luckLabel,
     luckTone,
     pityDistribution,
+    pity5Exact,
+    pity4Exact,
     dailyTimeline,
     collection,
+  };
+}
+
+/**
+ * Builds chart-ready pull analytics scoped to either all banners (`poolId === 'all'`)
+ * or a single banner pool from an already-computed PullTrackerAnalysis.
+ */
+export function buildPersonalChartDataset(
+  analysis: PullTrackerAnalysis,
+  poolId: string = 'all'
+): PullAnalyticsDataset {
+  if (poolId === 'all') {
+    const has100Banner = analysis.banners.some((b) => b.totalPulls > 0 && b.hardPity > 80);
+    const maxObserved = Object.keys(analysis.pity5Exact).reduce(
+      (m, k) => Math.max(m, Number(k) || 0),
+      0
+    );
+    return {
+      totalPulls: analysis.totalPulls,
+      total5Stars: analysis.total5Stars,
+      total4Stars: analysis.total4Stars,
+      total3Stars: analysis.total3Stars,
+      pity5Exact: analysis.pity5Exact,
+      pity4Exact: analysis.pity4Exact,
+      dailyTimeline: analysis.dailyTimeline,
+      maxPity5: has100Banner || maxObserved > 80 ? 100 : 80,
+    };
+  }
+
+  const banner = analysis.banners.find((b) => b.poolId === poolId);
+  if (!banner) {
+    return {
+      totalPulls: 0,
+      total5Stars: 0,
+      total4Stars: 0,
+      total3Stars: 0,
+      pity5Exact: {},
+      pity4Exact: {},
+      dailyTimeline: [],
+      maxPity5: 80,
+    };
+  }
+
+  const pity5Exact: Record<number, number> = {};
+  const pity4Exact: Record<number, number> = {};
+  const dailyMap = new Map<string, DailyPullBucket>();
+
+  for (const p of banner.pulls) {
+    const day = p.date.slice(0, 10) || 'Unknown';
+    const bkt = dailyMap.get(day) ?? { day, total: 0, ssr: 0, sr: 0, three: 0 };
+    bkt.total += 1;
+    if (p.rarity === 5) {
+      bkt.ssr += 1;
+      const eff5 = Math.max(1, Math.min(100, banner.isLimited && p.isFeatured ? p.pity5 : p.pity5Any));
+      pity5Exact[eff5] = (pity5Exact[eff5] || 0) + 1;
+    } else if (p.rarity === 4) {
+      bkt.sr += 1;
+      const eff4 = Math.max(1, Math.min(10, p.pity4));
+      pity4Exact[eff4] = (pity4Exact[eff4] || 0) + 1;
+    } else {
+      bkt.three += 1;
+    }
+    dailyMap.set(day, bkt);
+  }
+
+  const dailyTimeline = Array.from(dailyMap.values()).sort((a, b) => a.day.localeCompare(b.day));
+  return {
+    totalPulls: banner.totalPulls,
+    total5Stars: banner.fiveStarCount,
+    total4Stars: banner.fourStarCount,
+    total3Stars: banner.threeStarCount,
+    pity5Exact,
+    pity4Exact,
+    dailyTimeline,
+    maxPity5: Math.max(50, banner.hardPity || 80),
   };
 }

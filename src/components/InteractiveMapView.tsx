@@ -1696,7 +1696,7 @@ export const InteractiveMapView: React.FC = () => {
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0d111a]/92 backdrop-blur-md border border-[#d4af68]/40 text-xs font-semibold text-[#f3d99d] shadow-lg hover:bg-[#171e2e] transition"
+            className="absolute top-3 left-3 z-20 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0d111a]/92 backdrop-blur-md border border-[#d4af68]/40 text-xs font-semibold text-[#f3d99d] shadow-lg hover:bg-[#171e2e] transition"
           >
             <Filter className="w-3.5 h-3.5" />
             <span>Filters</span>
@@ -1707,15 +1707,23 @@ export const InteractiveMapView: React.FC = () => {
           </button>
         )}
 
-        {/* Top-center Floating Map Layer Switcher (Surface / Sewers / All) */}
-        <div className="pointer-events-none absolute top-3 inset-x-14 z-10 flex flex-col items-center gap-1.5">
-          <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-xl bg-[#0d111a]/92 backdrop-blur-md border border-[#d4af68]/30 shadow-lg">
+        {/* Top-center Floating Map Layer Switcher (Surface / Sewers / All)
+            On mobile/narrow screens, drops to row 2 (top-14 left-3 right-14) so it NEVER overlaps
+            the top-left Filters button or the top-right Zoom controls. */}
+        <div
+          className={`pointer-events-none absolute z-10 flex flex-col gap-1.5 ${
+            !sidebarOpen
+              ? 'top-14 left-3 right-14 items-start md:top-3 md:inset-x-40 md:items-center'
+              : 'top-3 left-3 right-14 items-start md:inset-x-40 md:items-center'
+          }`}
+        >
+          <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-xl bg-[#0d111a]/92 backdrop-blur-md border border-[#d4af68]/30 shadow-lg max-w-full overflow-x-auto">
             {(
               [
-                { id: 'surface', label: 'Surface' },
-                { id: 'sewers', label: 'Sewers / Underground' },
-                { id: 'all', label: 'All Layers' },
-              ] as { id: MapLayerMode; label: string }[]
+                { id: 'surface', label: 'Surface', shortLabel: 'Surface' },
+                { id: 'sewers', label: 'Sewers / Underground', shortLabel: 'Sewers' },
+                { id: 'all', label: 'All Layers', shortLabel: 'All' },
+              ] as { id: MapLayerMode; label: string; shortLabel: string }[]
             ).map((m) => (
               <button
                 key={m.id}
@@ -1729,7 +1737,8 @@ export const InteractiveMapView: React.FC = () => {
                     : 'text-slate-400 hover:text-slate-100 border border-transparent'
                 }`}
               >
-                {m.label}
+                <span className="sm:hidden">{m.shortLabel}</span>
+                <span className="hidden sm:inline">{m.label}</span>
               </button>
             ))}
           </div>
@@ -1768,7 +1777,7 @@ export const InteractiveMapView: React.FC = () => {
         </div>
 
         {/* Top-right Zoom & Fit Controls */}
-        <div className="absolute top-3 right-3 z-10 flex flex-col gap-1.5">
+        <div className="absolute top-3 right-3 z-20 flex flex-col gap-1.5">
           <button
             type="button"
             onClick={() => handleZoomButton(1.45)}

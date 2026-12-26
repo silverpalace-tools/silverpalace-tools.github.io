@@ -25,6 +25,7 @@ import {
 import type { CharacterDef, MotiveDef } from '../types';
 import {
   analyzePullExport,
+  buildPersonalChartDataset,
   getPityTone,
   mergePullExports,
   parsePullExportJson,
@@ -32,6 +33,7 @@ import {
   type GachaCatalog,
   type RawGachaExport,
 } from '../engine/pullTracker';
+import { PullAnalyticsCharts } from './PullAnalyticsCharts';
 import {
   fetchGlobalPullStats,
   getExtractorDownloadUrl,
@@ -92,6 +94,9 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
   const [dragActive, setDragActive] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Overview analytics banner filter
+  const [chartPool, setChartPool] = useState<string>('all');
 
   // History filters
   const [histPool, setHistPool] = useState<string>('all');
@@ -279,6 +284,11 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
       return true;
     });
   }, [analysis, colType, colRarity]);
+
+  const personalChartData = useMemo(() => {
+    if (!analysis) return null;
+    return buildPersonalChartDataset(analysis, chartPool);
+  }, [analysis, chartPool]);
 
   const openBannerHistory = (poolId: string) => {
     setHistPool(poolId);
@@ -707,145 +717,53 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
                 ))}
               </div>
 
-              {/* Charts Row: Pity Distribution + Daily Timeline & Rates */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* 5★ Pity Distribution */}
-                <section className="sp-panel rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-sm uppercase tracking-wider text-[#e6c88a]">
-                      5★ Pity Distribution
-                    </h3>
-                    <span className="text-[11px] font-mono-num text-slate-400">
-                      {analysis.total5Stars} total 5★
-                    </span>
-                  </div>
-                  {(() => {
-                    const maxBucket = Math.max(
-                      1,
-                      ...analysis.pityDistribution.map((x) => x.count)
-                    );
-                    return (
-                      <div className="space-y-2.5 pt-1">
-                        {analysis.pityDistribution.map((bkt) => {
-                          const pct = (bkt.count / maxBucket) * 100;
-                          const tone =
-                            bkt.max <= 40 ? 'emerald' : bkt.max <= 60 ? 'amber' : 'rose';
-                          return (
-                            <div key={bkt.label} className="flex items-center gap-3 text-xs">
-                              <span className="font-mono-num text-slate-400 w-14 text-right shrink-0">
-                                {bkt.label}
-                              </span>
-                              <div className="flex-1 h-5 rounded-md bg-white/[0.04] border border-white/6 overflow-hidden relative">
-                                {bkt.count > 0 && (
-                                  <div
-                                    className={`h-full rounded-md ${pityBarClass(tone)} transition-all`}
-                                    style={{ width: `${Math.max(6, pct)}%` }}
-                                  />
-                                )}
-                              </div>
-                              <span className="font-mono-num font-semibold text-slate-200 w-10 text-right shrink-0">
-                                {bkt.count}
-                              </span>
-                            </div>
-                          );
-                        })}
+              {/* Pull Analytics Charts (Pulls per Day, Pulls per Rarity Donut, 5★ & 4★ Pulls per Pity) */}
+              {personalChartData && (
+                <PullAnalyticsCharts
+                  data={personalChartData}
+                  headerSlot={
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">
+                          Analytics Scope:
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setChartPool('all')}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                            chartPool === 'all'
+                              ? 'bg-[#d4af68]/20 text-[#f3d99d] border border-[#d4af68]/45'
+                              : 'bg-white/5 text-slate-400 border border-transparent hover:bg-white/10'
+                          }`}
+                        >
+                          All Banners ({analysis.totalPulls})
+                        </button>
+                        {analysis.banners
+                          .filter((b) => b.totalPulls > 0)
+                          .map((b) => (
+                            <button
+                              key={b.poolId}
+                              type="button"
+                              onClick={() => setChartPool(b.poolId)}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+                                chartPool === b.poolId
+                                  ? 'bg-[#d4af68]/20 text-[#f3d99d] border border-[#d4af68]/45'
+                                  : 'bg-white/5 text-slate-400 border border-transparent hover:bg-white/10'
+                              }`}
+                            >
+                              {b.poolTypeName} ({b.totalPulls})
+                            </button>
+                          ))}
                       </div>
-                    );
-                  })()}
-                  <div className="text-[11px] text-slate-400 pt-2 border-t border-white/8 leading-relaxed">
-                    <strong className="text-slate-200">Silver Palace Guarantee Rule:</strong> On
-                    Limited banners (<span className="font-mono-num">100</span> Character /{' '}
-                    <span className="font-mono-num">80</span> Motive), off-rate 5★ drops do{' '}
-                    <strong className="text-emerald-300">not</strong> reset your Featured 5★
-                    guarantee counter.
-                  </div>
-                </section>
-
-                {/* Daily Pull Timeline & Rarity Breakdown */}
-                <section className="sp-panel rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-sm uppercase tracking-wider text-[#e6c88a]">
-                      Pull Timeline & Rarity Rates
-                    </h3>
-                    <span className="text-[11px] font-mono-num text-slate-400">
-                      {analysis.dailyTimeline.length} active day
-                      {analysis.dailyTimeline.length === 1 ? '' : 's'}
-                    </span>
-                  </div>
-
-                  {/* Bar chart of recent days (up to 16 most recent days) */}
-                  {(() => {
-                    const recent = analysis.dailyTimeline.slice(-16);
-                    const maxDay = Math.max(1, ...recent.map((d) => d.total));
-                    return (
-                      <div className="bg-[#0a0d14] rounded-xl p-3 border border-white/8">
-                        <div className="flex items-end gap-1.5 h-28">
-                          {recent.map((d) => {
-                            const hPct = Math.max(8, (d.total / maxDay) * 100);
-                            return (
-                              <div
-                                key={d.day}
-                                title={`${d.day}: ${d.total} pulls (${d.ssr} × 5★, ${d.sr} × 4★)`}
-                                className="flex-1 flex flex-col items-center justify-end h-full group"
-                              >
-                                {d.ssr > 0 && (
-                                  <span className="text-[9px] font-mono-num font-bold text-[#f3d99d] mb-0.5">
-                                    ★{d.ssr}
-                                  </span>
-                                )}
-                                <div
-                                  className={`w-full rounded-t-md transition-all ${
-                                    d.ssr > 0
-                                      ? 'bg-gradient-to-t from-[#b58a3e] to-[#f3d99d]'
-                                      : 'bg-gradient-to-t from-sky-600/70 to-sky-400/80 group-hover:to-sky-300'
-                                  }`}
-                                  style={{ height: `${hPct}%` }}
-                                />
-                              </div>
-                            );
-                          })}
-                        </div>
-                        <div className="flex justify-between text-[10px] font-mono-num text-slate-500 mt-1.5">
-                          <span>{recent[0]?.day ?? ''}</span>
-                          <span>{recent[recent.length - 1]?.day ?? ''}</span>
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Rarity Rate Comparison */}
-                  <div className="grid grid-cols-3 gap-2 text-xs font-mono-num">
-                    <div className="rounded-xl bg-[#0a0d14] p-2.5 border border-[#d4af68]/30">
-                      <div className="text-[10px] text-[#e6c88a] uppercase">5★ Rate</div>
-                      <div className="text-sm font-bold text-[#f3d99d] mt-0.5">
-                        {analysis.fiveStarRatePct.toFixed(2)}%
-                      </div>
-                      <div className="text-[10px] text-slate-500">
-                        {analysis.total5Stars} · Official ~1.7%
-                      </div>
+                      <span className="text-[11px] text-slate-400">
+                        <strong className="text-slate-200">Guarantee Rule:</strong> Off-rate 5★ on
+                        Limited banners do <span className="text-emerald-300 font-semibold">not</span>{' '}
+                        reset Featured pity.
+                      </span>
                     </div>
-                    <div className="rounded-xl bg-[#0a0d14] p-2.5 border border-violet-400/25">
-                      <div className="text-[10px] text-violet-300 uppercase">4★ Rate</div>
-                      <div className="text-sm font-bold text-violet-200 mt-0.5">
-                        {analysis.fourStarRatePct.toFixed(2)}%
-                      </div>
-                      <div className="text-[10px] text-slate-500">
-                        {analysis.total4Stars} · Official 12.0%
-                      </div>
-                    </div>
-                    <div className="rounded-xl bg-[#0a0d14] p-2.5 border border-white/8">
-                      <div className="text-[10px] text-slate-400 uppercase">3★ Rate</div>
-                      <div className="text-sm font-bold text-slate-200 mt-0.5">
-                        {analysis.totalPulls > 0
-                          ? ((analysis.total3Stars / analysis.totalPulls) * 100).toFixed(2)
-                          : '0.00'}
-                        %
-                      </div>
-                      <div className="text-[10px] text-slate-500">{analysis.total3Stars} pulls</div>
-                    </div>
-                  </div>
-                </section>
-              </div>
+                  }
+                />
+              )}
             </div>
           )}
 
@@ -1640,96 +1558,62 @@ const GlobalStatsSection: React.FC<{
             </div>
           </section>
 
-          {/* Community 5★ Pity Curve + Banner Breakdown */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <section className="sp-panel rounded-2xl p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="font-display text-sm uppercase tracking-wider text-[#e6c88a]">
-                  Global 5★ Pity Curve (1–100)
-                </h4>
-                <span className="text-[11px] font-mono-num text-slate-400">
-                  10-pull bins
-                </span>
-              </div>
-              {(() => {
-                const maxBin = Math.max(1, ...stats.pityBins.map((b) => b.count));
+          {/* Global Pull Analytics Charts (Pulls per Day, Pulls per Rarity Donut, 5★ & 4★ Pulls per Pity) */}
+          <PullAnalyticsCharts
+            data={{
+              totalPulls: stats.totalPulls,
+              total5Stars: stats.total5Stars,
+              total4Stars: stats.total4Stars,
+              total3Stars: stats.total3Stars,
+              pity5Exact: stats.pity5Exact,
+              pity4Exact: stats.pity4Exact,
+              dailyTimeline: stats.dailyTimeline,
+              maxPity5: stats.maxPity5,
+            }}
+            emptyDailyHint="Daily global timeline populates as players sync with the updated tracker — click 'Submit My Pulls' to contribute!"
+            emptyPity4Hint="Global 4★ pity breakdown populates as players sync with the updated tracker — click 'Submit My Pulls' to contribute!"
+          />
+
+          {/* Per-Banner Global Breakdown */}
+          <section className="sp-panel rounded-2xl p-4 space-y-3">
+            <h4 className="font-display text-sm uppercase tracking-wider text-[#e6c88a]">
+              Global Totals by Banner
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+              {stats.banners.map((gb) => {
+                const def = gacha.banners.find((x) => x.id === gb.poolId);
                 return (
-                  <div className="bg-[#0a0d14] rounded-xl p-3 border border-white/8">
-                    <div className="flex items-end gap-1.5 h-36">
-                      {stats.pityBins.map((bin) => {
-                        const hPct = bin.count > 0 ? Math.max(8, (bin.count / maxBin) * 100) : 2;
-                        const tone =
-                          bin.max <= 40 ? 'emerald' : bin.max <= 70 ? 'amber' : 'rose';
-                        return (
-                          <div
-                            key={bin.label}
-                            title={`Pity ${bin.label}: ${bin.count} × 5★`}
-                            className="flex-1 flex flex-col items-center justify-end h-full"
-                          >
-                            {bin.count > 0 && (
-                              <span className="text-[9.5px] font-mono-num text-slate-300 mb-0.5">
-                                {bin.count}
-                              </span>
-                            )}
-                            <div
-                              className={`w-full rounded-t-md ${
-                                bin.count > 0 ? pityBarClass(tone) : 'bg-white/6'
-                              }`}
-                              style={{ height: `${hPct}%` }}
-                            />
-                            <span className="text-[9px] font-mono-num text-slate-500 mt-1">
-                              {bin.max}
-                            </span>
-                          </div>
-                        );
-                      })}
+                  <div
+                    key={gb.poolId}
+                    className="rounded-xl bg-[#0a0d14] border border-white/8 p-2.5 flex items-center justify-between gap-2"
+                  >
+                    <div>
+                      <div className="font-semibold text-white">
+                        {def?.poolTypeName || `Pool #${gb.poolId}`}
+                      </div>
+                      <div className="text-[10.5px] text-slate-400">
+                        {def?.bannerName || `Pool ${gb.poolId}`}
+                      </div>
+                    </div>
+                    <div className="text-right font-mono-num">
+                      <div className="text-slate-100 font-bold">
+                        {gb.totalPulls.toLocaleString()} pulls
+                      </div>
+                      <div className="text-[10.5px] text-[#f3d99d]">
+                        {gb.fiveStars} × 5★ ({gb.fiveStarRatePct.toFixed(2)}%) · Avg{' '}
+                        {gb.avgPity5 !== null ? gb.avgPity5.toFixed(1) : '—'}
+                      </div>
                     </div>
                   </div>
                 );
-              })()}
-            </section>
-
-            {/* Per-Banner Global Breakdown */}
-            <section className="sp-panel rounded-2xl p-4 space-y-3">
-              <h4 className="font-display text-sm uppercase tracking-wider text-[#e6c88a]">
-                Global Totals by Banner
-              </h4>
-              <div className="space-y-2 text-xs">
-                {stats.banners.map((gb) => {
-                  const def = gacha.banners.find((x) => x.id === gb.poolId);
-                  return (
-                    <div
-                      key={gb.poolId}
-                      className="rounded-xl bg-[#0a0d14] border border-white/8 p-2.5 flex items-center justify-between gap-2"
-                    >
-                      <div>
-                        <div className="font-semibold text-white">
-                          {def?.poolTypeName || `Pool #${gb.poolId}`}
-                        </div>
-                        <div className="text-[10.5px] text-slate-400">
-                          {def?.bannerName || `Pool ${gb.poolId}`}
-                        </div>
-                      </div>
-                      <div className="text-right font-mono-num">
-                        <div className="text-slate-100 font-bold">
-                          {gb.totalPulls.toLocaleString()} pulls
-                        </div>
-                        <div className="text-[10.5px] text-[#f3d99d]">
-                          {gb.fiveStars} × 5★ ({gb.fiveStarRatePct.toFixed(2)}%) · Avg{' '}
-                          {gb.avgPity5 !== null ? gb.avgPity5.toFixed(1) : '—'}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-                {stats.banners.length === 0 && (
-                  <div className="text-slate-500 italic py-4 text-center">
-                    No submissions yet — be the first to share your pull stats!
-                  </div>
-                )}
-              </div>
-            </section>
-          </div>
+              })}
+              {stats.banners.length === 0 && (
+                <div className="text-slate-500 italic py-4 text-center md:col-span-2">
+                  No submissions yet — be the first to share your pull stats!
+                </div>
+              )}
+            </div>
+          </section>
 
           {/* Most-Pulled 5★ Characters & Motives */}
           {(stats.topCharacters.length > 0 || stats.topMotives.length > 0) && (

@@ -4,6 +4,7 @@ import motives from '../data/motives.json';
 import gacha from '../data/gacha.json';
 import {
   analyzePullExport,
+  buildPersonalChartDataset,
   mergePullExports,
   parsePullExportJson,
   type GachaCatalog,
@@ -217,5 +218,64 @@ describe('Silver Palace Pull Tracker Engine', () => {
     expect(agg.avgPity5).toBeCloseTo(40, 4); // (20 + 60) / 2
     expect(agg.topCharacters).toHaveLength(2);
     expect(agg.regions).toEqual({ EU: 1, NA: 1 });
+    expect(agg.pity5Exact).toEqual({ 20: 1, 60: 1 });
+    expect(agg.dailyTimeline).toEqual([
+      { day: '2026-12-18', total: 20, ssr: 1, sr: 0, three: 19 },
+      { day: '2026-12-19', total: 60, ssr: 1, sr: 0, three: 59 },
+    ]);
+  });
+
+  it('computes exact 5★ and 4★ per-pity histograms and per-banner chart datasets', () => {
+    const chron2001: RawGachaPull[] = [];
+    for (let i = 1; i <= 25; i++) {
+      const date = `2026-12-20 12:00:${String(i).padStart(2, '0')}`;
+      if (i === 4) {
+        chron2001.push(makeDummyPull('Limited-Time Repertoire', 'Bentham', 'Character', date, 2));
+      } else if (i === 14) {
+        chron2001.push(makeDummyPull('Limited-Time Repertoire', 'Susan', 'Character', date, 1));
+      } else if (i === 24) {
+        chron2001.push(makeDummyPull('Limited-Time Repertoire', 'Cinderella', 'Character', date, 4));
+      } else {
+        chron2001.push(makeDummyPull('Limited-Time Repertoire', 'The Coin Mystery', 'Motive', date, 0));
+      }
+    }
+
+    const exp: RawGachaExport = {
+      uid: '4000044014',
+      region: 'eu',
+      pools: {
+        '2001': [...chron2001].reverse(),
+        '1001': [
+          makeDummyPull('Standard Repertoire', 'Rex', 'Character', '2026-12-21 15:00:00', 3),
+          makeDummyPull('Standard Repertoire', 'Firtho', 'Character', '2026-12-21 14:59:59', 1),
+        ],
+      },
+    };
+
+    const res = analyzePullExport(exp, typedGacha, typedChars, typedMotives);
+    expect(res.pity5Exact).toEqual({ 24: 1, 2: 1 });
+    expect(res.pity4Exact).toEqual({ 4: 1, 10: 1, 1: 1 });
+    expect(res.dailyTimeline).toEqual([
+      { day: '2026-12-20', total: 25, ssr: 1, sr: 2, three: 22 },
+      { day: '2026-12-21', total: 2, ssr: 1, sr: 1, three: 0 },
+    ]);
+
+    const allChart = buildPersonalChartDataset(res, 'all');
+    expect(allChart.maxPity5).toBe(100);
+    expect(allChart.totalPulls).toBe(27);
+
+    const stdChart = buildPersonalChartDataset(res, '1001');
+    expect(stdChart.maxPity5).toBe(80);
+    expect(stdChart.totalPulls).toBe(2);
+    expect(stdChart.pity5Exact).toEqual({ 2: 1 });
+    expect(stdChart.pity4Exact).toEqual({ 1: 1 });
+
+    // Aggregating with a legacy submission missing pity4Counts / dailyCounts should not crash
+    const sub = buildAnonymizedSubmission(res);
+    expect(sub.pity4Counts).toEqual({ '1': 1, '4': 1, '10': 1 });
+    const legacySub = { ...sub, pity4Counts: undefined, dailyCounts: undefined };
+    const agg = aggregateSubmissions([sub, legacySub]);
+    expect(agg.pity4Exact).toEqual({ 1: 1, 4: 1, 10: 1 });
+    expect(agg.pity5Exact).toEqual({ 2: 2, 24: 2 });
   });
 });
