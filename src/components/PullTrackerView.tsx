@@ -9,8 +9,6 @@ import {
   CloudUpload,
   Copy,
   Download,
-  ExternalLink,
-  FileJson,
   Filter,
   Globe,
   Grid,
@@ -341,17 +339,6 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href="./get-pulls.ps1"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/6 hover:bg-white/14 text-slate-200 border border-white/12 transition"
-            title="Inspect the full plain-text PowerShell script source"
-          >
-            <FileJson className="w-3.5 h-3.5 text-[#e6c88a]" />
-            View Script
-            <ExternalLink className="w-3 h-3 opacity-75" />
-          </a>
           {!analysis && (
             <button
               type="button"
@@ -434,8 +421,8 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
                 script).
               </li>
               <li>
-                Press <span className="font-mono-num text-white">Win + X</span> (or search{' '}
-                <strong className="text-white">PowerShell</strong> in the Start Menu) and open{' '}
+                Press <span className="font-mono-num text-white">Win + S</span>, search{' '}
+                <strong className="text-white">PowerShell</strong>, and open{' '}
                 <strong className="text-white">Windows PowerShell</strong>.
               </li>
               <li>
