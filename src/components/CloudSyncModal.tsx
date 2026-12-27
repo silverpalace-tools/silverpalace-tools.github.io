@@ -13,16 +13,19 @@ import {
 import {
   applyNonCalcSyncPayload,
   collectLocalSyncPayload,
-  deriveSyncHash,
+  deriveSyncCredentials,
   generateSyncCode,
   getDetectedPullTrackerUid,
   isCloudSyncConfigured,
+  isValidUid,
   loadCloudSync,
   loadLocalSyncMeta,
+  normalizeUid,
   saveCloudSync,
   saveLocalSyncMeta,
   type CloudSyncPayload,
   type LocalSyncMeta,
+  type SyncCredentials,
 } from '../engine/cloudSync';
 
 interface Props {
@@ -58,24 +61,33 @@ export const CloudSyncModal: React.FC<Props> = ({
     };
   }, [calculatorState]);
 
-  const canUseRememberedHash =
+  const canUseRememberedCreds =
     Boolean(savedMeta) &&
-    uid.trim() === savedMeta?.uid &&
+    normalizeUid(uid) === savedMeta?.uid &&
     syncCode.trim() === '';
 
-  const resolveHash = async (): Promise<{
-    hash: string;
-    cleanUid: string;
+  const resolveCredentials = async (): Promise<{
+    creds: SyncCredentials;
     codeUsed: string | null;
   } | null> => {
-    const cleanUid = uid.trim();
-    if (cleanUid.length < 4) {
-      setStatus({ kind: 'err', text: 'Please enter your Game UID (at least 4 characters).' });
+    if (!isValidUid(uid)) {
+      setStatus({
+        kind: 'err',
+        text: 'Please enter a valid Game UID (4–32 letters/numbers, no spaces).',
+      });
       return null;
     }
 
-    if (canUseRememberedHash && savedMeta) {
-      return { hash: savedMeta.syncHash, cleanUid, codeUsed: null };
+    if (canUseRememberedCreds && savedMeta) {
+      return {
+        creds: {
+          uid: savedMeta.uid,
+          uidHash: savedMeta.uidHash,
+          keyHash: savedMeta.keyHash,
+          encKeyB64: savedMeta.encKeyB64,
+        },
+        codeUsed: null,
+      };
     }
 
     const cleanCode = syncCode.trim();
@@ -87,31 +99,25 @@ export const CloudSyncModal: React.FC<Props> = ({
       return null;
     }
 
-    const hash = await deriveSyncHash(cleanUid, cleanCode);
-    return { hash, cleanUid, codeUsed: cleanCode };
+    const creds = await deriveSyncCredentials(uid, cleanCode);
+    return { creds, codeUsed: cleanCode };
   };
 
   const handleSaveToCloud = async () => {
     setStatus(null);
-    const resolved = await resolveHash();
+    const resolved = await resolveCredentials();
     if (!resolved) return;
 
     setBusy('save');
     try {
       const payload = collectLocalSyncPayload(calculatorState);
-      const res = await saveCloudSync(
-        resolved.cleanUid,
-        resolved.codeUsed,
-        resolved.hash,
-        payload
-      );
+      const res = await saveCloudSync(resolved.creds, resolved.codeUsed, payload);
       if (!res.ok) {
         setStatus({ kind: 'err', text: res.error || 'Could not save to cloud.' });
       } else {
         if (rememberDevice) {
           const nextMeta: LocalSyncMeta = {
-            uid: resolved.cleanUid,
-            syncHash: resolved.hash,
+            ...resolved.creds,
             lastSyncedAt: res.updatedAt ?? Date.now(),
           };
           saveLocalSyncMeta(nextMeta);
@@ -119,7 +125,7 @@ export const CloudSyncModal: React.FC<Props> = ({
         }
         setStatus({
           kind: 'ok',
-          text: `Saved to Cloud for UID ${resolved.cleanUid} (${localSummary.builds} builds, ${localSummary.plannerItems} planner items, ${localSummary.mapPins} map pins, ${localSummary.quests} quests).`,
+          text: `Saved to Cloud for UID ${resolved.creds.uid} (${localSummary.builds} builds, ${localSummary.plannerItems} planner items, ${localSummary.mapPins} map pins, ${localSummary.quests} quests).`,
         });
       }
     } finally {
@@ -129,16 +135,16 @@ export const CloudSyncModal: React.FC<Props> = ({
 
   const handleLoadFromCloud = async () => {
     setStatus(null);
-    const resolved = await resolveHash();
+    const resolved = await resolveCredentials();
     if (!resolved) return;
 
     setBusy('load');
     try {
-      const res = await loadCloudSync(resolved.hash);
+      const res = await loadCloudSync(resolved.creds);
       if (res.notFound) {
         setStatus({
           kind: 'err',
-          text: 'No cloud backup found for this UID + Sync Code. Double-check both fields or save first.',
+          text: 'No cloud backup found for this UID yet. Save from your first device first.',
         });
         return;
       }
@@ -152,8 +158,7 @@ export const CloudSyncModal: React.FC<Props> = ({
 
       if (rememberDevice) {
         const nextMeta: LocalSyncMeta = {
-          uid: resolved.cleanUid,
-          syncHash: resolved.hash,
+          ...resolved.creds,
           lastSyncedAt: res.record.updatedAt || Date.now(),
         };
         saveLocalSyncMeta(nextMeta);
@@ -165,7 +170,7 @@ export const CloudSyncModal: React.FC<Props> = ({
         : 'recently';
       setStatus({
         kind: 'ok',
-        text: `Loaded Cloud Backup for UID ${resolved.cleanUid} (saved ${when}).`,
+        text: `Loaded Cloud Backup for UID ${resolved.creds.uid} (saved ${when}).`,
       });
     } finally {
       setBusy(null);
@@ -214,7 +219,7 @@ export const CloudSyncModal: React.FC<Props> = ({
                 Cross-Device Cloud Sync
               </h3>
               <p className="text-[11px] text-slate-400">
-                Bind your builds &amp; progress to your UID without creating an account.
+                1 encrypted cloud slot per UID — syncs across browsers &amp; devices.
               </p>
             </div>
           </div>
@@ -301,16 +306,18 @@ export const CloudSyncModal: React.FC<Props> = ({
                   <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1">
                     <KeyRound className="w-3 h-3 text-[#e6c88a]" />
                     Sync Code{' '}
-                    {canUseRememberedHash ? '(remembered on this browser)' : '(min. 6 chars)'}
+                    {canUseRememberedCreds ? '(remembered on this browser)' : '(min. 6 chars)'}
                   </span>
-                  <button
-                    type="button"
-                    onClick={handleGenerate}
-                    className="inline-flex items-center gap-1 text-[11px] text-[#f3d99d] hover:underline font-medium"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                    Generate Code
-                  </button>
+                  {!canUseRememberedCreds && (
+                    <button
+                      type="button"
+                      onClick={handleGenerate}
+                      className="inline-flex items-center gap-1 text-[11px] text-[#f3d99d] hover:underline font-medium"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      Generate Code
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -319,9 +326,9 @@ export const CloudSyncModal: React.FC<Props> = ({
                     value={syncCode}
                     onChange={(e) => setSyncCode(e.target.value)}
                     placeholder={
-                      canUseRememberedHash
-                        ? 'Leave blank to use saved link, or enter new code'
-                        : 'Click Generate Code or type a personal Sync Code'
+                      canUseRememberedCreds
+                        ? 'Leave blank to use saved link'
+                        : 'Click Generate Code or enter your existing Sync Code'
                     }
                     className="sp-input flex-1 px-3 py-2 text-xs font-mono-num"
                   />
@@ -341,8 +348,8 @@ export const CloudSyncModal: React.FC<Props> = ({
                   )}
                 </div>
                 <p className="text-[10.5px] text-slate-400">
-                  Do <strong className="text-slate-200">not</strong> reuse a real password. Save
-                  this Sync Code to restore your data on another browser or device.
+                  Do <strong className="text-slate-200">not</strong> reuse a real password. Each UID
+                  locks to its first Sync Code — keep it saved to sync on other devices.
                 </p>
               </div>
 
@@ -394,8 +401,9 @@ export const CloudSyncModal: React.FC<Props> = ({
             {/* Transparent EU/GDPR Notice */}
             <p className="text-[10.5px] text-slate-500 leading-relaxed border-t border-white/8 pt-2.5">
               Privacy: No email, cookies, or account login are used. Your builds, planner, map pins,
-              and quests are stored under a one-way hash of your UID + Sync Code, along with an
-              admin-only recovery entry so forgotten Sync Codes can be recovered on request.
+              and quests are encrypted in your browser with your Sync Code and stored under a
+              one-way UID hash, plus an admin-only recovery entry so forgotten Sync Codes can be
+              recovered on request.
             </p>
           </>
         )}

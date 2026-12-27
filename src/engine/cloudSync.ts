@@ -5,7 +5,7 @@ export const CALC_STORAGE_KEY = 'sp_damage_calc_v5';
 export const PLANNER_STORAGE_KEY = 'sp_ascension_planner_v1';
 export const QUEST_STORAGE_KEY = 'sp_wiki_completed_quests_v1';
 export const PULLS_STORAGE_KEY = 'sp_pull_tracker_accounts_v1';
-const SYNC_META_STORAGE_KEY = 'sp_cloud_sync_meta_v1';
+const SYNC_META_STORAGE_KEY = 'sp_cloud_sync_meta_v2';
 
 export interface CloudSyncPayload {
   schemaVersion: 1;
@@ -36,14 +36,27 @@ export interface CloudSyncRecord {
   payload: CloudSyncPayload;
 }
 
-export interface LocalSyncMeta {
-  uid: string;
-  syncHash: string;
+export interface SyncCredentials {
+  uid: string; // normalized lowercase UID
+  uidHash: string; // 64-char hex doc ID for user_sync (1 per UID)
+  keyHash: string; // 64-char hex write-lock proof stored in Firestore
+  encKeyB64: string; // 32-byte AES-256-GCM key (kept local, never sent to Firestore)
+}
+
+export interface LocalSyncMeta extends SyncCredentials {
   lastSyncedAt: number | null;
 }
 
 export function isCloudSyncConfigured(): boolean {
   return isFirebaseConfigured();
+}
+
+export function normalizeUid(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+export function isValidUid(raw: string): boolean {
+  return /^[a-z0-9_-]{4,32}$/.test(normalizeUid(raw));
 }
 
 /** Generate an easy-to-type 8-char random Sync Code (e.g. "K7M4-P9X2") */
@@ -75,10 +88,18 @@ export function getDetectedPullTrackerUid(): string {
 export function loadLocalSyncMeta(): LocalSyncMeta | null {
   try {
     const raw = JSON.parse(localStorage.getItem(SYNC_META_STORAGE_KEY) || 'null');
-    if (raw && typeof raw.uid === 'string' && typeof raw.syncHash === 'string') {
+    if (
+      raw &&
+      typeof raw.uid === 'string' &&
+      typeof raw.uidHash === 'string' &&
+      typeof raw.keyHash === 'string' &&
+      typeof raw.encKeyB64 === 'string'
+    ) {
       return {
         uid: raw.uid,
-        syncHash: raw.syncHash,
+        uidHash: raw.uidHash,
+        keyHash: raw.keyHash,
+        encKeyB64: raw.encKeyB64,
         lastSyncedAt: typeof raw.lastSyncedAt === 'number' ? raw.lastSyncedAt : null,
       };
     }
@@ -100,43 +121,132 @@ export function saveLocalSyncMeta(meta: LocalSyncMeta | null): void {
   }
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const binary = atob(b64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
+}
+
 /**
- * Derives an irreversible 64-char hex Doc ID from Game UID + Sync Code using PBKDF2-SHA256.
+ * Derives:
+ * - uidHash: 1-to-1 Firestore doc ID for `user_sync/{uidHash}` (prevents duplicate saves per UID)
+ * - keyHash: 64-char hex write-lock proof checked by Firestore rules
+ * - encKeyB64: independent 256-bit AES-GCM key for client-side payload encryption
  */
-export async function deriveSyncHash(uid: string, syncCode: string): Promise<string> {
-  const cleanUid = uid.trim();
+export async function deriveSyncCredentials(
+  rawUid: string,
+  syncCode: string
+): Promise<SyncCredentials> {
+  const uid = normalizeUid(rawUid);
   const cleanCode = syncCode.trim();
   const enc = new TextEncoder();
 
+  // 1. Deterministic 1-per-UID document ID
+  const uidDigest = await crypto.subtle.digest(
+    'SHA-256',
+    toArrayBuffer(enc.encode(`sp_uid_v1:${uid}`))
+  );
+  const uidHash = bytesToHex(new Uint8Array(uidDigest));
+
+  // 2. Derive 512 bits via PBKDF2-SHA256: first 256 bits = keyHash, second 256 bits = AES-GCM key
   const keyMaterial = await crypto.subtle.importKey(
     'raw',
-    enc.encode(cleanCode),
+    toArrayBuffer(enc.encode(cleanCode)),
     { name: 'PBKDF2' },
     false,
     ['deriveBits']
   );
 
-  const bits = await crypto.subtle.deriveBits(
+  const derivedBits = await crypto.subtle.deriveBits(
     {
       name: 'PBKDF2',
-      salt: enc.encode(`sp_user_sync_v1:${cleanUid}`),
+      salt: toArrayBuffer(enc.encode(`sp_sync_key_v1:${uid}`)),
       iterations: 100_000,
       hash: 'SHA-256',
     },
     keyMaterial,
-    256
+    512
   );
 
-  return Array.from(new Uint8Array(bits))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+  const allBytes = new Uint8Array(derivedBits);
+  const keyHash = bytesToHex(allBytes.subarray(0, 32));
+  const encKeyB64 = bytesToBase64(allBytes.subarray(32, 64));
+
+  return { uid, uidHash, keyHash, encKeyB64 };
+}
+
+async function encryptPayload(jsonStr: string, encKeyB64: string): Promise<string> {
+  const rawKey = base64ToBytes(encKeyB64);
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw',
+    toArrayBuffer(rawKey),
+    { name: 'AES-GCM' },
+    false,
+    ['encrypt']
+  );
+  const iv = new Uint8Array(12);
+  crypto.getRandomValues(iv);
+  const plainBytes = new TextEncoder().encode(jsonStr);
+  const cipherBuf = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: toArrayBuffer(iv) },
+    cryptoKey,
+    toArrayBuffer(plainBytes)
+  );
+  return `v1:${bytesToBase64(iv)}:${bytesToBase64(new Uint8Array(cipherBuf))}`;
+}
+
+async function decryptPayload(payloadEnc: string, encKeyB64: string): Promise<string> {
+  const parts = payloadEnc.split(':');
+  if (parts.length !== 3 || parts[0] !== 'v1') {
+    throw new Error('Unsupported cloud payload format.');
+  }
+  const iv = base64ToBytes(parts[1]);
+  const cipherBytes = base64ToBytes(parts[2]);
+  const rawKey = base64ToBytes(encKeyB64);
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw',
+    toArrayBuffer(rawKey),
+    { name: 'AES-GCM' },
+    false,
+    ['decrypt']
+  );
+  const plainBuf = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: toArrayBuffer(iv) },
+    cryptoKey,
+    toArrayBuffer(cipherBytes)
+  );
+  return new TextDecoder().decode(plainBuf);
 }
 
 function firestoreDocUrl(collection: 'user_sync' | 'sync_recovery', docId: string): string {
   const { projectId, apiKey } = getFirebaseConfig();
   const base = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
     projectId
-  )}/databases/(default)/documents/${collection}/${docId}`;
+  )}/databases/(default)/documents/${collection}/${encodeURIComponent(docId)}`;
   return apiKey ? `${base}?key=${encodeURIComponent(apiKey)}` : base;
 }
 
@@ -218,49 +328,63 @@ export function applyNonCalcSyncPayload(payload: CloudSyncPayload): void {
   }
 }
 
-/** Uploads builds/planner/map/quests to user_sync + admin-only recovery entry to sync_recovery */
+/**
+ * Saves encrypted backup to `user_sync/{uidHash}` (strictly 1 doc per UID).
+ * If the UID already exists with a different Sync Code, Firestore returns 403 and blocks the overwrite.
+ */
 export async function saveCloudSync(
-  uid: string,
+  creds: SyncCredentials,
   syncCode: string | null,
-  syncHash: string,
   payload: CloudSyncPayload
-): Promise<{ ok: boolean; updatedAt?: number; error?: string }> {
+): Promise<{ ok: boolean; updatedAt?: number; wrongCode?: boolean; error?: string }> {
   if (!isCloudSyncConfigured()) {
     return { ok: false, error: 'Firebase is not configured on this build.' };
   }
 
   const updatedAt = Date.now();
   const payloadJson = JSON.stringify({ ...payload, schemaVersion: 1, savedAt: updatedAt });
-  if (payloadJson.length > 295_000) {
-    return { ok: false, error: 'Backup exceeds 295 KB Firestore limit.' };
+  const payloadEnc = await encryptPayload(payloadJson, creds.encKeyB64);
+
+  if (payloadEnc.length > 395_000) {
+    return { ok: false, error: 'Backup exceeds Firestore size limit.' };
   }
 
-  const res = await fetch(firestoreDocUrl('user_sync', syncHash), {
+  const res = await fetch(firestoreDocUrl('user_sync', creds.uidHash), {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       fields: {
         schemaVersion: { integerValue: '1' },
+        keyHash: { stringValue: creds.keyHash },
         updatedAt: { integerValue: String(updatedAt) },
-        payloadJson: { stringValue: payloadJson },
+        payloadEnc: { stringValue: payloadEnc },
       },
     }),
   });
 
+  if (res.status === 403) {
+    return {
+      ok: false,
+      wrongCode: true,
+      error:
+        'This UID already has a Cloud Backup with a different Sync Code. Enter your original Sync Code to update it (or contact the site admin if you forgot it).',
+    };
+  }
   if (!res.ok) {
     return { ok: false, error: `Cloud save failed (HTTP ${res.status}).` };
   }
 
-  // Write admin-only recovery record whenever the user entered a Sync Code
-  if (syncCode && syncCode.trim().length >= 6 && uid.trim().length >= 4) {
+  // Save 1-per-UID admin-only recovery record when user provided a Sync Code
+  if (syncCode && syncCode.trim().length >= 6 && isValidUid(creds.uid)) {
     try {
-      await fetch(firestoreDocUrl('sync_recovery', syncHash), {
+      await fetch(firestoreDocUrl('sync_recovery', creds.uid), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           fields: {
-            uid: { stringValue: uid.trim() },
+            uid: { stringValue: creds.uid },
             syncCode: { stringValue: syncCode.trim() },
+            keyHash: { stringValue: creds.keyHash },
             updatedAt: { integerValue: String(updatedAt) },
           },
         }),
@@ -274,13 +398,18 @@ export async function saveCloudSync(
 }
 
 export async function loadCloudSync(
-  syncHash: string
-): Promise<{ record: CloudSyncRecord | null; notFound?: boolean; error?: string }> {
+  creds: SyncCredentials
+): Promise<{
+  record: CloudSyncRecord | null;
+  notFound?: boolean;
+  wrongCode?: boolean;
+  error?: string;
+}> {
   if (!isCloudSyncConfigured()) {
     return { record: null, error: 'Firebase is not configured on this build.' };
   }
 
-  const res = await fetch(firestoreDocUrl('user_sync', syncHash));
+  const res = await fetch(firestoreDocUrl('user_sync', creds.uidHash));
   if (res.status === 404) {
     return { record: null, notFound: true };
   }
@@ -290,20 +419,36 @@ export async function loadCloudSync(
 
   const json = await res.json();
   const fields = json?.fields;
-  const payloadStr = fields?.payloadJson?.stringValue;
-  if (!payloadStr) {
+  const storedKeyHash = fields?.keyHash?.stringValue;
+  const payloadEnc = fields?.payloadEnc?.stringValue;
+
+  if (!payloadEnc || !storedKeyHash) {
     return { record: null, error: 'Cloud backup is empty or malformed.' };
   }
 
+  if (storedKeyHash !== creds.keyHash) {
+    return {
+      record: null,
+      wrongCode: true,
+      error:
+        'Wrong Sync Code for this UID. Double-check your code or contact the site admin to recover it.',
+    };
+  }
+
   try {
+    const plainJson = await decryptPayload(payloadEnc, creds.encKeyB64);
     return {
       record: {
         schemaVersion: Number(fields?.schemaVersion?.integerValue ?? 1),
         updatedAt: Number(fields?.updatedAt?.integerValue ?? 0),
-        payload: JSON.parse(payloadStr) as CloudSyncPayload,
+        payload: JSON.parse(plainJson) as CloudSyncPayload,
       },
     };
   } catch {
-    return { record: null, error: 'Could not parse cloud backup JSON.' };
+    return {
+      record: null,
+      wrongCode: true,
+      error: 'Could not decrypt cloud backup — verify your Sync Code.',
+    };
   }
 }

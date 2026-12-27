@@ -26,37 +26,55 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 2. Cross-Device Cloud Sync (Builds, Skill Levels, Rotations, Ascension Planner, Map Pins, Wiki Quests)
-    // Doc ID is a 64-char hex PBKDF2-SHA256 hash of (UID + Sync Code).
-    // `list` and `delete` are denied so nobody can browse or wipe cloud backups.
-    match /user_sync/{syncHash} {
-      allow get: if syncHash.matches('^[a-f0-9]{64}$');
+    // 2. Cross-Device Cloud Sync — STRICTLY 1 document per UID (keyed by SHA-256 of UID).
+    // Payload is AES-256-GCM encrypted client-side with the user's Sync Code.
+    // Updates are ONLY permitted if `keyHash` matches the original Sync Code.
+    match /user_sync/{uidHash} {
+      allow get: if uidHash.matches('^[a-f0-9]{64}$');
       allow list: if false;
 
-      allow create, update: if syncHash.matches('^[a-f0-9]{64}$')
-        && request.resource.data.keys().hasOnly(['schemaVersion', 'updatedAt', 'payloadJson'])
+      allow create: if uidHash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['schemaVersion', 'keyHash', 'updatedAt', 'payloadEnc'])
+        && request.resource.data.schemaVersion is int
+        && request.resource.data.schemaVersion >= 1
+        && request.resource.data.keyHash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.updatedAt is int
+        && request.resource.data.payloadEnc is string
+        && request.resource.data.payloadEnc.size() >= 16
+        && request.resource.data.payloadEnc.size() <= 400000;
+
+      allow update: if uidHash.matches('^[a-f0-9]{64}$')
+        && resource.data.keyHash == request.resource.data.keyHash
+        && request.resource.data.keys().hasOnly(['schemaVersion', 'keyHash', 'updatedAt', 'payloadEnc'])
         && request.resource.data.schemaVersion is int
         && request.resource.data.schemaVersion >= 1
         && request.resource.data.updatedAt is int
-        && request.resource.data.payloadJson is string
-        && request.resource.data.payloadJson.size() >= 2
-        && request.resource.data.payloadJson.size() <= 300000;
+        && request.resource.data.payloadEnc is string
+        && request.resource.data.payloadEnc.size() >= 16
+        && request.resource.data.payloadEnc.size() <= 400000;
 
       allow delete: if false;
     }
 
-    // 3. Admin-Only Recovery Lookup (completely unreadable from browsers; readable only by you in Firebase Console)
-    match /sync_recovery/{syncHash} {
+    // 3. Admin-Only Recovery Lookup — STRICTLY 1 document per UID.
+    // Completely unreadable from browsers; readable only by you in Firebase Console.
+    match /sync_recovery/{uid} {
       allow read: if false;
 
-      allow create, update: if syncHash.matches('^[a-f0-9]{64}$')
-        && request.resource.data.keys().hasOnly(['uid', 'syncCode', 'updatedAt'])
-        && request.resource.data.uid is string
-        && request.resource.data.uid.size() >= 4
-        && request.resource.data.uid.size() <= 32
+      allow create: if uid.matches('^[a-z0-9_-]{4,32}$')
+        && request.resource.data.keys().hasOnly(['uid', 'syncCode', 'keyHash', 'updatedAt'])
+        && request.resource.data.uid == uid
         && request.resource.data.syncCode is string
         && request.resource.data.syncCode.size() >= 6
         && request.resource.data.syncCode.size() <= 64
+        && request.resource.data.keyHash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.updatedAt is int;
+
+      allow update: if uid.matches('^[a-z0-9_-]{4,32}$')
+        && resource.data.keyHash == request.resource.data.keyHash
+        && request.resource.data.keys().hasOnly(['uid', 'syncCode', 'keyHash', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.syncCode == resource.data.syncCode
         && request.resource.data.updatedAt is int;
 
       allow delete: if false;
