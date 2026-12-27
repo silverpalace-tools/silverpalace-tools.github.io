@@ -36,6 +36,8 @@ export interface AnonymizedPullSubmission {
   pity4Counts?: Record<string, number>;
   dailyCounts?: Record<string, DailySubmissionStats>;
   fiveStarItems: Record<string, number>;
+  /** Exact per-item pull counts across 3★/4★/5★ Characters & Motives ("Type|Rarity|ID|Name" -> count) */
+  itemCounts?: Record<string, number>;
 }
 
 export interface GlobalBannerAggregate {
@@ -141,6 +143,7 @@ export function buildAnonymizedSubmission(
   const banners: Record<string, BannerSubmissionStats> = {};
   const pityCounts: Record<string, number> = {};
   const fiveStarItems: Record<string, number> = {};
+  const itemCounts: Record<string, number> = {};
 
   for (const b of analysis.banners) {
     if (b.totalPulls <= 0) continue;
@@ -162,6 +165,20 @@ export function buildAnonymizedSubmission(
       fourStars: b.fourStarCount,
       pitySum,
     };
+  }
+
+  // Archive exact copy counts for every pulled Character & Motive across all rarities (3★, 4★, 5★)
+  // Key format: "Character|5|1501|Ashley" or "Motive|4|12041001|Name" (ID preserved for future rename safety)
+  for (const entry of analysis.collection || []) {
+    if (!entry || entry.count <= 0) continue;
+    const rawCanonical = (entry.displayName || entry.name || 'Unknown')
+      .replace(/\s*\([^)]*\)$/, '')
+      .replace(/[.~*/[\]]/g, '')
+      .trim()
+      .slice(0, 72);
+    const idPart = entry.charId ?? entry.motiveId ?? 0;
+    const mapKey = `${entry.itemType}|${entry.rarity}|${idPart}|${rawCanonical || 'Unknown'}`;
+    itemCounts[mapKey] = (itemCounts[mapKey] || 0) + Math.floor(entry.count);
   }
 
   const pity5CharLimited: Record<string, number> = {};
@@ -220,6 +237,7 @@ export function buildAnonymizedSubmission(
     pity4Counts,
     dailyCounts,
     fiveStarItems,
+    itemCounts,
   };
 }
 

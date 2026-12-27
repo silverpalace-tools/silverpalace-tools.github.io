@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Anonymized per-UID-hash aggregate pull stats for Silver Palace Global Pull Tracker
+    // 1. Anonymized per-UID-hash aggregate pull stats + full item pull counts
     match /pull_submissions/{uidHash} {
       allow read: if true;
 
@@ -18,7 +18,46 @@ service cloud.firestore {
         && request.resource.data.total3Stars is int
         && request.resource.data.total3Stars >= 0
         && request.resource.data.region is string
-        && request.resource.data.region.size() <= 16;
+        && request.resource.data.region.size() <= 16
+        && (!('itemCounts' in request.resource.data)
+            || (request.resource.data.itemCounts is map
+                && request.resource.data.itemCounts.size() <= 400));
+
+      allow delete: if false;
+    }
+
+    // 2. Cross-Device Cloud Sync (Builds, Skill Levels, Rotations, Ascension Planner, Map Pins, Wiki Quests)
+    // Doc ID is a 64-char hex PBKDF2-SHA256 hash of (UID + Sync Code).
+    // `list` and `delete` are denied so nobody can browse or wipe cloud backups.
+    match /user_sync/{syncHash} {
+      allow get: if syncHash.matches('^[a-f0-9]{64}$');
+      allow list: if false;
+
+      allow create, update: if syncHash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['schemaVersion', 'updatedAt', 'payloadJson'])
+        && request.resource.data.schemaVersion is int
+        && request.resource.data.schemaVersion >= 1
+        && request.resource.data.updatedAt is int
+        && request.resource.data.payloadJson is string
+        && request.resource.data.payloadJson.size() >= 2
+        && request.resource.data.payloadJson.size() <= 300000;
+
+      allow delete: if false;
+    }
+
+    // 3. Admin-Only Recovery Lookup (completely unreadable from browsers; readable only by you in Firebase Console)
+    match /sync_recovery/{syncHash} {
+      allow read: if false;
+
+      allow create, update: if syncHash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['uid', 'syncCode', 'updatedAt'])
+        && request.resource.data.uid is string
+        && request.resource.data.uid.size() >= 4
+        && request.resource.data.uid.size() <= 32
+        && request.resource.data.syncCode is string
+        && request.resource.data.syncCode.size() >= 6
+        && request.resource.data.syncCode.size() <= 64
+        && request.resource.data.updatedAt is int;
 
       allow delete: if false;
     }

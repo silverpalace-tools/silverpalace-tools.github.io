@@ -1,5 +1,15 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { BookOpen, Calculator, Download, Hammer, Image as ImageIcon, Map as MapIcon, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  BookOpen,
+  Calculator,
+  Cloud,
+  Download,
+  Hammer,
+  Image as ImageIcon,
+  Map as MapIcon,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import rawCharacters from './data/characters.json';
 import rawMotives from './data/motives.json';
 import rawEpiphanies from './data/epiphanies.json';
@@ -32,12 +42,14 @@ import {
   mergeTeamBuffsWithSquadCatalysts,
 } from './engine/damageCalculator';
 import type { GachaCatalog } from './engine/pullTracker';
+import type { CloudSyncPayload } from './engine/cloudSync';
 import { CharacterSelector } from './components/CharacterSelector';
 import { TeamBuilderPanel } from './components/TeamBuilderPanel';
 import { BuildPanel } from './components/BuildPanel';
 import { EnemyPanel } from './components/EnemyPanel';
 import { SkillsDamageView, type RotationItem } from './components/SkillsDamageView';
 import { ExportImportModal, type CalculatorExportPayload } from './components/ExportImportModal';
+import { CloudSyncModal } from './components/CloudSyncModal';
 import { BuildCardModal } from './components/BuildCardModal';
 import { PullTrackerView } from './components/PullTrackerView';
 import { SiteFooter } from './components/SiteFooter';
@@ -299,8 +311,29 @@ export default function App() {
 
   const [skillLevelsByChar, setSkillLevelsByChar] = useState<
     Record<number, Record<number, number>>
-  >({});
-  const [rotationsByChar, setRotationsByChar] = useState<Record<number, RotationItem[]>>({});
+  >(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (saved.skillLevelsByChar && typeof saved.skillLevelsByChar === 'object') {
+        return saved.skillLevelsByChar;
+      }
+    } catch {
+      // ignore
+    }
+    return {};
+  });
+
+  const [rotationsByChar, setRotationsByChar] = useState<Record<number, RotationItem[]>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (saved.rotationsByChar && typeof saved.rotationsByChar === 'object') {
+        return saved.rotationsByChar;
+      }
+    } catch {
+      // ignore
+    }
+    return {};
+  });
 
   const [enemyState, setEnemyState] = useState<EnemyState>(() => {
     try {
@@ -314,6 +347,8 @@ export default function App() {
 
   const [formula, setFormula] = useState<FormulaConfig>(DEFAULT_FORMULA);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [showCloudSyncModal, setShowCloudSyncModal] = useState(false);
+  const [syncRevision, setSyncRevision] = useState(0);
 
   const handleImportSnapshot = (snap: Partial<CalculatorExportPayload>) => {
     const cid =
@@ -348,6 +383,38 @@ export default function App() {
     }
   };
 
+  const handleApplyCloudPayload = (payload: CloudSyncPayload) => {
+    const calc = payload.calculator;
+    if (calc) {
+      if (
+        typeof calc.selectedCharId === 'number' &&
+        characters.some((c) => c.id === calc.selectedCharId)
+      ) {
+        setSelectedCharId(calc.selectedCharId);
+      }
+      if (calc.buildsByChar && typeof calc.buildsByChar === 'object') {
+        setBuildsByChar(calc.buildsByChar as Record<number, BuildConfig>);
+      }
+      if (calc.skillLevelsByChar && typeof calc.skillLevelsByChar === 'object') {
+        setSkillLevelsByChar(calc.skillLevelsByChar);
+      }
+      if (calc.rotationsByChar && typeof calc.rotationsByChar === 'object') {
+        setRotationsByChar(calc.rotationsByChar as Record<number, RotationItem[]>);
+      }
+      if (calc.enemyState && typeof calc.enemyState === 'object') {
+        setEnemyState((prev) => ({ ...prev, ...(calc.enemyState as Partial<EnemyState>) }));
+      }
+      if (Array.isArray(calc.teamIds) && calc.teamIds.length === 4) {
+        setTeamIds(calc.teamIds);
+      }
+      if (Array.isArray(calc.activeTeamBuffIds)) {
+        setActiveTeamBuffIds(calc.activeTeamBuffIds);
+      }
+    }
+    // Remount Planner, Map & Wiki views so they immediately pick up the freshly downloaded data
+    setSyncRevision((r) => r + 1);
+  };
+
   const currentBuild = useMemo(
     () => buildsByChar[character.id] ?? makeDefaultBuild(character),
     [buildsByChar, character]
@@ -367,12 +434,28 @@ export default function App() {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ selectedCharId, buildsByChar, enemyState, teamIds, activeTeamBuffIds })
+        JSON.stringify({
+          selectedCharId,
+          buildsByChar,
+          skillLevelsByChar,
+          rotationsByChar,
+          enemyState,
+          teamIds,
+          activeTeamBuffIds,
+        })
       );
     } catch {
       // ignore storage quota
     }
-  }, [selectedCharId, buildsByChar, enemyState, teamIds, activeTeamBuffIds]);
+  }, [
+    selectedCharId,
+    buildsByChar,
+    skillLevelsByChar,
+    rotationsByChar,
+    enemyState,
+    teamIds,
+    activeTeamBuffIds,
+  ]);
 
   const getBuildForChar = (c: CharacterDef) => buildsByChar[c.id] ?? makeDefaultBuild(c);
 
@@ -586,28 +669,40 @@ export default function App() {
               </div>
             </div>
 
-            {activeTool === 'calculator' && (
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 md:order-3 md:ml-auto">
-                <button
-                  type="button"
-                  onClick={() => setShowExportModal(true)}
-                  title="Export or Import Builds, Attacks & Rotations"
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#d4af68]/18 hover:bg-[#d4af68]/30 text-[#f3d99d] border border-[#d4af68]/40 transition"
-                >
-                  <Download className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Export / Import</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={resetCurrentBuild}
-                  title="Reset current character build to defaults"
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/12 text-slate-300 border border-white/10 transition"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Reset Build</span>
-                </button>
-              </div>
-            )}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 md:order-3 md:ml-auto">
+              <button
+                type="button"
+                onClick={() => setShowCloudSyncModal(true)}
+                title="Sync Builds, Ascension Planner, Map Pins & Wiki Quests across devices"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/18 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 transition"
+              >
+                <Cloud className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Cloud Sync</span>
+              </button>
+
+              {activeTool === 'calculator' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowExportModal(true)}
+                    title="Export or Import Builds, Attacks & Rotations"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#d4af68]/18 hover:bg-[#d4af68]/30 text-[#f3d99d] border border-[#d4af68]/40 transition"
+                  >
+                    <Download className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden sm:inline">Export / Import</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetCurrentBuild}
+                    title="Reset current character build to defaults"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/12 text-slate-300 border border-white/10 transition"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden sm:inline">Reset Build</span>
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           {/* Row 2 on mobile (full-width 3x2 / 6-col bar); inline tabs on desktop */}
@@ -705,272 +800,275 @@ export default function App() {
             }
           >
             <InteractiveMapView
+              key={syncRevision}
               focusTarget={mapFocusTarget}
               onClearFocusTarget={() => setMapFocusTarget(null)}
             />
           </Suspense>
         </main>
       ) : (
-      <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 space-y-4">
-        {activeTool === 'buildcard' ? (
-          <BuildCardModal
-            inline
-            character={character}
-            characters={characters}
-            onSelectCharacter={handleSelectFromRoster}
-            build={currentBuild}
-            onChangeBuild={updateBuild}
-            stats={computedStats}
-            meta={meta}
-            motive={selectedMotive}
-            motives={motives}
-            epiphany={selectedEpiphany}
-            epiphanies={epiphanies}
-            enchants={enchants}
-            suits={suits}
-            catalysts={catalysts}
-            activeTeamBuffs={effectiveTeamBuffObjs}
-            skillLevels={currentSkillLevels}
-            onChangeSkillLevel={handleSkillLevel}
-          />
-        ) : activeTool === 'planner' ? (
-          <Suspense
-            fallback={
-              <div className="flex items-center justify-center py-20 text-sm text-slate-400">
-                Loading Ascension &amp; Material Farming Planner...
-              </div>
-            }
-          >
-            <AscensionPlannerView
-              characters={characters}
-              motives={motives}
-              activeCharacter={character}
-              activeBuild={currentBuild}
-              onJumpToMap={handleJumpToMap}
-            />
-          </Suspense>
-        ) : activeTool === 'pulls' ? (
-          <PullTrackerView
-            gacha={gachaCatalog}
-            characters={characters}
-            motives={motives}
-          />
-        ) : activeTool === 'wiki' ? (
-          <Suspense
-            fallback={
-              <div className="flex items-center justify-center py-20 text-sm text-slate-400">
-                Loading Silver Palace Compendium...
-              </div>
-            }
-          >
-            <WikiView
-              characters={characters}
-              motives={motives}
-              epiphanies={epiphanies}
-              suits={suits}
-              enemies={enemies}
-              meta={meta}
-              onOpenCharInCalc={(cid) => {
-                handleSelectFromRoster(cid);
-                switchTool('calculator');
-              }}
-              onApplyBisLoadoutInCalc={(cid, mid, eid, sid) => {
-                const targetChar = characters.find((c) => c.id === cid) ?? character;
-                handleSelectFromRoster(targetChar.id);
-                setBuildsByChar((prev) => {
-                  const base = prev[targetChar.id] ?? makeDefaultBuild(targetChar);
-                  return {
-                    ...prev,
-                    [targetChar.id]: {
-                      ...base,
-                      motiveId: mid,
-                      epiphanyId: eid,
-                      suitId: sid,
-                      subEquipment: [
-                        { ...base.subEquipment[0], suitId: sid },
-                        { ...base.subEquipment[1], suitId: sid },
-                        { ...base.subEquipment[2], suitId: sid },
-                        { ...base.subEquipment[3], suitId: sid },
-                      ],
-                    },
-                  };
-                });
-                switchTool('calculator');
-              }}
-              onEquipMotiveInCalc={(mid) => {
-                const mot = motives.find((m) => m.id === mid);
-                // If motive belongs to a different role, switch to a matching character if available
-                let targetChar = character;
-                if (mot && mot.identityId !== character.identityId) {
-                  const match = characters.find((c) => c.identityId === mot.identityId);
-                  if (match) {
-                    targetChar = match;
-                    handleSelectFromRoster(match.id);
-                  }
-                }
-                setBuildsByChar((prev) => ({
-                  ...prev,
-                  [targetChar.id]: {
-                    ...(prev[targetChar.id] ?? makeDefaultBuild(targetChar)),
-                    motiveId: mid,
-                  },
-                }));
-                switchTool('calculator');
-              }}
-              onEquipEpiphanyInCalc={(eid) => {
-                setBuildsByChar((prev) => ({
-                  ...prev,
-                  [character.id]: {
-                    ...(prev[character.id] ?? makeDefaultBuild(character)),
-                    epiphanyId: eid,
-                  },
-                }));
-                switchTool('calculator');
-              }}
-              onEquipSuitInCalc={(sid) => {
-                setBuildsByChar((prev) => {
-                  const base = prev[character.id] ?? makeDefaultBuild(character);
-                  return {
-                    ...prev,
-                    [character.id]: {
-                      ...base,
-                      suitId: sid,
-                      subEquipment: [
-                        { ...base.subEquipment[0], suitId: sid },
-                        { ...base.subEquipment[1], suitId: sid },
-                        { ...base.subEquipment[2], suitId: sid },
-                        { ...base.subEquipment[3], suitId: sid },
-                      ],
-                    },
-                  };
-                });
-                switchTool('calculator');
-              }}
-              onOpenEnemyInCalc={(enemyId, lv) => {
-                setEnemyState((prev) => ({ ...prev, enemyId, level: lv }));
-                switchTool('calculator');
-              }}
-            />
-          </Suspense>
-        ) : (
-          <>
-        <CharacterSelector
-          characters={characters}
-          elements={meta.elements}
-          selectedId={character.id}
-          onSelect={handleSelectFromRoster}
-        />
-
-        <TeamBuilderPanel
-          characters={characters}
-          motives={motives}
-          epiphanies={epiphanies}
-          enchants={enchants}
-          suits={suits}
-          catalysts={catalysts}
-          teamBuffs={teamBuffs}
-          meta={meta}
-          enemy={selectedEnemy}
-          enemyState={enemyState}
-          formula={formula}
-          teamIds={teamIds}
-          activeCharId={character.id}
-          buildsByChar={buildsByChar}
-          getBuildForChar={getBuildForChar}
-          skillLevelsByChar={skillLevelsByChar}
-          rotationsByChar={rotationsByChar}
-          activeTeamBuffIds={activeTeamBuffIds}
-          onSetTeamSlot={handleSetTeamSlot}
-          onSelectActiveChar={setSelectedCharId}
-          onToggleTeamBuff={handleToggleTeamBuff}
-          onSetActiveTeamBuffs={setActiveTeamBuffIds}
-        />
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          {/* Left Column: Build & Target Enemy */}
-          <div className="lg:col-span-4 xl:col-span-4 space-y-4">
-            <BuildPanel
+        <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 space-y-4">
+          {activeTool === 'buildcard' ? (
+            <BuildCardModal
+              inline
               character={character}
-              build={currentBuild}
-              meta={meta}
-              motives={motives}
-              epiphanies={epiphanies}
-              enchants={enchants}
-              suits={suits}
-              catalysts={catalysts}
-              squadReactorCost={squadReactorCost}
-              activeSquadCatalystBuffs={squadCatalystBuffs}
-              onChange={updateBuild}
-              onResetOverrides={() =>
-                updateBuild({
-                  overrideAtk: '',
-                  overrideHp: '',
-                  overrideDef: '',
-                  overrideCritRate: '',
-                  overrideCritDmg: '',
-                })
-              }
-            />
-
-            <EnemyPanel
-              enemies={enemies}
-              elements={meta.elements}
-              meta={meta}
-              enemyState={enemyState}
-              formula={formula}
-              pursueBreakDef={computedStats.pursueBreakDef}
-              onChangeEnemy={(patch) => setEnemyState((prev) => ({ ...prev, ...patch }))}
-              onChangeFormula={(patch) => setFormula((prev) => ({ ...prev, ...patch }))}
-            />
-          </div>
-
-          {/* Right Column: Hero Sheet, Skills, Engine Hits & Rotation */}
-          <div className="lg:col-span-8 xl:col-span-8">
-            <SkillsDamageView
-              character={character}
+              characters={characters}
+              onSelectCharacter={handleSelectFromRoster}
               build={currentBuild}
               onChangeBuild={updateBuild}
-              selectedMotive={selectedMotive}
-              selectedEpiphany={selectedEpiphany}
+              stats={computedStats}
+              meta={meta}
+              motive={selectedMotive}
+              motives={motives}
+              epiphany={selectedEpiphany}
+              epiphanies={epiphanies}
               enchants={enchants}
               suits={suits}
               catalysts={catalysts}
               activeTeamBuffs={effectiveTeamBuffObjs}
-              stats={computedStats}
-              enemy={selectedEnemy}
-              enemyState={effectiveEnemyState}
-              meta={meta}
-              formula={formula}
               skillLevels={currentSkillLevels}
               onChangeSkillLevel={handleSkillLevel}
-              onSetAllSkillLevels={handleSetAllSkillLevels}
-              rotation={currentRotation}
-              onAddToRotation={handleAddRotation}
-              onAddBatchToRotation={handleAddRotationBatch}
-              onMoveRotationItem={handleMoveRotationItem}
-              onUpdateRotationCount={(uid, count) =>
-                setRotationsByChar((prev) => ({
-                  ...prev,
-                  [character.id]: (prev[character.id] ?? []).map((x) =>
-                    x.uid === uid ? { ...x, count } : x
-                  ),
-                }))
-              }
-              onRemoveRotationItem={(uid) =>
-                setRotationsByChar((prev) => ({
-                  ...prev,
-                  [character.id]: (prev[character.id] ?? []).filter((x) => x.uid !== uid),
-                }))
-              }
-              onClearRotation={() =>
-                setRotationsByChar((prev) => ({ ...prev, [character.id]: [] }))
-              }
             />
-          </div>
-        </div>
-          </>
-        )}
-      </main>
+          ) : activeTool === 'planner' ? (
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-20 text-sm text-slate-400">
+                  Loading Ascension &amp; Material Farming Planner...
+                </div>
+              }
+            >
+              <AscensionPlannerView
+                key={syncRevision}
+                characters={characters}
+                motives={motives}
+                activeCharacter={character}
+                activeBuild={currentBuild}
+                onJumpToMap={handleJumpToMap}
+              />
+            </Suspense>
+          ) : activeTool === 'pulls' ? (
+            <PullTrackerView
+              gacha={gachaCatalog}
+              characters={characters}
+              motives={motives}
+            />
+          ) : activeTool === 'wiki' ? (
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-20 text-sm text-slate-400">
+                  Loading Silver Palace Compendium...
+                </div>
+              }
+            >
+              <WikiView
+                key={syncRevision}
+                characters={characters}
+                motives={motives}
+                epiphanies={epiphanies}
+                suits={suits}
+                enemies={enemies}
+                meta={meta}
+                onOpenCharInCalc={(cid) => {
+                  handleSelectFromRoster(cid);
+                  switchTool('calculator');
+                }}
+                onApplyBisLoadoutInCalc={(cid, mid, eid, sid) => {
+                  const targetChar = characters.find((c) => c.id === cid) ?? character;
+                  handleSelectFromRoster(targetChar.id);
+                  setBuildsByChar((prev) => {
+                    const base = prev[targetChar.id] ?? makeDefaultBuild(targetChar);
+                    return {
+                      ...prev,
+                      [targetChar.id]: {
+                        ...base,
+                        motiveId: mid,
+                        epiphanyId: eid,
+                        suitId: sid,
+                        subEquipment: [
+                          { ...base.subEquipment[0], suitId: sid },
+                          { ...base.subEquipment[1], suitId: sid },
+                          { ...base.subEquipment[2], suitId: sid },
+                          { ...base.subEquipment[3], suitId: sid },
+                        ],
+                      },
+                    };
+                  });
+                  switchTool('calculator');
+                }}
+                onEquipMotiveInCalc={(mid) => {
+                  const mot = motives.find((m) => m.id === mid);
+                  // If motive belongs to a different role, switch to a matching character if available
+                  let targetChar = character;
+                  if (mot && mot.identityId !== character.identityId) {
+                    const match = characters.find((c) => c.identityId === mot.identityId);
+                    if (match) {
+                      targetChar = match;
+                      handleSelectFromRoster(match.id);
+                    }
+                  }
+                  setBuildsByChar((prev) => ({
+                    ...prev,
+                    [targetChar.id]: {
+                      ...(prev[targetChar.id] ?? makeDefaultBuild(targetChar)),
+                      motiveId: mid,
+                    },
+                  }));
+                  switchTool('calculator');
+                }}
+                onEquipEpiphanyInCalc={(eid) => {
+                  setBuildsByChar((prev) => ({
+                    ...prev,
+                    [character.id]: {
+                      ...(prev[character.id] ?? makeDefaultBuild(character)),
+                      epiphanyId: eid,
+                    },
+                  }));
+                  switchTool('calculator');
+                }}
+                onEquipSuitInCalc={(sid) => {
+                  setBuildsByChar((prev) => {
+                    const base = prev[character.id] ?? makeDefaultBuild(character);
+                    return {
+                      ...prev,
+                      [character.id]: {
+                        ...base,
+                        suitId: sid,
+                        subEquipment: [
+                          { ...base.subEquipment[0], suitId: sid },
+                          { ...base.subEquipment[1], suitId: sid },
+                          { ...base.subEquipment[2], suitId: sid },
+                          { ...base.subEquipment[3], suitId: sid },
+                        ],
+                      },
+                    };
+                  });
+                  switchTool('calculator');
+                }}
+                onOpenEnemyInCalc={(enemyId, lv) => {
+                  setEnemyState((prev) => ({ ...prev, enemyId, level: lv }));
+                  switchTool('calculator');
+                }}
+              />
+            </Suspense>
+          ) : (
+            <>
+              <CharacterSelector
+                characters={characters}
+                elements={meta.elements}
+                selectedId={character.id}
+                onSelect={handleSelectFromRoster}
+              />
+
+              <TeamBuilderPanel
+                characters={characters}
+                motives={motives}
+                epiphanies={epiphanies}
+                enchants={enchants}
+                suits={suits}
+                catalysts={catalysts}
+                teamBuffs={teamBuffs}
+                meta={meta}
+                enemy={selectedEnemy}
+                enemyState={enemyState}
+                formula={formula}
+                teamIds={teamIds}
+                activeCharId={character.id}
+                buildsByChar={buildsByChar}
+                getBuildForChar={getBuildForChar}
+                skillLevelsByChar={skillLevelsByChar}
+                rotationsByChar={rotationsByChar}
+                activeTeamBuffIds={activeTeamBuffIds}
+                onSetTeamSlot={handleSetTeamSlot}
+                onSelectActiveChar={setSelectedCharId}
+                onToggleTeamBuff={handleToggleTeamBuff}
+                onSetActiveTeamBuffs={setActiveTeamBuffIds}
+              />
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                {/* Left Column: Build & Target Enemy */}
+                <div className="lg:col-span-4 xl:col-span-4 space-y-4">
+                  <BuildPanel
+                    character={character}
+                    build={currentBuild}
+                    meta={meta}
+                    motives={motives}
+                    epiphanies={epiphanies}
+                    enchants={enchants}
+                    suits={suits}
+                    catalysts={catalysts}
+                    squadReactorCost={squadReactorCost}
+                    activeSquadCatalystBuffs={squadCatalystBuffs}
+                    onChange={updateBuild}
+                    onResetOverrides={() =>
+                      updateBuild({
+                        overrideAtk: '',
+                        overrideHp: '',
+                        overrideDef: '',
+                        overrideCritRate: '',
+                        overrideCritDmg: '',
+                      })
+                    }
+                  />
+
+                  <EnemyPanel
+                    enemies={enemies}
+                    elements={meta.elements}
+                    meta={meta}
+                    enemyState={enemyState}
+                    formula={formula}
+                    pursueBreakDef={computedStats.pursueBreakDef}
+                    onChangeEnemy={(patch) => setEnemyState((prev) => ({ ...prev, ...patch }))}
+                    onChangeFormula={(patch) => setFormula((prev) => ({ ...prev, ...patch }))}
+                  />
+                </div>
+
+                {/* Right Column: Hero Sheet, Skills, Engine Hits & Rotation */}
+                <div className="lg:col-span-8 xl:col-span-8">
+                  <SkillsDamageView
+                    character={character}
+                    build={currentBuild}
+                    onChangeBuild={updateBuild}
+                    selectedMotive={selectedMotive}
+                    selectedEpiphany={selectedEpiphany}
+                    enchants={enchants}
+                    suits={suits}
+                    catalysts={catalysts}
+                    activeTeamBuffs={effectiveTeamBuffObjs}
+                    stats={computedStats}
+                    enemy={selectedEnemy}
+                    enemyState={effectiveEnemyState}
+                    meta={meta}
+                    formula={formula}
+                    skillLevels={currentSkillLevels}
+                    onChangeSkillLevel={handleSkillLevel}
+                    onSetAllSkillLevels={handleSetAllSkillLevels}
+                    rotation={currentRotation}
+                    onAddToRotation={handleAddRotation}
+                    onAddBatchToRotation={handleAddRotationBatch}
+                    onMoveRotationItem={handleMoveRotationItem}
+                    onUpdateRotationCount={(uid, count) =>
+                      setRotationsByChar((prev) => ({
+                        ...prev,
+                        [character.id]: (prev[character.id] ?? []).map((x) =>
+                          x.uid === uid ? { ...x, count } : x
+                        ),
+                      }))
+                    }
+                    onRemoveRotationItem={(uid) =>
+                      setRotationsByChar((prev) => ({
+                        ...prev,
+                        [character.id]: (prev[character.id] ?? []).filter((x) => x.uid !== uid),
+                      }))
+                    }
+                    onClearRotation={() =>
+                      setRotationsByChar((prev) => ({ ...prev, [character.id]: [] }))
+                    }
+                  />
+                </div>
+              </div>
+            </>
+          )}
+        </main>
       )}
 
       {activeTool !== 'map' && <SiteFooter />}
@@ -997,6 +1095,22 @@ export default function App() {
           activeTeamBuffObjs={effectiveTeamBuffObjs}
           onImport={handleImportSnapshot}
           onClose={() => setShowExportModal(false)}
+        />
+      )}
+
+      {showCloudSyncModal && (
+        <CloudSyncModal
+          calculatorState={{
+            selectedCharId,
+            buildsByChar,
+            skillLevelsByChar,
+            rotationsByChar,
+            enemyState,
+            teamIds,
+            activeTeamBuffIds,
+          }}
+          onApplyCloudPayload={handleApplyCloudPayload}
+          onClose={() => setShowCloudSyncModal(false)}
         />
       )}
     </div>
