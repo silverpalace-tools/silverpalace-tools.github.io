@@ -706,7 +706,13 @@ function Invoke-Main {
         $safeUid = ($character.RoleId -replace '[\\/:*?"<>|]', '')
         if ([string]::IsNullOrWhiteSpace($safeUid)) { $safeUid = Get-Date -Format 'yyyyMMdd_HHmmss' }
 
-        $outDir = [Environment]::GetFolderPath('Desktop')
+        $outDir = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -Name '{374DE290-123F-4565-9164-39C4925E467B}' -ErrorAction SilentlyContinue).'{374DE290-123F-4565-9164-39C4925E467B}'
+        if (-not [string]::IsNullOrWhiteSpace($outDir)) {
+            $outDir = [Environment]::ExpandEnvironmentVariables($outDir)
+        }
+        if ([string]::IsNullOrWhiteSpace($outDir) -or -not (Test-Path -LiteralPath $outDir)) {
+            $outDir = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads'
+        }
         if ([string]::IsNullOrWhiteSpace($outDir) -or -not (Test-Path -LiteralPath $outDir)) {
             $outDir = (Get-Location).Path
         }

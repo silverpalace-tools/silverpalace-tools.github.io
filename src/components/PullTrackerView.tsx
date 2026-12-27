@@ -408,8 +408,8 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
 
         <p className="text-[11px] text-slate-400 leading-relaxed">
           The script automatically copies your full pull JSON to your clipboard and saves a backup{' '}
-          <span className="font-mono-num text-slate-300">sp_pulls_&lt;UID&gt;.json</span> on your
-          Desktop.
+          <span className="font-mono-num text-slate-300">sp_pulls_&lt;UID&gt;.json</span> in your
+          Downloads folder (overwriting any previous export for that UID).
         </p>
 
         {showGuide && (
@@ -433,7 +433,7 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
                 Once it says{' '}
                 <span className="text-emerald-300 font-medium">copied to clipboard</span>, click{' '}
                 <strong className="text-white">Paste &amp; Import</strong> below (or drop the saved
-                Desktop JSON file).
+                Downloads JSON file).
               </li>
             </ol>
           </div>
@@ -513,7 +513,7 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
             <Upload className="w-4 h-4 text-[#e6c88a]" />
             <span className="font-semibold text-white">
               Or drop <span className="font-mono-num text-[#f3d99d]">sp_pulls_*.json</span> from
-              Desktop here / click to browse
+              Downloads here / click to browse
             </span>
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
