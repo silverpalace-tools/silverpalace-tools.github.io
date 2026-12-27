@@ -848,6 +848,7 @@ export default function App() {
             </Suspense>
           ) : activeTool === 'pulls' ? (
             <PullTrackerView
+              key={syncRevision}
               gacha={gachaCatalog}
               characters={characters}
               motives={motives}

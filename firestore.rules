@@ -51,7 +51,7 @@ service cloud.firestore {
         && request.resource.data.updatedAt is int
         && request.resource.data.payloadEnc is string
         && request.resource.data.payloadEnc.size() >= 16
-        && request.resource.data.payloadEnc.size() <= 400000;
+        && request.resource.data.payloadEnc.size() <= 900000;
 
       allow delete: if false;
     }

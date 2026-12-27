@@ -1,11 +1,17 @@
 import { getFirebaseConfig, isFirebaseConfigured } from './firebaseStats';
 import { loadFoundPins, saveFoundPins } from './mapCoords';
+import type { RawGachaExport } from './pullTracker';
 
 export const CALC_STORAGE_KEY = 'sp_damage_calc_v5';
 export const PLANNER_STORAGE_KEY = 'sp_ascension_planner_v1';
 export const QUEST_STORAGE_KEY = 'sp_wiki_completed_quests_v1';
 export const PULLS_STORAGE_KEY = 'sp_pull_tracker_accounts_v1';
 const SYNC_META_STORAGE_KEY = 'sp_cloud_sync_meta_v2';
+
+export interface StoredPullsPayload {
+  activeUid: string | null;
+  accounts: Record<string, RawGachaExport>;
+}
 
 export interface CloudSyncPayload {
   schemaVersion: 1;
@@ -26,6 +32,7 @@ export interface CloudSyncPayload {
     useCrafting: boolean;
     difficultyTier?: number;
   };
+  pulls?: StoredPullsPayload;
   mapFoundPins?: string[];
   wikiCompletedQuests?: number[];
 }
@@ -83,6 +90,18 @@ export function getDetectedPullTrackerUid(): string {
     // ignore
   }
   return '';
+}
+
+export function countSyncedPulls(pulls?: StoredPullsPayload): number {
+  if (!pulls?.accounts || typeof pulls.accounts !== 'object') return 0;
+  let total = 0;
+  for (const acc of Object.values(pulls.accounts)) {
+    if (!acc?.pools || typeof acc.pools !== 'object') continue;
+    for (const arr of Object.values(acc.pools)) {
+      if (Array.isArray(arr)) total += arr.length;
+    }
+  }
+  return total;
 }
 
 export function loadLocalSyncMeta(): LocalSyncMeta | null {
@@ -151,6 +170,20 @@ function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
+async function gzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
+  const cs = new CompressionStream('gzip');
+  const stream = new Blob([toArrayBuffer(bytes)]).stream().pipeThrough(cs);
+  const buf = await new Response(stream).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+async function gunzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
+  const ds = new DecompressionStream('gzip');
+  const stream = new Blob([toArrayBuffer(bytes)]).stream().pipeThrough(ds);
+  const buf = await new Response(stream).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
 /**
  * Derives:
  * - uidHash: 1-to-1 Firestore doc ID for `user_sync/{uidHash}` (prevents duplicate saves per UID)
@@ -210,18 +243,34 @@ async function encryptPayload(jsonStr: string, encKeyB64: string): Promise<strin
   );
   const iv = new Uint8Array(12);
   crypto.getRandomValues(iv);
-  const plainBytes = new TextEncoder().encode(jsonStr);
+
+  const utf8Bytes = new TextEncoder().encode(jsonStr);
+  let version = 'v1';
+  let plainBytes: Uint8Array = utf8Bytes;
+
+  // Compress with native gzip when supported (shrinks large pull histories by ~10x)
+  if (typeof CompressionStream !== 'undefined') {
+    try {
+      plainBytes = await gzipBytes(utf8Bytes);
+      version = 'v2';
+    } catch {
+      plainBytes = utf8Bytes;
+      version = 'v1';
+    }
+  }
+
   const cipherBuf = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv: toArrayBuffer(iv) },
     cryptoKey,
     toArrayBuffer(plainBytes)
   );
-  return `v1:${bytesToBase64(iv)}:${bytesToBase64(new Uint8Array(cipherBuf))}`;
+  return `${version}:${bytesToBase64(iv)}:${bytesToBase64(new Uint8Array(cipherBuf))}`;
 }
 
 async function decryptPayload(payloadEnc: string, encKeyB64: string): Promise<string> {
   const parts = payloadEnc.split(':');
-  if (parts.length !== 3 || parts[0] !== 'v1') {
+  const version = parts[0];
+  if (parts.length !== 3 || (version !== 'v1' && version !== 'v2')) {
     throw new Error('Unsupported cloud payload format.');
   }
   const iv = base64ToBytes(parts[1]);
@@ -239,7 +288,12 @@ async function decryptPayload(payloadEnc: string, encKeyB64: string): Promise<st
     cryptoKey,
     toArrayBuffer(cipherBytes)
   );
-  return new TextDecoder().decode(plainBuf);
+  const decryptedBytes = new Uint8Array(plainBuf);
+  if (version === 'v2') {
+    const inflated = await gunzipBytes(decryptedBytes);
+    return new TextDecoder().decode(inflated);
+  }
+  return new TextDecoder().decode(decryptedBytes);
 }
 
 function firestoreDocUrl(collection: 'user_sync' | 'sync_recovery', docId: string): string {
@@ -250,7 +304,7 @@ function firestoreDocUrl(collection: 'user_sync' | 'sync_recovery', docId: strin
   return apiKey ? `${base}?key=${encodeURIComponent(apiKey)}` : base;
 }
 
-/** Collects Calculator, Ascension Planner, Map Found Pins, and Wiki Quests into one snapshot */
+/** Collects Calculator, Ascension Planner, Pull Tracker, Map Found Pins, and Wiki Quests */
 export function collectLocalSyncPayload(
   calculatorState: NonNullable<CloudSyncPayload['calculator']>
 ): CloudSyncPayload {
@@ -268,6 +322,19 @@ export function collectLocalSyncPayload(
         useCrafting: Boolean(rawPlanner.useCrafting ?? true),
         difficultyTier:
           typeof rawPlanner.difficultyTier === 'number' ? rawPlanner.difficultyTier : 5,
+      };
+    }
+  } catch {
+    // ignore
+  }
+
+  let pulls: StoredPullsPayload | undefined;
+  try {
+    const rawPulls = JSON.parse(localStorage.getItem(PULLS_STORAGE_KEY) || 'null');
+    if (rawPulls && typeof rawPulls === 'object' && rawPulls.accounts && typeof rawPulls.accounts === 'object') {
+      pulls = {
+        activeUid: typeof rawPulls.activeUid === 'string' ? rawPulls.activeUid : null,
+        accounts: rawPulls.accounts as Record<string, RawGachaExport>,
       };
     }
   } catch {
@@ -296,16 +363,25 @@ export function collectLocalSyncPayload(
     savedAt: Date.now(),
     calculator: calculatorState,
     planner,
+    pulls,
     mapFoundPins,
     wikiCompletedQuests,
   };
 }
 
-/** Applies Planner, Map Pins, and Wiki Quests from cloud payload into localStorage */
+/** Applies Planner, Pulls, Map Pins, and Wiki Quests from cloud payload into localStorage */
 export function applyNonCalcSyncPayload(payload: CloudSyncPayload): void {
   try {
     if (payload.planner) {
       localStorage.setItem(PLANNER_STORAGE_KEY, JSON.stringify(payload.planner));
+    }
+  } catch {
+    // ignore
+  }
+
+  try {
+    if (payload.pulls && payload.pulls.accounts && typeof payload.pulls.accounts === 'object') {
+      localStorage.setItem(PULLS_STORAGE_KEY, JSON.stringify(payload.pulls));
     }
   } catch {
     // ignore
@@ -329,7 +405,7 @@ export function applyNonCalcSyncPayload(payload: CloudSyncPayload): void {
 }
 
 /**
- * Saves encrypted backup to `user_sync/{uidHash}` (strictly 1 doc per UID).
+ * Saves compressed + encrypted backup to `user_sync/{uidHash}` (strictly 1 doc per UID).
  * If the UID already exists with a different Sync Code, Firestore returns 403 and blocks the overwrite.
  */
 export async function saveCloudSync(
@@ -345,7 +421,7 @@ export async function saveCloudSync(
   const payloadJson = JSON.stringify({ ...payload, schemaVersion: 1, savedAt: updatedAt });
   const payloadEnc = await encryptPayload(payloadJson, creds.encKeyB64);
 
-  if (payloadEnc.length > 395_000) {
+  if (payloadEnc.length > 890_000) {
     return { ok: false, error: 'Backup exceeds Firestore size limit.' };
   }
 

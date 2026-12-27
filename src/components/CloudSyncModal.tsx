@@ -13,6 +13,7 @@ import {
 import {
   applyNonCalcSyncPayload,
   collectLocalSyncPayload,
+  countSyncedPulls,
   deriveSyncCredentials,
   generateSyncCode,
   getDetectedPullTrackerUid,
@@ -56,6 +57,7 @@ export const CloudSyncModal: React.FC<Props> = ({
       builds: Object.keys(snap.calculator?.buildsByChar || {}).length,
       plannerItems:
         (snap.planner?.charPlans?.length || 0) + (snap.planner?.motivePlans?.length || 0),
+      pulls: countSyncedPulls(snap.pulls),
       mapPins: snap.mapFoundPins?.length || 0,
       quests: snap.wikiCompletedQuests?.length || 0,
     };
@@ -125,7 +127,7 @@ export const CloudSyncModal: React.FC<Props> = ({
         }
         setStatus({
           kind: 'ok',
-          text: `Saved to Cloud for UID ${resolved.creds.uid} (${localSummary.builds} builds, ${localSummary.plannerItems} planner items, ${localSummary.mapPins} map pins, ${localSummary.quests} quests).`,
+          text: `Saved to Cloud for UID ${resolved.creds.uid} (${localSummary.builds} builds, ${localSummary.plannerItems} planner, ${localSummary.pulls} pulls, ${localSummary.mapPins} map pins, ${localSummary.quests} quests).`,
         });
       }
     } finally {
@@ -165,12 +167,13 @@ export const CloudSyncModal: React.FC<Props> = ({
         setSavedMeta(nextMeta);
       }
 
+      const loadedPulls = countSyncedPulls(res.record.payload.pulls);
       const when = res.record.updatedAt
         ? new Date(res.record.updatedAt).toLocaleString()
         : 'recently';
       setStatus({
         kind: 'ok',
-        text: `Loaded Cloud Backup for UID ${resolved.creds.uid} (saved ${when}).`,
+        text: `Loaded Cloud Backup for UID ${resolved.creds.uid} (${loadedPulls} pulls synced · saved ${when}).`,
       });
     } finally {
       setBusy(null);
@@ -219,7 +222,7 @@ export const CloudSyncModal: React.FC<Props> = ({
                 Cross-Device Cloud Sync
               </h3>
               <p className="text-[11px] text-slate-400">
-                1 encrypted cloud slot per UID — syncs across browsers &amp; devices.
+                1 encrypted cloud slot per UID — syncs Builds, Planner, Pulls, Map &amp; Quests.
               </p>
             </div>
           </div>
@@ -239,7 +242,7 @@ export const CloudSyncModal: React.FC<Props> = ({
         ) : (
           <>
             {/* Local Data Summary */}
-            <div className="grid grid-cols-4 gap-1.5 text-center text-[10.5px] bg-[#0a0d14] p-2.5 rounded-xl border border-white/8">
+            <div className="grid grid-cols-5 gap-1.5 text-center text-[10.5px] bg-[#0a0d14] p-2.5 rounded-xl border border-white/8">
               <div>
                 <div className="text-slate-400">Builds</div>
                 <div className="font-mono-num font-bold text-[#f3d99d]">{localSummary.builds}</div>
@@ -249,6 +252,10 @@ export const CloudSyncModal: React.FC<Props> = ({
                 <div className="font-mono-num font-bold text-sky-300">
                   {localSummary.plannerItems}
                 </div>
+              </div>
+              <div>
+                <div className="text-slate-400">Pulls</div>
+                <div className="font-mono-num font-bold text-amber-300">{localSummary.pulls}</div>
               </div>
               <div>
                 <div className="text-slate-400">Map Pins</div>
@@ -400,10 +407,10 @@ export const CloudSyncModal: React.FC<Props> = ({
 
             {/* Transparent EU/GDPR Notice */}
             <p className="text-[10.5px] text-slate-500 leading-relaxed border-t border-white/8 pt-2.5">
-              Privacy: No email, cookies, or account login are used. Your builds, planner, map pins,
-              and quests are encrypted in your browser with your Sync Code and stored under a
-              one-way UID hash, plus an admin-only recovery entry so forgotten Sync Codes can be
-              recovered on request.
+              Privacy: No email, cookies, or account login are used. Your builds, planner, pull
+              history, map pins, and quests are encrypted in your browser with your Sync Code and
+              stored under a one-way UID hash, plus an admin-only recovery entry so forgotten Sync
+              Codes can be recovered on request.
             </p>
           </>
         )}
