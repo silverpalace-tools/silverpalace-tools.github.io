@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ClipboardPaste,
   CloudUpload,
+  Copy,
   Download,
   ExternalLink,
   FileJson,
@@ -17,6 +20,7 @@ import {
   Search,
   Sparkles,
   Star,
+  Terminal,
   Trash2,
   Upload,
   UserCheck,
@@ -36,7 +40,6 @@ import {
 import { PullAnalyticsCharts } from './PullAnalyticsCharts';
 import {
   fetchGlobalPullStats,
-  getExtractorDownloadUrl,
   isFirebaseConfigured,
   submitAnonymizedPullStats,
   type GlobalCommunityStats,
@@ -111,7 +114,9 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
 
   // Firebase Global Community Stats state
   const firebaseReady = isFirebaseConfigured();
-  const extractorUrl = getExtractorDownloadUrl();
+  const [copiedPsCmd, setCopiedPsCmd] = useState(false);
+  const psScriptUrl = 'https://sp-tools.cubethefirst.de/get-pulls.ps1';
+  const psOneLiner = `[Net.ServicePointManager]::SecurityProtocol='Tls12'; iex (New-Object Net.WebClient).DownloadString('${psScriptUrl}')`;
   const [globalStats, setGlobalStats] = useState<GlobalCommunityStats | null>(null);
   const [globalLoading, setGlobalLoading] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
@@ -299,28 +304,52 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
     setSubTab('history');
   };
 
+  const handleCopyPsCommand = () => {
+    navigator.clipboard?.writeText(psOneLiner).catch(() => undefined);
+    setCopiedPsCmd(true);
+    window.setTimeout(() => setCopiedPsCmd(false), 2000);
+  };
+
+  const handlePasteFromClipboard = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        setStatusMsg({ kind: 'err', text: 'Clipboard is empty. Run the PowerShell command first.' });
+        return;
+      }
+      handleImportRawText(text);
+    } catch {
+      setStatusMsg({
+        kind: 'err',
+        text: 'Browser blocked clipboard read. Press Ctrl+V into the JSON box below instead.',
+      });
+    }
+  };
+
   const renderImportBox = () => (
     <section className="sp-panel rounded-2xl p-5 space-y-4 border-[#d4af68]/35">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-display text-base sm:text-lg font-bold text-[#f3d99d] tracking-wide">
-            Import Pull History (sp_pull_tracker.exe)
+          <h2 className="font-display text-base sm:text-lg font-bold text-[#f3d99d] tracking-wide flex items-center gap-2">
+            <Terminal className="w-5 h-5 text-[#e6c88a]" />
+            Import Revelation Pull History (PC · PowerShell)
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Drop your <span className="font-mono-num text-slate-200">sp_pulls_&lt;uid&gt;.json</span>{' '}
-            file to track pity, 5★ luck, and full Revelation history. Re-importing merges new pulls
-            automatically without duplicates.
+            Run the one-line PowerShell script to fetch all 5 banners using your saved PC login — no{' '}
+            <span className="font-mono-num text-slate-300">.exe</span> download needed. Re-importing
+            merges new pulls automatically without duplicates.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href={extractorUrl}
+            href="./get-pulls.ps1"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/45 transition"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/6 hover:bg-white/14 text-slate-200 border border-white/12 transition"
+            title="Inspect the full plain-text PowerShell script source"
           >
-            <Download className="w-3.5 h-3.5" />
-            Download sp_pull_tracker.exe
+            <FileJson className="w-3.5 h-3.5 text-[#e6c88a]" />
+            View Script
             <ExternalLink className="w-3 h-3 opacity-75" />
           </a>
           {!analysis && (
@@ -349,67 +378,108 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
         </div>
       </div>
 
-      {/* Drag & Drop Zone */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragActive(true);
-        }}
-        onDragLeave={() => setDragActive(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragActive(false);
-          const f = e.dataTransfer.files?.[0] ?? null;
-          handleFileSelected(f);
-        }}
-        onClick={() => fileInputRef.current?.click()}
-        className={`rounded-xl border-2 border-dashed p-6 text-center cursor-pointer transition ${
-          dragActive
-            ? 'border-[#e6c88a] bg-[#d4af68]/15'
-            : 'border-white/15 bg-[#0a0d14]/80 hover:border-[#d4af68]/50 hover:bg-[#d4af68]/[0.05]'
-        }`}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,application/json"
-          className="hidden"
-          onChange={(e) => {
-            handleFileSelected(e.target.files?.[0] ?? null);
-            e.target.value = '';
-          }}
-        />
-        <Upload className="w-8 h-8 text-[#e6c88a] mx-auto mb-2" />
-        <div className="text-sm font-semibold text-white">
-          Drop <span className="font-mono-num text-[#f3d99d]">sp_pulls_*.json</span> here or click to browse
-        </div>
-        <div className="text-xs text-slate-400 mt-1">
-          100% local in your browser · Never uploaded to any external server
-        </div>
-      </div>
-
-      {/* Paste JSON Alternative */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-slate-400 flex items-center gap-1.5">
-            <FileJson className="w-3.5 h-3.5 text-[#e6c88a]" />
-            Or paste exported JSON directly
-          </span>
+      {/* STEP 1: WuWa Tracker-style PowerShell One-Liner */}
+      <div className="rounded-xl bg-[#090c14] border border-[#d4af68]/30 p-3.5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="w-5 h-5 rounded-full bg-[#d4af68]/25 border border-[#d4af68]/60 text-[#f3d99d] text-[11px] font-mono-num font-bold flex items-center justify-center shrink-0">
+              1
+            </span>
+            <span className="text-xs font-semibold text-white">
+              Open Windows PowerShell, paste &amp; press Enter
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => setShowGuide((v) => !v)}
             className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 text-xs font-medium"
           >
             <HelpCircle className="w-3.5 h-3.5" />
-            {showGuide ? 'Hide extractor guide' : 'How to use sp_pull_tracker.exe'}
+            {showGuide ? 'Hide steps' : 'How it works'}
           </button>
         </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="flex-1 min-w-0 rounded-lg bg-[#05070c] border border-white/10 px-3 py-2.5 overflow-x-auto">
+            <code className="text-xs font-mono-num text-emerald-300 whitespace-nowrap select-all">
+              {psOneLiner}
+            </code>
+          </div>
+          <button
+            type="button"
+            onClick={handleCopyPsCommand}
+            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-semibold border transition shrink-0 ${
+              copiedPsCmd
+                ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50'
+                : 'bg-[#d4af68]/25 hover:bg-[#d4af68]/40 text-[#f3d99d] border-[#d4af68]/55'
+            }`}
+          >
+            {copiedPsCmd ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedPsCmd ? 'Copied!' : 'Copy Command'}
+          </button>
+        </div>
+
+        <p className="text-[11px] text-slate-400 leading-relaxed">
+          The script automatically copies your full pull JSON to your clipboard and saves a backup{' '}
+          <span className="font-mono-num text-slate-300">sp_pulls_&lt;UID&gt;.json</span> on your
+          Desktop.
+        </p>
+
+        {showGuide && (
+          <div className="rounded-lg bg-white/[0.03] border border-white/8 p-3 text-xs text-slate-300 space-y-1.5">
+            <ol className="list-decimal list-inside space-y-1 leading-relaxed">
+              <li>
+                Make sure you have signed in to <strong className="text-white">Silver Palace</strong>{' '}
+                at least once on this PC (the game does not even need to be open while running the
+                script).
+              </li>
+              <li>
+                Press <span className="font-mono-num text-white">Win + X</span> (or search{' '}
+                <strong className="text-white">PowerShell</strong> in the Start Menu) and open{' '}
+                <strong className="text-white">Windows PowerShell</strong>.
+              </li>
+              <li>
+                Paste the command above and press <span className="font-mono-num text-white">Enter</span>.
+                If your account has multiple servers/characters, choose which UID to export.
+              </li>
+              <li>
+                Once it says{' '}
+                <span className="text-emerald-300 font-medium">copied to clipboard</span>, click{' '}
+                <strong className="text-white">Paste &amp; Import</strong> below (or drop the saved
+                Desktop JSON file).
+              </li>
+            </ol>
+          </div>
+        )}
+      </div>
+
+      {/* STEP 2: Paste Clipboard JSON OR Drop Saved File */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="w-5 h-5 rounded-full bg-[#d4af68]/25 border border-[#d4af68]/60 text-[#f3d99d] text-[11px] font-mono-num font-bold flex items-center justify-center shrink-0">
+              2
+            </span>
+            <span className="text-xs font-semibold text-white">
+              Paste copied JSON or drop <span className="font-mono-num text-[#f3d99d]">sp_pulls_&lt;UID&gt;.json</span>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handlePasteFromClipboard()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/32 text-emerald-200 border border-emerald-400/45 transition"
+          >
+            <ClipboardPaste className="w-3.5 h-3.5" />
+            Paste &amp; Import from Clipboard
+          </button>
+        </div>
+
         <div className="flex flex-col sm:flex-row gap-2">
           <textarea
             rows={2}
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
-            placeholder='{"uid": "4000044014", "region": "eu", "pools": { ... }}'
+            placeholder='Press Ctrl+V here to paste the JSON copied by the PowerShell script...'
             className="sp-input flex-1 px-3 py-2 text-xs font-mono-num resize-none"
           />
           <button
@@ -421,37 +491,49 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
             Import JSON
           </button>
         </div>
-      </div>
 
-      {/* Extractor Instructions */}
-      {showGuide && (
-        <div className="rounded-xl bg-[#090b10] border border-white/10 p-3.5 text-xs text-slate-300 space-y-1.5">
-          <div className="font-semibold text-[#f3d99d]">
-            Extracting Pull History with sp_pull_tracker.exe
+        {/* Drag & Drop File Fallback */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragActive(true);
+          }}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragActive(false);
+            const f = e.dataTransfer.files?.[0] ?? null;
+            handleFileSelected(f);
+          }}
+          onClick={() => fileInputRef.current?.click()}
+          className={`rounded-xl border-2 border-dashed p-4 text-center cursor-pointer transition ${
+            dragActive
+              ? 'border-[#e6c88a] bg-[#d4af68]/15'
+              : 'border-white/15 bg-[#0a0d14]/80 hover:border-[#d4af68]/50 hover:bg-[#d4af68]/[0.05]'
+          }`}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(e) => {
+              handleFileSelected(e.target.files?.[0] ?? null);
+              e.target.value = '';
+            }}
+          />
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+            <Upload className="w-4 h-4 text-[#e6c88a]" />
+            <span className="font-semibold text-white">
+              Or drop <span className="font-mono-num text-[#f3d99d]">sp_pulls_*.json</span> from
+              Desktop here / click to browse
+            </span>
           </div>
-          <ol className="list-decimal list-inside space-y-1 text-slate-300 leading-relaxed">
-            <li>
-              Run <span className="font-mono-num text-white">sp_pull_tracker.exe</span> and click{' '}
-              <strong className="text-white">Start Proxy</strong> (listens on{' '}
-              <span className="font-mono-num">127.0.0.1:8877</span>).
-            </li>
-            <li>
-              In Silver Palace, open <strong className="text-white">Revelation Records</strong> and
-              click through each banner tab (Limited Character, Limited Motive, Standard Character,
-              Standard Motive) so all 4 pool tokens are captured.
-            </li>
-            <li>
-              Click <strong className="text-white">Fetch Pulls</strong>, then click{' '}
-              <strong className="text-white">Save JSON</strong> to export{' '}
-              <span className="font-mono-num text-amber-200">sp_pulls_&lt;uid&gt;.json</span>.
-            </li>
-            <li>
-              Stop the proxy in the app, then drop that JSON file into the box above. Future imports
-              merge seamlessly with older saved pulls!
-            </li>
-          </ol>
+          <div className="text-[11px] text-slate-400 mt-1">
+            100% local in your browser · Your login token never touches this website
+          </div>
         </div>
-      )}
+      </div>
     </section>
   );
 
@@ -572,23 +654,13 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
                   : 'Share to Global'}
               </button>
             )}
-            <a
-              href={extractorUrl}
-              target="_blank"
-              rel="noreferrer"
-              title="Download sp_pull_tracker.exe for Windows"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/28 text-emerald-200 border border-emerald-400/35 transition"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Extractor .exe</span>
-            </a>
             <button
               type="button"
               onClick={() => setShowImportPanel((v) => !v)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#d4af68]/20 hover:bg-[#d4af68]/35 text-[#f3d99d] border border-[#d4af68]/45 transition"
             >
-              <Upload className="w-3.5 h-3.5" />
-              Import / Merge JSON
+              <Terminal className="w-3.5 h-3.5" />
+              Import / Update Pulls
             </button>
             <button
               type="button"

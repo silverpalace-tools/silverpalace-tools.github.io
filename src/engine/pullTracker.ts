@@ -198,18 +198,32 @@ export function parsePullExportJson(rawText: string): {
 } {
   try {
     const parsed = JSON.parse(rawText);
-    if (!parsed || typeof parsed !== 'object') {
-      return { error: 'JSON root must be an object with "uid", "region", and "pools".' };
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { error: 'JSON root must be an object containing your pull history pools.' };
     }
-    if (!parsed.pools || typeof parsed.pools !== 'object' || Array.isArray(parsed.pools)) {
+
+    // Support both standard { uid, region, pools: { "2001": [...] } } AND bare { "2001": [...] } exports
+    let rawPools: Record<string, unknown> | null = null;
+    if (parsed.pools && typeof parsed.pools === 'object' && !Array.isArray(parsed.pools)) {
+      rawPools = parsed.pools as Record<string, unknown>;
+    } else {
+      const candidateEntries = Object.entries(parsed as Record<string, unknown>).filter(
+        ([k, v]) => /^\d{3,6}$/.test(k) && Array.isArray(v)
+      );
+      if (candidateEntries.length > 0) {
+        rawPools = Object.fromEntries(candidateEntries);
+      }
+    }
+
+    if (!rawPools) {
       return {
         error:
-          'Missing "pools" object. Please upload a JSON file exported from sp_pull_tracker.exe.',
+          'Missing pull pools object. Please paste the JSON copied by the PowerShell import script or drop your sp_pulls_<UID>.json file.',
       };
     }
 
     const pools: Record<string, RawGachaPull[]> = {};
-    for (const [poolId, list] of Object.entries(parsed.pools as Record<string, unknown>)) {
+    for (const [poolId, list] of Object.entries(rawPools)) {
       if (!Array.isArray(list)) continue;
       pools[String(poolId)] = list
         .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
@@ -222,8 +236,11 @@ export function parsePullExportJson(rawText: string): {
         }));
     }
 
-    const uid = String(parsed.uid ?? '').trim() || 'Unknown';
-    const region = String(parsed.region ?? 'global').trim().toLowerCase() || 'global';
+    const uid = String((parsed as Record<string, unknown>).uid ?? '').trim() || 'Unknown';
+    const region =
+      String((parsed as Record<string, unknown>).region ?? 'global')
+        .trim()
+        .toLowerCase() || 'global';
 
     return { data: { uid, region, pools } };
   } catch (err) {
