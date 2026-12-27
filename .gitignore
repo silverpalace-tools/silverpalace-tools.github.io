@@ -16,3 +16,6 @@ TOOL_IDEAS.md
 missing_assets_fmodel.txt
 patch_snapshot.json
 patch_diff_*.md
+
+# Local-only data-build scripts (kept on disk, excluded from GitHub)
+scripts/

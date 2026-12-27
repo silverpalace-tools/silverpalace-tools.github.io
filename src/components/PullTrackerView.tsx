@@ -184,6 +184,21 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
     return analyzePullExport(activeExport, gacha, characters, motives);
   }, [activeExport, gacha, characters, motives]);
 
+  // Auto-share to Global Stats right after a successful import/merge (manual button remains available)
+  const autoSubmitPendingRef = useRef(false);
+  useEffect(() => {
+    if (!autoSubmitPendingRef.current || !analysis || !firebaseReady) return;
+    autoSubmitPendingRef.current = false;
+    void (async () => {
+      const res = await submitAnonymizedPullStats(analysis);
+      if (res.ok) {
+        setSubmittedUidKey(`${analysis.uid}:${analysis.totalPulls}`);
+        if (subTab === 'global') void loadGlobalStats(true);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [analysis]);
+
   const handleImportRawText = (rawText: string) => {
     const parsed = parsePullExportJson(rawText);
     if (parsed.error || !parsed.data) {
@@ -195,6 +210,7 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
     const { merged, addedCount } = mergePullExports(existing, incoming);
     const totalAfter = Object.values(merged.pools).reduce((s, arr) => s + arr.length, 0);
 
+    autoSubmitPendingRef.current = true;
     setStored((prev) => ({
       activeUid: merged.uid,
       accounts: {
