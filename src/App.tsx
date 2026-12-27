@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { Calculator, Download, Hammer, Image as ImageIcon, Map as MapIcon, RotateCcw, Sparkles } from 'lucide-react';
+import { BookOpen, Calculator, Download, Hammer, Image as ImageIcon, Map as MapIcon, RotateCcw, Sparkles } from 'lucide-react';
 import rawCharacters from './data/characters.json';
 import rawMotives from './data/motives.json';
 import rawEpiphanies from './data/epiphanies.json';
@@ -50,6 +50,9 @@ const InteractiveMapView = lazy(() =>
 const AscensionPlannerView = lazy(() =>
   import('./components/AscensionPlannerView').then((m) => ({ default: m.AscensionPlannerView }))
 );
+const WikiView = lazy(() =>
+  import('./components/WikiView').then((m) => ({ default: m.WikiView }))
+);
 
 const characters = rawCharacters as unknown as CharacterDef[];
 const motives = rawMotives as unknown as MotiveDef[];
@@ -62,7 +65,7 @@ const teamBuffs = rawTeamBuffs as unknown as TeamBuffDef[];
 const meta = rawMeta as unknown as GameMeta;
 const gachaCatalog = rawGacha as unknown as GachaCatalog;
 
-type ToolPage = 'calculator' | 'buildcard' | 'planner' | 'pulls' | 'map';
+type ToolPage = 'calculator' | 'buildcard' | 'planner' | 'pulls' | 'map' | 'wiki';
 
 function makeDefaultBuild(char: CharacterDef): BuildConfig {
   const bestMotive =
@@ -181,6 +184,7 @@ export default function App() {
       if (h.includes('plan') || h.includes('ascen')) return 'planner';
       if (h.includes('pull')) return 'pulls';
       if (h.includes('map')) return 'map';
+      if (h.includes('wiki') || h.includes('compendium')) return 'wiki';
     }
     return 'calculator';
   });
@@ -204,6 +208,7 @@ export default function App() {
       else if (h.includes('plan') || h.includes('ascen')) setActiveTool('planner');
       else if (h.includes('pull')) setActiveTool('pulls');
       else if (h.includes('map')) setActiveTool('map');
+      else if (h.includes('wiki') || h.includes('compendium')) setActiveTool('wiki');
       else if (h.includes('calc')) setActiveTool('calculator');
     };
     window.addEventListener('hashchange', onHash);
@@ -222,6 +227,8 @@ export default function App() {
           ? '#pulls'
           : page === 'map'
           ? '#map'
+          : page === 'wiki'
+          ? '#wiki'
           : '#calculator';
       const url = new URL(window.location.href);
       if (page !== 'map') {
@@ -603,8 +610,8 @@ export default function App() {
             )}
           </div>
 
-          {/* Row 2 on mobile (full-width bar); inline tabs on desktop */}
-          <nav className="grid grid-cols-3 sm:grid-cols-5 md:flex md:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full md:w-auto md:order-2">
+          {/* Row 2 on mobile (full-width 3x2 / 6-col bar); inline tabs on desktop */}
+          <nav className="grid grid-cols-3 sm:grid-cols-6 md:flex md:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full md:w-auto md:order-2">
             <button
               type="button"
               onClick={() => switchTool('calculator')}
@@ -669,6 +676,19 @@ export default function App() {
               <MapIcon className="w-3.5 h-3.5 shrink-0" />
               <span className="sm:hidden">Map</span>
               <span className="hidden sm:inline">Interactive Map</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTool('wiki')}
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
+                activeTool === 'wiki'
+                  ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Wiki</span>
+              <span className="hidden sm:inline">Wiki</span>
             </button>
           </nav>
         </div>
@@ -735,6 +755,103 @@ export default function App() {
             characters={characters}
             motives={motives}
           />
+        ) : activeTool === 'wiki' ? (
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center py-20 text-sm text-slate-400">
+                Loading Silver Palace Compendium...
+              </div>
+            }
+          >
+            <WikiView
+              characters={characters}
+              motives={motives}
+              epiphanies={epiphanies}
+              suits={suits}
+              enemies={enemies}
+              meta={meta}
+              onOpenCharInCalc={(cid) => {
+                handleSelectFromRoster(cid);
+                switchTool('calculator');
+              }}
+              onApplyBisLoadoutInCalc={(cid, mid, eid, sid) => {
+                const targetChar = characters.find((c) => c.id === cid) ?? character;
+                handleSelectFromRoster(targetChar.id);
+                setBuildsByChar((prev) => {
+                  const base = prev[targetChar.id] ?? makeDefaultBuild(targetChar);
+                  return {
+                    ...prev,
+                    [targetChar.id]: {
+                      ...base,
+                      motiveId: mid,
+                      epiphanyId: eid,
+                      suitId: sid,
+                      subEquipment: [
+                        { ...base.subEquipment[0], suitId: sid },
+                        { ...base.subEquipment[1], suitId: sid },
+                        { ...base.subEquipment[2], suitId: sid },
+                        { ...base.subEquipment[3], suitId: sid },
+                      ],
+                    },
+                  };
+                });
+                switchTool('calculator');
+              }}
+              onEquipMotiveInCalc={(mid) => {
+                const mot = motives.find((m) => m.id === mid);
+                // If motive belongs to a different role, switch to a matching character if available
+                let targetChar = character;
+                if (mot && mot.identityId !== character.identityId) {
+                  const match = characters.find((c) => c.identityId === mot.identityId);
+                  if (match) {
+                    targetChar = match;
+                    handleSelectFromRoster(match.id);
+                  }
+                }
+                setBuildsByChar((prev) => ({
+                  ...prev,
+                  [targetChar.id]: {
+                    ...(prev[targetChar.id] ?? makeDefaultBuild(targetChar)),
+                    motiveId: mid,
+                  },
+                }));
+                switchTool('calculator');
+              }}
+              onEquipEpiphanyInCalc={(eid) => {
+                setBuildsByChar((prev) => ({
+                  ...prev,
+                  [character.id]: {
+                    ...(prev[character.id] ?? makeDefaultBuild(character)),
+                    epiphanyId: eid,
+                  },
+                }));
+                switchTool('calculator');
+              }}
+              onEquipSuitInCalc={(sid) => {
+                setBuildsByChar((prev) => {
+                  const base = prev[character.id] ?? makeDefaultBuild(character);
+                  return {
+                    ...prev,
+                    [character.id]: {
+                      ...base,
+                      suitId: sid,
+                      subEquipment: [
+                        { ...base.subEquipment[0], suitId: sid },
+                        { ...base.subEquipment[1], suitId: sid },
+                        { ...base.subEquipment[2], suitId: sid },
+                        { ...base.subEquipment[3], suitId: sid },
+                      ],
+                    },
+                  };
+                });
+                switchTool('calculator');
+              }}
+              onOpenEnemyInCalc={(enemyId, lv) => {
+                setEnemyState((prev) => ({ ...prev, enemyId, level: lv }));
+                switchTool('calculator');
+              }}
+            />
+          </Suspense>
         ) : (
           <>
         <CharacterSelector

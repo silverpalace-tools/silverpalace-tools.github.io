@@ -378,36 +378,38 @@ export const PlannerMethodsTree: React.FC<PlannerMethodsTreeProps> = ({
                 )}
               </div>
 
-              {/* Cur -> Target Control */}
-              <div className="mt-1.5 flex flex-col items-center gap-0.5 w-full">
+              {/* Cur -> Target Control (stacks vertically on phones so columns never overlap, row on sm+) */}
+              <div className="mt-1.5 flex flex-col items-center gap-0.5 w-full min-w-0">
                 {isPassive ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (skCfg.cur === 0 && skCfg.target === 1) onChangeSkill(bc.ascNodeId, 1, 1);
-                      else if (skCfg.cur === 1) onChangeSkill(bc.ascNodeId, 0, 0);
-                      else onChangeSkill(bc.ascNodeId, 0, 1);
-                    }}
-                    className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono-num font-bold border transition ${
-                      skCfg.cur >= 1
-                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
-                        : skCfg.target >= 1
-                        ? 'bg-[#d4af68]/20 text-[#f3d99d] border-[#d4af68]/45'
-                        : 'bg-white/5 text-slate-500 border-white/10'
-                    }`}
-                    title="Click to cycle: Still Needed → Obtained → Skip"
-                  >
-                    {skCfg.cur >= 1 ? 'Done ✓' : skCfg.target >= 1 ? 'Need' : 'Skip'}
-                  </button>
+                  <div className="h-[52px] sm:h-auto flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (skCfg.cur === 0 && skCfg.target === 1) onChangeSkill(bc.ascNodeId, 1, 1);
+                        else if (skCfg.cur === 1) onChangeSkill(bc.ascNodeId, 0, 0);
+                        else onChangeSkill(bc.ascNodeId, 0, 1);
+                      }}
+                      className={`px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-[10px] font-mono-num font-bold border transition ${
+                        skCfg.cur >= 1
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                          : skCfg.target >= 1
+                          ? 'bg-[#d4af68]/20 text-[#f3d99d] border-[#d4af68]/45'
+                          : 'bg-white/5 text-slate-500 border-white/10'
+                      }`}
+                      title="Click to cycle: Still Needed → Obtained → Skip"
+                    >
+                      {skCfg.cur >= 1 ? 'Done ✓' : skCfg.target >= 1 ? 'Need' : 'Skip'}
+                    </button>
+                  </div>
                 ) : (
-                  <div className="flex items-center justify-center gap-1 font-mono-num">
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 font-mono-num w-full">
                     <select
                       value={skCfg.cur}
                       onChange={(e) => {
                         const c = Number(e.target.value);
                         onChangeSkill(bc.ascNodeId, c, Math.max(c, skCfg.target));
                       }}
-                      className="appearance-none bg-[#121726] border border-white/15 hover:border-emerald-400/50 rounded px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300 outline-none min-w-[30px] text-center cursor-pointer transition"
+                      className="appearance-none bg-[#121726] border border-white/15 hover:border-emerald-400/50 rounded px-1 py-0.5 text-[11px] font-semibold text-emerald-300 outline-none w-9 sm:w-auto sm:min-w-[30px] text-center cursor-pointer transition"
                       title={`Current ${bc.short} level`}
                     >
                       {Array.from({ length: 10 }, (_, i) => i + 1).map((lv) => (
@@ -416,14 +418,15 @@ export const PlannerMethodsTree: React.FC<PlannerMethodsTreeProps> = ({
                         </option>
                       ))}
                     </select>
-                    <span className="text-[10px] text-slate-500">→</span>
+                    <span className="text-[9px] leading-none text-slate-500 sm:hidden">↓</span>
+                    <span className="hidden sm:inline text-[10px] text-slate-500">→</span>
                     <select
                       value={skCfg.target}
                       onChange={(e) => {
                         const t = Math.max(skCfg.cur, Number(e.target.value));
                         onChangeSkill(bc.ascNodeId, skCfg.cur, t);
                       }}
-                      className="appearance-none bg-[#121726] border border-[#d4af68]/45 hover:border-[#f3d99d] rounded px-1.5 py-0.5 text-[11px] text-[#f3d99d] font-bold outline-none min-w-[30px] text-center cursor-pointer transition"
+                      className="appearance-none bg-[#121726] border border-[#d4af68]/45 hover:border-[#f3d99d] rounded px-1 py-0.5 text-[11px] text-[#f3d99d] font-bold outline-none w-9 sm:w-auto sm:min-w-[30px] text-center cursor-pointer transition"
                       title={`Target ${bc.short} level`}
                     >
                       {Array.from({ length: 10 }, (_, i) => i + 1).map((lv) => (
@@ -434,7 +437,7 @@ export const PlannerMethodsTree: React.FC<PlannerMethodsTreeProps> = ({
                     </select>
                   </div>
                 )}
-                <span className="text-[8.5px] text-slate-400 uppercase tracking-wider">
+                <span className="text-[8.5px] text-slate-400 uppercase tracking-wider mt-0.5">
                   {bc.short}
                 </span>
               </div>
