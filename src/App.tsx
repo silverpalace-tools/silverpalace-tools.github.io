@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Calculator,
+  CalendarDays,
   Cloud,
   Download,
   Hammer,
@@ -10,6 +11,10 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
+const VersionCalendarView = lazy(() =>
+  import('./components/VersionCalendarView').then((m) => ({ default: m.VersionCalendarView }))
+);
+
 import rawCharacters from './data/characters.json';
 import rawMotives from './data/motives.json';
 import rawEpiphanies from './data/epiphanies.json';
@@ -77,7 +82,7 @@ const teamBuffs = rawTeamBuffs as unknown as TeamBuffDef[];
 const meta = rawMeta as unknown as GameMeta;
 const gachaCatalog = rawGacha as unknown as GachaCatalog;
 
-type ToolPage = 'calculator' | 'buildcard' | 'planner' | 'pulls' | 'map' | 'wiki';
+type ToolPage = 'calculator' | 'buildcard' | 'planner' | 'pulls' | 'calendar' | 'map' | 'wiki';
 
 function makeDefaultBuild(char: CharacterDef): BuildConfig {
   const bestMotive =
@@ -196,6 +201,7 @@ export default function App() {
       if (h.includes('plan') || h.includes('ascen')) return 'planner';
       if (h.includes('pull')) return 'pulls';
       if (h.includes('map')) return 'map';
+      if (h.includes('cal') && !h.includes('calc')) return 'calendar';
       if (h.includes('wiki') || h.includes('compendium')) return 'wiki';
     }
     return 'calculator';
@@ -239,6 +245,8 @@ export default function App() {
           ? '#pulls'
           : page === 'map'
           ? '#map'
+          : page === 'calendar'
+          ? '#calendar'
           : page === 'wiki'
           ? '#wiki'
           : '#calculator';
@@ -653,12 +661,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col overflow-x-hidden">
-      {/* Top Navbar (2-row responsive on phone, single-row on md+ desktop) */}
+      {/* Top Navbar (2-row on phones/tablets/split-screen, single-row on xl+ desktop) */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#090b10]/90 backdrop-blur-md">
-        <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 md:py-0 md:h-14 flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
-          {/* Row 1 on mobile: Brand left + Actions right; inline on desktop via md:contents */}
-          <div className="flex items-center justify-between gap-2 md:contents">
-            <div className="flex items-center gap-2.5 shrink-0 md:order-1">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 xl:py-0 xl:h-14 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 xl:gap-3">
+          {/* Row 1 below xl: Brand left + Actions right; inline on xl+ via xl:contents */}
+          <div className="flex items-center justify-between gap-2 xl:contents">
+            <div className="flex items-center gap-2.5 shrink-0 xl:order-1">
               <img
                 src="./assets/ui/Silver_palace.png"
                 alt="Silver Palace"
@@ -669,12 +677,12 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 md:order-3 md:ml-auto">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 xl:order-3 xl:ml-auto">
               <button
                 type="button"
                 onClick={() => setShowCloudSyncModal(true)}
-                title="Sync Builds, Ascension Planner, Map Pins & Wiki Quests across devices"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/18 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 transition"
+                title="Sync Builds, Ascension Planner, Pulls, Map Pins & Wiki Quests across devices"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/18 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 transition whitespace-nowrap"
               >
                 <Cloud className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">Cloud Sync</span>
@@ -686,7 +694,7 @@ export default function App() {
                     type="button"
                     onClick={() => setShowExportModal(true)}
                     title="Export or Import Builds, Attacks & Rotations"
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#d4af68]/18 hover:bg-[#d4af68]/30 text-[#f3d99d] border border-[#d4af68]/40 transition"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#d4af68]/18 hover:bg-[#d4af68]/30 text-[#f3d99d] border border-[#d4af68]/40 transition whitespace-nowrap"
                   >
                     <Download className="w-3.5 h-3.5 shrink-0" />
                     <span className="hidden sm:inline">Export / Import</span>
@@ -695,7 +703,7 @@ export default function App() {
                     type="button"
                     onClick={resetCurrentBuild}
                     title="Reset current character build to defaults"
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/12 text-slate-300 border border-white/10 transition"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/12 text-slate-300 border border-white/10 transition whitespace-nowrap"
                   >
                     <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                     <span className="hidden sm:inline">Reset Build</span>
@@ -705,25 +713,25 @@ export default function App() {
             </div>
           </div>
 
-          {/* Row 2 on mobile (full-width 3x2 / 6-col bar); inline tabs on desktop */}
-          <nav className="grid grid-cols-3 sm:grid-cols-6 md:flex md:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full md:w-auto md:order-2">
+          {/* Row 2 below xl (full-width bar); centered inline tabs on xl+ */}
+          <nav className="grid grid-cols-4 sm:grid-cols-7 xl:flex xl:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full xl:w-auto xl:order-2">
             <button
               type="button"
               onClick={() => switchTool('calculator')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 md:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'calculator'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               <Calculator className="w-3.5 h-3.5 shrink-0" />
-              <span className="lg:hidden">Calc</span>
-              <span className="hidden lg:inline">Damage Calculator</span>
+              <span className="2xl:hidden">Calc</span>
+              <span className="hidden 2xl:inline">Damage Calculator</span>
             </button>
             <button
               type="button"
               onClick={() => switchTool('buildcard')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 md:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'buildcard'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -736,54 +744,66 @@ export default function App() {
             <button
               type="button"
               onClick={() => switchTool('planner')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 md:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'planner'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               <Hammer className="w-3.5 h-3.5 shrink-0" />
-              <span className="lg:hidden">Planner</span>
-              <span className="hidden lg:inline">Ascension Planner</span>
+              <span className="2xl:hidden">Planner</span>
+              <span className="hidden 2xl:inline">Ascension Planner</span>
             </button>
             <button
               type="button"
               onClick={() => switchTool('pulls')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'pulls'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">Pulls</span>
-              <span className="hidden sm:inline">Pull Tracker</span>
+              <span className="2xl:hidden">Pulls</span>
+              <span className="hidden 2xl:inline">Pull Tracker</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTool('calendar')}
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
+                activeTool === 'calendar'
+                    ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                    }`}
+            >
+              <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Cal</span>
+              <span className="hidden sm:inline">Calendar</span>
             </button>
             <button
               type="button"
               onClick={() => switchTool('map')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'map'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               <MapIcon className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">Map</span>
-              <span className="hidden sm:inline">Interactive Map</span>
+              <span className="2xl:hidden">Map</span>
+              <span className="hidden 2xl:inline">Interactive Map</span>
             </button>
             <button
               type="button"
               onClick={() => switchTool('wiki')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'wiki'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">Wiki</span>
-              <span className="hidden sm:inline">Wiki</span>
+              <span>Wiki</span>
             </button>
           </nav>
         </div>
@@ -853,6 +873,26 @@ export default function App() {
               characters={characters}
               motives={motives}
             />
+          ) : activeTool === 'calendar' ? (
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-20 text-sm text-slate-400">
+                  Loading Version Calendar...
+                </div>
+              }
+            >
+              <VersionCalendarView
+                characters={characters}
+                motives={motives}
+                gacha={gachaCatalog}
+                meta={meta}
+                onOpenCharInCalc={(cid) => {
+                  handleSelectFromRoster(cid);
+                  switchTool('calculator');
+                }}
+              />
+            </Suspense>
+
           ) : activeTool === 'wiki' ? (
             <Suspense
               fallback={

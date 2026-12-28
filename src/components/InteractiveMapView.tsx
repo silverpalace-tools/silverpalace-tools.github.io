@@ -1487,7 +1487,7 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
   const selectedIsFound = selectedPin ? foundPins.has(selectedPin.id) : false;
 
   return (
-    <div className="relative flex w-full h-[calc(100vh-108px)] md:h-[calc(100vh-64px)] bg-[#141a24] overflow-hidden select-none">
+    <div className="relative flex w-full h-[calc(100vh-108px)] xl:h-[calc(100vh-57px)] bg-[#141a24] overflow-hidden select-none">
       {/* Hidden import file input */}
       <input
         ref={fileInputRef}
