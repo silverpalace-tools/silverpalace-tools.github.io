@@ -19,6 +19,7 @@ import {
   CALENDAR_TRACKS,
   CALENDAR_VERSIONS,
   PERMANENT_BANNERS,
+  PERMANENT_EVENTS,
   type CalendarEntryDef,
   type CalendarTrackId,
 } from '../data/versionCalendar';
@@ -35,16 +36,25 @@ type StatusFilter = 'all' | 'past' | 'live' | 'upcoming';
 type ZoomLevel = 'compact' | 'normal' | 'detailed';
 
 const DAY_MS = 86_400_000;
+const LANE_H = 70;
+const LANE_PAD_Y = 8;
+
 const ZOOM_PX_PER_DAY: Record<ZoomLevel, number> = {
   compact: 15,
   normal: 23,
   detailed: 34,
 };
 
-function getEntryStatus(startMs: number, endMs: number, nowMs: number): 'past' | 'live' | 'upcoming' {
+function getEntryStatus(
+  entry: CalendarEntryDef,
+  nowMs: number
+): 'past' | 'live' | 'upcoming' {
+  const startMs = Date.parse(entry.start);
+  const endMs = Date.parse(entry.end);
+  if (nowMs < startMs) return 'upcoming';
+  if (entry.isPermanentAfterStart) return 'live';
   if (nowMs >= endMs) return 'past';
-  if (nowMs >= startMs) return 'live';
-  return 'upcoming';
+  return 'live';
 }
 
 function formatDurationShort(diffMs: number): string {
@@ -72,6 +82,38 @@ function formatDateFull(ms: number): string {
   });
 }
 
+/** Packs overlapping items in a single track into non-overlapping horizontal lanes */
+function packEntriesIntoLanes(entries: CalendarEntryDef[]): {
+  laneCount: number;
+  placed: { entry: CalendarEntryDef; lane: number }[];
+} {
+  const sorted = [...entries].sort(
+    (a, b) => Date.parse(a.start) - Date.parse(b.start) || Date.parse(b.end) - Date.parse(a.end)
+  );
+  const laneEndMs: number[] = [];
+  const placed: { entry: CalendarEntryDef; lane: number }[] = [];
+
+  for (const entry of sorted) {
+    const s = Date.parse(entry.start);
+    const e = Date.parse(entry.end);
+    let assigned = -1;
+    for (let i = 0; i < laneEndMs.length; i++) {
+      if (laneEndMs[i] <= s) {
+        assigned = i;
+        laneEndMs[i] = e;
+        break;
+      }
+    }
+    if (assigned === -1) {
+      assigned = laneEndMs.length;
+      laneEndMs.push(e);
+    }
+    placed.push({ entry, lane: assigned });
+  }
+
+  return { laneCount: Math.max(1, laneEndMs.length), placed };
+}
+
 export const VersionCalendarView: React.FC<Props> = ({
   characters,
   motives,
@@ -87,6 +129,8 @@ export const VersionCalendarView: React.FC<Props> = ({
     monologue: true,
     partner: true,
     event: true,
+    story: true,
+    gameplay: true,
   });
   const [selectedEntry, setSelectedEntry] = useState<CalendarEntryDef | null>(null);
 
@@ -161,9 +205,8 @@ export const VersionCalendarView: React.FC<Props> = ({
       minMs = nowMs - 14 * DAY_MS;
       maxMs = nowMs + 45 * DAY_MS;
     }
-    // Pad 10 days before earliest entry and 14 days after latest entry
-    const start = minMs - 10 * DAY_MS;
-    const end = maxMs + 14 * DAY_MS;
+    const start = minMs - 8 * DAY_MS;
+    const end = maxMs + 10 * DAY_MS;
     const totalDays = Math.max(30, (end - start) / DAY_MS);
     return {
       timelineStartMs: start,
@@ -176,7 +219,7 @@ export const VersionCalendarView: React.FC<Props> = ({
   const todayX = msToX(nowMs);
   const isTodayInRange = nowMs >= timelineStartMs && nowMs <= timelineEndMs;
 
-  // Weekly / key milestone date ticks along the ruler
+  // Month headers, phase milestone markers, and weekly gridlines
   const { monthHeaders, milestoneTicks, weeklyTicks } = useMemo(() => {
     const months: { key: string; label: string; x: number; w: number }[] = [];
     const cursor = new Date(timelineStartMs);
@@ -201,19 +244,15 @@ export const VersionCalendarView: React.FC<Props> = ({
       cursor.setUTCMonth(cursor.getUTCMonth() + 1);
     }
 
-    // Collect distinct banner phase transition dates for prominent pink/blue ruler markers (like 12/14, 01/04, 01/25)
     const milestoneSet = new Set<number>();
     for (const v of CALENDAR_VERSIONS) milestoneSet.add(Date.parse(v.start));
     for (const e of CALENDAR_ENTRIES) {
-      if (e.track === 'repertoire') {
-        milestoneSet.add(Date.parse(e.start));
-      }
+      if (e.track === 'repertoire') milestoneSet.add(Date.parse(e.start));
     }
     const milestones = Array.from(milestoneSet)
       .sort((a, b) => a - b)
       .map((ms) => ({ ms, x: msToX(ms), label: formatDateShort(ms) }));
 
-    // Subtle 7-day gridlines across the entire timeline
     const weeks: { ms: number; x: number; label: string }[] = [];
     const firstTick = Math.ceil(timelineStartMs / DAY_MS) * DAY_MS;
     for (let t = firstTick; t <= timelineEndMs; t += 7 * DAY_MS) {
@@ -223,30 +262,26 @@ export const VersionCalendarView: React.FC<Props> = ({
     return { monthHeaders: months, milestoneTicks: milestones, weeklyTicks: weeks };
   }, [timelineStartMs, timelineEndMs, pxPerDay]);
 
-  // Filter entries by status & visible tracks
-  const filteredEntries = useMemo(() => {
-    return CALENDAR_ENTRIES.filter((e) => {
-      if (!enabledTracks[e.track]) return false;
-      if (statusFilter === 'all') return true;
-      return getEntryStatus(Date.parse(e.start), Date.parse(e.end), nowMs) === statusFilter;
+  // Filter entries & pack each visible track into non-overlapping lanes
+  const packedTracks = useMemo(() => {
+    return CALENDAR_TRACKS.filter((t) => enabledTracks[t.id]).map((tr) => {
+      const items = CALENDAR_ENTRIES.filter((e) => {
+        if (e.track !== tr.id) return false;
+        if (statusFilter === 'all') return true;
+        return getEntryStatus(e, nowMs) === statusFilter;
+      });
+      const { laneCount, placed } = packEntriesIntoLanes(items);
+      const heightPx = laneCount * LANE_H + LANE_PAD_Y * 2;
+      return { track: tr, laneCount, heightPx, placed };
     });
   }, [enabledTracks, statusFilter, nowMs]);
-
-  const visibleTracks = useMemo(() => {
-    return CALENDAR_TRACKS.filter((t) => {
-      if (!enabledTracks[t.id]) return false;
-      // Hide empty Event track until events are added, unless explicitly kept
-      if (t.id === 'event' && !CALENDAR_ENTRIES.some((e) => e.track === 'event')) return false;
-      return true;
-    });
-  }, [enabledTracks]);
 
   const statusCounts = useMemo(() => {
     let past = 0;
     let live = 0;
     let upcoming = 0;
     for (const e of CALENDAR_ENTRIES) {
-      const st = getEntryStatus(Date.parse(e.start), Date.parse(e.end), nowMs);
+      const st = getEntryStatus(e, nowMs);
       if (st === 'past') past++;
       else if (st === 'live') live++;
       else upcoming++;
@@ -254,7 +289,6 @@ export const VersionCalendarView: React.FC<Props> = ({
     return { past, live, upcoming };
   }, [nowMs]);
 
-  // Scroll helpers
   const scrollToMs = (targetMs: number, alignFraction = 0.32) => {
     const el = scrollRef.current;
     if (!el) return;
@@ -265,7 +299,6 @@ export const VersionCalendarView: React.FC<Props> = ({
     });
   };
 
-  // Auto-focus TODAY on initial load
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -274,7 +307,6 @@ export const VersionCalendarView: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Re-center gently when zoom changes
   const handleChangeZoom = (nextZoom: ZoomLevel) => {
     const el = scrollRef.current;
     if (!el) {
@@ -291,7 +323,6 @@ export const VersionCalendarView: React.FC<Props> = ({
     });
   };
 
-  // Click-and-drag horizontal pan handlers
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     const el = scrollRef.current;
@@ -326,6 +357,7 @@ export const VersionCalendarView: React.FC<Props> = ({
   };
 
   const getEntryIcon = (entry: CalendarEntryDef): string => {
+    if (entry.hideIcon) return '';
     if (entry.customIcon) return `./${entry.customIcon}`;
     if (entry.track === 'monologue') {
       const mv = resolveMotive(entry);
@@ -341,9 +373,8 @@ export const VersionCalendarView: React.FC<Props> = ({
   };
 
   const selectedChar = selectedEntry ? resolveChar(selectedEntry) : null;
-  const selectedStatus = selectedEntry
-    ? getEntryStatus(Date.parse(selectedEntry.start), Date.parse(selectedEntry.end), nowMs)
-    : null;
+  const selectedStatus = selectedEntry ? getEntryStatus(selectedEntry, nowMs) : null;
+  const selectedIcon = selectedEntry ? getEntryIcon(selectedEntry) : '';
 
   return (
     <div className="space-y-4">
@@ -356,11 +387,11 @@ export const VersionCalendarView: React.FC<Props> = ({
             </div>
             <div>
               <h1 className="font-display text-base sm:text-lg font-bold tracking-wide text-[#f3d99d]">
-                VERSION CALENDAR &amp; BANNER TIMELINE
+                VERSION CALENDAR &amp; EVENT TIMELINE
               </h1>
               <p className="text-xs text-slate-400">
-                Scroll or drag left for past versions and right for upcoming banners &amp; debuts.
-                Times shown in your local timezone.
+                Scroll or drag left for past versions and right for upcoming banners, stories &amp;
+                events. Reset: 03:00 UTC (shown in your local time).
               </p>
             </div>
           </div>
@@ -398,9 +429,7 @@ export const VersionCalendarView: React.FC<Props> = ({
             <div className="flex items-center gap-0.5 bg-[#0a0d14] rounded-lg border border-white/10 p-0.5 text-[11px]">
               <button
                 type="button"
-                onClick={() =>
-                  handleChangeZoom(zoom === 'detailed' ? 'normal' : 'compact')
-                }
+                onClick={() => handleChangeZoom(zoom === 'detailed' ? 'normal' : 'compact')}
                 disabled={zoom === 'compact'}
                 title="Zoom out"
                 className="p-1.5 rounded-md text-slate-300 hover:text-white disabled:opacity-35"
@@ -423,9 +452,7 @@ export const VersionCalendarView: React.FC<Props> = ({
               ))}
               <button
                 type="button"
-                onClick={() =>
-                  handleChangeZoom(zoom === 'compact' ? 'normal' : 'detailed')
-                }
+                onClick={() => handleChangeZoom(zoom === 'compact' ? 'normal' : 'detailed')}
                 disabled={zoom === 'detailed'}
                 title="Zoom in"
                 className="p-1.5 rounded-md text-slate-300 hover:text-white disabled:opacity-35"
@@ -467,16 +494,17 @@ export const VersionCalendarView: React.FC<Props> = ({
             ))}
           </div>
 
-          {/* Quick Jump to Version */}
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
             <span className="text-slate-500 font-medium">Jump to Version:</span>
             {CALENDAR_VERSIONS.map((v) => {
-              const vSt = getEntryStatus(Date.parse(v.start), Date.parse(v.end), nowMs);
+              const vStart = Date.parse(v.start);
+              const vEnd = Date.parse(v.end);
+              const isLive = nowMs >= vStart && nowMs < vEnd;
               return (
                 <button
                   key={v.id}
                   type="button"
-                  onClick={() => scrollToMs(Date.parse(v.start), 0.14)}
+                  onClick={() => scrollToMs(vStart, 0.14)}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/12 border border-white/10 text-slate-200 transition"
                 >
                   <span
@@ -485,7 +513,7 @@ export const VersionCalendarView: React.FC<Props> = ({
                   />
                   <span className="font-mono-num text-[#f3d99d] font-bold">v{v.version}</span>
                   <span className="hidden sm:inline text-slate-300">{v.name}</span>
-                  {vSt === 'live' && (
+                  {isLive && (
                     <span className="text-[9.5px] uppercase font-bold px-1 rounded bg-emerald-500/20 text-emerald-300">
                       Now
                     </span>
@@ -499,9 +527,7 @@ export const VersionCalendarView: React.FC<Props> = ({
         {/* Track Visibility Toggles */}
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           <span className="text-slate-500 font-medium mr-1">Tracks:</span>
-          {CALENDAR_TRACKS.filter(
-            (t) => t.id !== 'event' || CALENDAR_ENTRIES.some((e) => e.track === 'event')
-          ).map((t) => {
+          {CALENDAR_TRACKS.map((t) => {
             const on = enabledTracks[t.id];
             return (
               <button
@@ -523,32 +549,30 @@ export const VersionCalendarView: React.FC<Props> = ({
         </div>
       </section>
 
-      {/* SIDE-SCROLLABLE TIMELINE GANTT BOARD */}
+      {/* SIDE-SCROLLABLE MULTI-LANE TIMELINE GANTT BOARD */}
       <section className="sp-panel rounded-2xl overflow-hidden border-[#d4af68]/25">
         <div className="flex w-full">
           {/* STICKY LEFT TRACK LABEL COLUMN */}
-          <div className="w-[128px] sm:w-[196px] shrink-0 bg-[#0b0e16] border-r border-white/12 z-20 select-none">
-            {/* Top-left header matching Month + Ruler + Version Header height */}
+          <div className="w-[116px] sm:w-[190px] shrink-0 bg-[#0b0e16] border-r border-white/12 z-20 select-none">
             <div className="h-[96px] px-3 flex flex-col justify-end pb-2.5 border-b border-white/10 bg-[#090b11]">
               <span className="font-display text-[11px] font-bold uppercase tracking-wider text-[#e6c88a]">
                 Schedule Track
               </span>
-              <span className="text-[10px] text-slate-500 mt-0.5">
-                Drag timeline ← / →
-              </span>
+              <span className="text-[10px] text-slate-500 mt-0.5">Drag timeline ← / →</span>
             </div>
 
-            {visibleTracks.map((tr) => (
+            {packedTracks.map(({ track, heightPx }) => (
               <div
-                key={tr.id}
-                className="h-[88px] px-3 flex flex-col justify-center border-b border-white/8 last:border-b-0"
+                key={track.id}
+                style={{ height: `${heightPx}px` }}
+                className="px-3 flex flex-col justify-center border-b border-white/8 last:border-b-0"
               >
                 <div className="text-xs font-semibold text-slate-100 leading-snug">
-                  <span className="sm:hidden">{tr.shortLabel}</span>
-                  <span className="hidden sm:inline">{tr.label}</span>
+                  <span className="sm:hidden">{track.shortLabel}</span>
+                  <span className="hidden sm:inline">{track.label}</span>
                 </div>
                 <div className="text-[10px] text-slate-500 mt-0.5 hidden sm:block">
-                  {tr.sublabel}
+                  {track.sublabel}
                 </div>
               </div>
             ))}
@@ -564,7 +588,7 @@ export const VersionCalendarView: React.FC<Props> = ({
             className="flex-1 overflow-x-auto cursor-grab active:cursor-grabbing select-none relative"
           >
             <div className="relative" style={{ width: `${totalWidthPx}px` }}>
-              {/* TOP RULER AREA (96px total: Month bar 24px + Milestone Dates 32px + Version Bands 40px) */}
+              {/* TOP RULER AREA (96px) */}
               <div className="h-[96px] border-b border-white/10 bg-[#090b11] relative">
                 {/* 1. Month labels */}
                 <div className="h-[24px] relative border-b border-white/6">
@@ -579,7 +603,7 @@ export const VersionCalendarView: React.FC<Props> = ({
                   ))}
                 </div>
 
-                {/* 2. Date Milestone Tags (e.g. ▼ 12/14, ▼ 01/04, ▼ 01/25) */}
+                {/* 2. Date Milestone Tags (12/14, 01/04, 01/25) */}
                 <div className="h-[32px] relative border-b border-white/6">
                   {weeklyTicks.map((wk) => (
                     <div
@@ -603,12 +627,12 @@ export const VersionCalendarView: React.FC<Props> = ({
                   ))}
                 </div>
 
-                {/* 3. Version Name Banners (Burned to Cinders / Of Bygone Dreams and First Snow) */}
+                {/* 3. Version Name Banners */}
                 <div className="h-[40px] relative">
                   {CALENDAR_VERSIONS.map((v) => {
                     const vx = msToX(Date.parse(v.start));
                     const vw = Math.max(80, msToX(Date.parse(v.end)) - vx);
-                    const vSt = getEntryStatus(Date.parse(v.start), Date.parse(v.end), nowMs);
+                    const isPast = nowMs >= Date.parse(v.end);
                     return (
                       <div
                         key={v.id}
@@ -619,14 +643,24 @@ export const VersionCalendarView: React.FC<Props> = ({
                           background: `linear-gradient(90deg, ${v.accent}24 0%, ${v.accent}10 100%)`,
                         }}
                         className={`absolute top-1.5 bottom-1.5 rounded-lg border px-2.5 flex items-center justify-between gap-2 overflow-hidden ${
-                          vSt === 'past' ? 'opacity-60' : ''
+                          isPast ? 'opacity-60' : ''
                         }`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <Sparkles
-                            className="w-3.5 h-3.5 shrink-0"
-                            style={{ color: v.accent }}
-                          />
+                          {!v.hideIcon &&
+                            (v.customIcon ? (
+                              <img
+                                src={`./${v.customIcon}`}
+                                alt={v.name}
+                                className="w-5 h-5 rounded object-cover shrink-0 border border-white/15"
+                                draggable={false}
+                              />
+                            ) : (
+                              <Sparkles
+                                className="w-3.5 h-3.5 shrink-0"
+                                style={{ color: v.accent }}
+                              />
+                            ))}
                           <span className="text-xs font-display font-bold text-white truncate">
                             v{v.version} · {v.name}
                           </span>
@@ -640,7 +674,7 @@ export const VersionCalendarView: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* VERTICAL BACKGROUND GRIDLINES (Weekly + Milestones) */}
+              {/* VERTICAL BACKGROUND GRIDLINES */}
               <div className="absolute top-[96px] bottom-0 left-0 right-0 pointer-events-none">
                 {weeklyTicks.map((wk) => (
                   <div
@@ -658,7 +692,7 @@ export const VersionCalendarView: React.FC<Props> = ({
                 ))}
               </div>
 
-              {/* PAST SHADING OVERLAY (left of Today line) */}
+              {/* PAST SHADING OVERLAY */}
               {isTodayInRange && (
                 <div
                   style={{ width: `${Math.max(0, todayX)}px` }}
@@ -666,115 +700,113 @@ export const VersionCalendarView: React.FC<Props> = ({
                 />
               )}
 
-              {/* TRACK ROWS WITH BANNER / EVENT BARS */}
-              {visibleTracks.map((tr) => {
-                const trackItems = filteredEntries.filter((e) => e.track === tr.id);
-                return (
-                  <div
-                    key={tr.id}
-                    className="h-[88px] relative border-b border-white/8 last:border-b-0"
-                  >
-                    {trackItems.map((entry) => {
-                      const sMs = Date.parse(entry.start);
-                      const eMs = Date.parse(entry.end);
-                      const left = msToX(sMs);
-                      const width = Math.max(90, msToX(eMs) - left);
-                      const status = getEntryStatus(sMs, eMs, nowMs);
-                      const iconSrc = getEntryIcon(entry);
-                      const elObj = entry.elementKey ? elemByKey.get(entry.elementKey) : null;
-                      const isSelected = selectedEntry?.id === entry.id;
+              {/* MULTI-LANE TRACK ROWS */}
+              {packedTracks.map(({ track, heightPx, placed }) => (
+                <div
+                  key={track.id}
+                  style={{ height: `${heightPx}px` }}
+                  className="relative border-b border-white/8 last:border-b-0"
+                >
+                  {placed.map(({ entry, lane }) => {
+                    const sMs = Date.parse(entry.start);
+                    const eMs = Date.parse(entry.end);
+                    const left = msToX(sMs);
+                    const width = Math.max(84, msToX(eMs) - left);
+                    const top = LANE_PAD_Y + lane * LANE_H + 3;
+                    const barHeight = LANE_H - 6;
+                    const status = getEntryStatus(entry, nowMs);
+                    const iconSrc = getEntryIcon(entry);
+                    const elObj = entry.elementKey ? elemByKey.get(entry.elementKey) : null;
+                    const isSelected = selectedEntry?.id === entry.id;
 
-                      const timeBadge =
-                        status === 'live'
-                          ? `LIVE · ${formatDurationShort(eMs - nowMs)} left`
-                          : status === 'upcoming'
-                          ? `In ${formatDurationShort(sMs - nowMs)}`
-                          : 'Ended';
+                    const timeBadge =
+                      status === 'live'
+                        ? entry.isPermanentAfterStart
+                          ? 'Permanent'
+                          : `${formatDurationShort(eMs - nowMs)} left`
+                        : status === 'upcoming'
+                        ? `${formatDateShort(sMs)} · in ${formatDurationShort(sMs - nowMs)}`
+                        : 'Ended';
 
-                      return (
-                        <button
-                          key={entry.id}
-                          type="button"
-                          onClick={() => {
-                            if (dragRef.current.moved) return;
-                            setSelectedEntry(isSelected ? null : entry);
-                          }}
-                          style={{
-                            left: `${left + 3}px`,
-                            width: `${width - 6}px`,
-                            borderColor: isSelected
-                              ? '#f3d99d'
-                              : status === 'live'
-                              ? `${entry.accent}cc`
-                              : `${entry.accent}66`,
-                            background: `linear-gradient(100deg, ${entry.accent}36 0%, rgba(16,20,31,0.92) 70%)`,
-                          }}
-                          className={`group absolute top-2.5 bottom-2.5 rounded-xl border px-2.5 flex items-center gap-2.5 text-left transition z-10 overflow-hidden shadow-md hover:brightness-115 ${
-                            status === 'past' ? 'opacity-55 hover:opacity-90' : ''
-                          } ${isSelected ? 'ring-2 ring-[#f3d99d]/60' : ''}`}
-                        >
-                          {/* Portrait / Icon */}
+                    const compactBar = width < 145;
+
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() => {
+                          if (dragRef.current.moved) return;
+                          setSelectedEntry(isSelected ? null : entry);
+                        }}
+                        style={{
+                          left: `${left + 3}px`,
+                          width: `${width - 6}px`,
+                          top: `${top}px`,
+                          height: `${barHeight}px`,
+                          borderColor: isSelected
+                            ? '#f3d99d'
+                            : status === 'live'
+                            ? `${entry.accent}cc`
+                            : `${entry.accent}66`,
+                          background: `linear-gradient(100deg, ${entry.accent}36 0%, rgba(16,20,31,0.92) 72%)`,
+                        }}
+                        className={`group absolute rounded-xl border px-2.5 flex items-center gap-2 text-left transition z-10 overflow-hidden shadow-md hover:brightness-115 ${
+                          status === 'past' ? 'opacity-55 hover:opacity-90' : ''
+                        } ${isSelected ? 'ring-2 ring-[#f3d99d]/60' : ''}`}
+                      >
+                        {/* Only render icon when an actual image exists and hideIcon is not set */}
+                        {!compactBar && iconSrc && (
                           <div
-                            className="w-11 h-11 rounded-xl overflow-hidden bg-[#0a0d14] border shrink-0 flex items-center justify-center relative"
+                            className="w-10 h-10 rounded-lg overflow-hidden bg-[#0a0d14] border shrink-0 flex items-center justify-center relative"
                             style={{ borderColor: `${entry.accent}99` }}
                           >
-                            {iconSrc ? (
-                              <img
-                                src={iconSrc}
-                                alt={entry.title}
-                                className="w-full h-full object-cover object-top"
-                                draggable={false}
-                              />
-                            ) : (
-                              <span
-                                className="font-display text-sm font-bold"
-                                style={{ color: entry.accent }}
-                              >
-                                {(entry.charName || entry.title).slice(0, 2).toUpperCase()}
-                              </span>
-                            )}
+                            <img
+                              src={iconSrc}
+                              alt={entry.title}
+                              className="w-full h-full object-cover object-top"
+                              draggable={false}
+                            />
                             {elObj?.icon && (
                               <img
                                 src={`./${elObj.icon}`}
                                 alt={elObj.name}
-                                className="w-4 h-4 absolute bottom-0.5 right-0.5 drop-shadow"
+                                className="w-3.5 h-3.5 absolute bottom-0.5 right-0.5 drop-shadow"
                                 draggable={false}
                               />
                             )}
                           </div>
+                        )}
 
-                          {/* Title + Subtitle + Countdown */}
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-xs sm:text-[13px] font-bold text-white truncate">
-                                {entry.title}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 mt-0.5 text-[10.5px]">
-                              <span
-                                className={`font-mono-num font-semibold px-1.5 py-0.2 rounded shrink-0 ${
-                                  status === 'live'
-                                    ? 'bg-emerald-500/22 text-emerald-200 border border-emerald-400/40'
-                                    : status === 'upcoming'
-                                    ? 'bg-sky-500/18 text-sky-200 border border-sky-400/35'
-                                    : 'bg-white/8 text-slate-400'
-                                }`}
-                              >
-                                {timeBadge}
-                              </span>
-                              {entry.subtitle && (
-                                <span className="text-slate-300/85 truncate hidden sm:inline">
-                                  {entry.subtitle}
-                                </span>
-                              )}
-                            </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold text-white truncate leading-tight">
+                            {entry.title}
                           </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                );
-              })}
+                          <div className="flex items-center gap-1.5 mt-1 text-[10px]">
+                            <span
+                              className={`font-mono-num font-semibold px-1.5 py-0.2 rounded shrink-0 ${
+                                status === 'live'
+                                  ? entry.isPermanentAfterStart
+                                    ? 'bg-purple-500/22 text-purple-200 border border-purple-400/40'
+                                    : 'bg-emerald-500/22 text-emerald-200 border border-emerald-400/40'
+                                  : status === 'upcoming'
+                                  ? 'bg-sky-500/18 text-sky-200 border border-sky-400/35'
+                                  : 'bg-white/8 text-slate-400'
+                              }`}
+                            >
+                              {timeBadge}
+                            </span>
+                            {!compactBar && entry.subtitle && (
+                              <span className="text-slate-300/85 truncate hidden sm:inline">
+                                {entry.subtitle}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
 
               {/* GLOWING LIVE "TODAY" VERTICAL NEEDLE */}
               {isTodayInRange && (
@@ -800,41 +832,38 @@ export const VersionCalendarView: React.FC<Props> = ({
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div
-                className="w-14 h-14 rounded-2xl overflow-hidden bg-[#0a0d14] border-2 shrink-0 flex items-center justify-center"
-                style={{ borderColor: selectedEntry.accent }}
-              >
-                {getEntryIcon(selectedEntry) ? (
+              {selectedIcon && (
+                <div
+                  className="w-14 h-14 rounded-2xl overflow-hidden bg-[#0a0d14] border-2 shrink-0 flex items-center justify-center"
+                  style={{ borderColor: selectedEntry.accent }}
+                >
                   <img
-                    src={getEntryIcon(selectedEntry)}
+                    src={selectedIcon}
                     alt={selectedEntry.title}
                     className="w-full h-full object-cover object-top"
                   />
-                ) : (
-                  <span
-                    className="font-display text-lg font-bold"
-                    style={{ color: selectedEntry.accent }}
-                  >
-                    {(selectedEntry.charName || selectedEntry.title).slice(0, 2).toUpperCase()}
-                  </span>
-                )}
-              </div>
+                </div>
+              )}
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
                     className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
                       selectedStatus === 'live'
-                        ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
+                        ? selectedEntry.isPermanentAfterStart
+                          ? 'bg-purple-500/20 text-purple-200 border-purple-400/45'
+                          : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
                         : selectedStatus === 'upcoming'
                         ? 'bg-sky-500/20 text-sky-200 border-sky-400/45'
                         : 'bg-white/8 text-slate-400 border-white/15'
                     }`}
                   >
                     {selectedStatus === 'live'
-                      ? `Active Now · Ends in ${formatDurationShort(
-                          Date.parse(selectedEntry.end) - nowMs
-                        )}`
+                      ? selectedEntry.isPermanentAfterStart
+                        ? 'Available Now · Permanent'
+                        : `Active Now · Ends in ${formatDurationShort(
+                            Date.parse(selectedEntry.end) - nowMs
+                          )}`
                       : selectedStatus === 'upcoming'
                       ? `Upcoming · Starts in ${formatDurationShort(
                           Date.parse(selectedEntry.start) - nowMs
@@ -873,13 +902,21 @@ export const VersionCalendarView: React.FC<Props> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-[#0a0d14] rounded-xl p-3 border border-white/8 font-mono-num">
             <div className="flex items-center gap-2 text-slate-300">
               <Clock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-              <span className="text-slate-400">Starts:</span>
-              <strong className="text-white">{formatDateFull(Date.parse(selectedEntry.start))}</strong>
+              <span className="text-slate-400">
+                {selectedEntry.isPermanentAfterStart ? 'Unlocks:' : 'Starts:'}
+              </span>
+              <strong className="text-white">
+                {formatDateFull(Date.parse(selectedEntry.start))}
+              </strong>
             </div>
             <div className="flex items-center gap-2 text-slate-300">
               <Clock className="w-3.5 h-3.5 text-rose-300 shrink-0" />
               <span className="text-slate-400">Ends:</span>
-              <strong className="text-white">{formatDateFull(Date.parse(selectedEntry.end))}</strong>
+              <strong className="text-white">
+                {selectedEntry.isPermanentAfterStart
+                  ? 'Permanent (No End Date)'
+                  : formatDateFull(Date.parse(selectedEntry.end))}
+              </strong>
             </div>
           </div>
 
@@ -916,47 +953,92 @@ export const VersionCalendarView: React.FC<Props> = ({
         </section>
       )}
 
-      {/* PERMANENT BANNERS FOOTER (Matches official Version Calendar bottom rows) */}
-      <section className="sp-panel rounded-2xl p-4 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-[#e6c88a]">
-            Permanent Revelations
-          </h3>
-          <span className="text-[11px] text-slate-400">Always Available</span>
-        </div>
+      {/* PERMANENT REVELATIONS & PERMANENT EVENTS */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section className="sp-panel rounded-2xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-[#e6c88a]">
+              Permanent Revelations
+            </h3>
+            <span className="text-[11px] text-slate-400">Always Available</span>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-          {PERMANENT_BANNERS.map((pb) => {
-            const gDef = gachaBannerById.get(pb.poolId);
-            return (
-              <div
-                key={pb.id}
-                className="rounded-xl bg-[#0a0d14]/90 border border-white/10 p-3 flex items-center gap-3"
-              >
-                {gDef?.portrait && (
-                  <img
-                    src={`./${gDef.portrait}`}
-                    alt={pb.title}
-                    className="w-11 h-11 rounded-xl object-cover object-top bg-[#111520] border border-white/15 shrink-0"
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <div
-                    className="text-[10px] font-bold uppercase tracking-wider"
-                    style={{ color: pb.accent }}
-                  >
-                    {pb.trackLabel}
-                  </div>
-                  <div className="text-sm font-bold text-white truncate">{pb.title}</div>
-                  <div className="text-[10.5px] text-slate-400 leading-snug mt-0.5">
-                    {pb.subtitle}
+          <div className="space-y-2">
+            {PERMANENT_BANNERS.map((pb) => {
+              const gDef = gachaBannerById.get(pb.poolId);
+              return (
+                <div
+                  key={pb.id}
+                  className="rounded-xl bg-[#0a0d14]/90 border border-white/10 p-3 flex items-center gap-3"
+                >
+                  {!pb.hideIcon && gDef?.portrait && (
+                    <img
+                      src={`./${gDef.portrait}`}
+                      alt={pb.title}
+                      className="w-11 h-11 rounded-xl object-cover object-top bg-[#111520] border border-white/15 shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className="text-[10px] font-bold uppercase tracking-wider"
+                      style={{ color: pb.accent }}
+                    >
+                      {pb.trackLabel}
+                    </div>
+                    <div className="text-sm font-bold text-white truncate">{pb.title}</div>
+                    <div className="text-[10.5px] text-slate-400 leading-snug mt-0.5">
+                      {pb.subtitle}
+                    </div>
                   </div>
                 </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="sp-panel rounded-2xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-[#e6c88a]">
+              Permanent Events
+            </h3>
+            <span className="text-[11px] text-slate-400">Starter &amp; Progression</span>
+          </div>
+
+          <div className="space-y-2">
+            {PERMANENT_EVENTS.map((pe) => (
+              <div
+                key={pe.id}
+                className="rounded-xl bg-[#0a0d14]/90 border border-white/10 p-3 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-sm font-bold text-white">{pe.title}</div>
+                  <span
+                    className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border"
+                    style={{
+                      color: pe.accent,
+                      borderColor: `${pe.accent}55`,
+                      backgroundColor: `${pe.accent}18`,
+                    }}
+                  >
+                    Permanent
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-400">{pe.subtitle}</div>
+                <div className="flex flex-wrap gap-1 pt-0.5">
+                  {pe.rewards.map((rw) => (
+                    <span
+                      key={rw}
+                      className="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/12 text-amber-200 border border-amber-400/30"
+                    >
+                      {rw}
+                    </span>
+                  ))}
+                </div>
               </div>
-            );
-          })}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 };
