@@ -155,15 +155,6 @@ export const REDEEM_CODES: RedeemCodeDef[] = [
     addedAt: '2026-12-14T03:00:00Z',
   },
   {
-    code: 'JPOOH',
-    rewards: [
-      'Ounce ×20,000',
-      'The Science of All Things: Vol. III ×2',
-      'Gold Bookmark of Simulation ×2',
-    ],
-    addedAt: '2026-12-15T03:00:00Z',
-  },
-  {
     code: 'SHIBUYA',
     rewards: [
       'Ounce ×20,000',
