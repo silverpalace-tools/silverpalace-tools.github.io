@@ -165,7 +165,11 @@ export const REDEEM_CODES: RedeemCodeDef[] = [
   },
   {
     code: 'SHIBUYA',
-    rewards: ['Upgrade Materials & Ounce'],
+    rewards: [
+      'Ounce ×20,000',
+      'The Science of All Things: Vol. III ×2',
+      'Gold Bookmark of Simulation ×2',
+    ],
     addedAt: '2026-12-20T03:00:00Z',
   },
 
