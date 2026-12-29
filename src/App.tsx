@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   Map as MapIcon,
   RotateCcw,
+  Spade,
   Sparkles,
 } from 'lucide-react';
 const VersionCalendarView = lazy(() =>
@@ -17,6 +18,9 @@ const VersionCalendarView = lazy(() =>
 );
 const RedeemCodesPanel = lazy(() =>
   import('./components/RedeemCodesPanel').then((m) => ({ default: m.RedeemCodesPanel }))
+);
+const ScarletGambitView = lazy(() =>
+  import('./components/ScarletGambitView').then((m) => ({ default: m.ScarletGambitView }))
 );
 
 import rawCharacters from './data/characters.json';
@@ -91,6 +95,7 @@ type ToolPage =
   | 'buildcard'
   | 'planner'
   | 'pulls'
+  | 'gambit'
   | 'calendar'
   | 'codes'
   | 'map'
@@ -212,6 +217,7 @@ export default function App() {
       if (h.includes('card')) return 'buildcard';
       if (h.includes('plan') || h.includes('ascen')) return 'planner';
       if (h.includes('pull')) return 'pulls';
+      if (h.includes('gambit') || h.includes('balatro')) return 'gambit';
       if (h.includes('calendar')) return 'calendar';
       if (h.includes('code')) return 'codes';
       if (h.includes('map')) return 'map';
@@ -238,6 +244,7 @@ export default function App() {
         if (h.includes('card')) setActiveTool('buildcard');
         else if (h.includes('plan') || h.includes('ascen')) setActiveTool('planner');
         else if (h.includes('pull')) setActiveTool('pulls');
+        else if (h.includes('gambit') || h.includes('balatro')) setActiveTool('gambit');
         else if (h.includes('calendar')) setActiveTool('calendar');
         else if (h.includes('code')) setActiveTool('codes');
         else if (h.includes('map')) setActiveTool('map');
@@ -258,6 +265,8 @@ export default function App() {
           ? '#planner'
           : page === 'pulls'
           ? '#pulls'
+          : page === 'gambit'
+          ? '#gambit'
           : page === 'calendar'
           ? '#calendar'
           : page === 'codes'
@@ -731,7 +740,7 @@ export default function App() {
           </div>
 
           {/* Row 2 below xl (full-width bar); centered inline tabs on xl+ */}
-          <nav className="grid grid-cols-4 sm:grid-cols-8 xl:flex xl:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full xl:w-auto xl:order-2">
+          <nav className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 xl:flex xl:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full xl:w-auto xl:order-2">
             <button
               type="button"
               onClick={() => switchTool('calculator')}
@@ -782,6 +791,19 @@ export default function App() {
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span className="2xl:hidden">Pulls</span>
               <span className="hidden 2xl:inline">Pull Tracker</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTool('gambit')}
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+                activeTool === 'gambit'
+                  ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              <Spade className="w-3.5 h-3.5 shrink-0" />
+              <span className="2xl:hidden">Gambit</span>
+              <span className="hidden 2xl:inline">Scarlet Gambit</span>
             </button>
             <button
               type="button"
@@ -901,6 +923,16 @@ export default function App() {
               characters={characters}
               motives={motives}
             />
+          ) : activeTool === 'gambit' ? (
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-20 text-sm text-slate-400">
+                  Loading Scarlet Gambit Advisor...
+                </div>
+              }
+            >
+              <ScarletGambitView />
+            </Suspense>
           ) : activeTool === 'calendar' ? (
             <Suspense
               fallback={

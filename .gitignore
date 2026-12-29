@@ -19,3 +19,8 @@ patch_diff_*.md
 
 # Local-only data-build scripts (kept on disk, excluded from GitHub)
 scripts/
+
+
+# Windows Overlay build artifacts
+overlay/**/bin/
+overlay/**/obj/

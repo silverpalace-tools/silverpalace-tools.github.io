@@ -1,0 +1,278 @@
+<Window x:Class="ScarletGambitOverlay.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Scarlet Gambit Overlay — Silver Palace"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="True"
+        ResizeMode="NoResize"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing">
+
+    <Grid x:Name="RootGrid" Background="Transparent">
+        <!-- Layer 1: Live glowing card / shop highlights drawn over the game -->
+        <Canvas x:Name="HighlightCanvas" IsHitTestVisible="False"/>
+
+        <!-- Layer 2: F7 Visual ROI Calibrator boxes (only visible while calibrating) -->
+        <Canvas x:Name="CalibrateCanvas" Visibility="Collapsed" Background="#38080A12">
+            <!-- Top instruction bar -->
+            <Border Canvas.Left="24" Canvas.Top="18" Background="#EE0D1220" BorderBrush="#D4B876" BorderThickness="1.5" CornerRadius="10" Padding="14,10">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="ROI CALIBRATION MODE (F7)" Foreground="#F7E4A6" FontWeight="Bold" FontSize="13"/>
+                        <TextBlock Text="Drag each colored box over the matching Scarlet Gambit zone. Drag the bottom-right corner handle to resize."
+                                   Foreground="#CBD5E1" FontSize="11" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <Button Content="Save &amp; Done" Style="{StaticResource GoldBtn}" Click="BtnSaveCalibration_Click" Margin="0,0,8,0"/>
+                    <Button Content="Reset Defaults" Style="{StaticResource PillBtn}" Click="BtnResetCalibration_Click" Margin="0,0,8,0"/>
+                    <Button Content="Cancel" Style="{StaticResource DangerBtn}" Click="BtnCancelCalibration_Click"/>
+                </StackPanel>
+            </Border>
+        </Canvas>
+
+        <!-- Layer 3: Floating Victorian Noir + Brass Gold Advisor HUD -->
+        <Canvas x:Name="HudCanvas">
+            <Border x:Name="HudPanel"
+                    Canvas.Left="18" Canvas.Top="18"
+                    Width="360"
+                    Background="#E60C101B"
+                    BorderBrush="#99D4B876"
+                    BorderThickness="1.2"
+                    CornerRadius="12"
+                    Padding="12">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="18" ShadowDepth="4" Opacity="0.7"/>
+                </Border.Effect>
+
+                <StackPanel>
+                    <!-- Drag Handle / Header -->
+                    <Border x:Name="HudHeader" Background="#01000000" MouseLeftButtonDown="HudHeader_MouseLeftButtonDown" Cursor="SizeAll" CornerRadius="8" Padding="2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="8" Height="8" x:Name="StatusDot" Fill="#10B981" Margin="0,0,7,0"/>
+                                    <TextBlock Text="SCARLET GAMBIT" Foreground="#F7E4A6" FontWeight="Bold" FontSize="13" FontFamily="Georgia"/>
+                                    <Border x:Name="ModeBadge" Background="#2810B981" BorderBrush="#6610B981" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="8,0,0,0">
+                                        <TextBlock x:Name="ModeBadgeText" Text="CLICK-THROUGH" Foreground="#6EE7B7" FontSize="9.5" FontWeight="Bold"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="TargetWindowText" Text="Tracking: Waiting for Silver Palace..." Foreground="#94A3B8" FontSize="10" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                <Button x:Name="BtnToggleEdit" Content="F8 Lock" Style="{StaticResource PillBtn}" Padding="6,2" FontSize="10" Click="BtnToggleInteractive_Click" Margin="0,0,4,0" Visibility="Collapsed"/>
+                                <Button x:Name="BtnQuit" Content="✕" Style="{StaticResource DangerBtn}" Padding="6,2" FontSize="10" Click="BtnQuit_Click" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Hotkey Strip -->
+                    <Border Background="#99131929" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="6" Padding="7,4" Margin="0,8,0,8">
+                        <TextBlock Foreground="#CBD5E1" FontSize="10" TextWrapping="Wrap">
+                            <Run Text="F8" Foreground="#F7E4A6" FontWeight="Bold"/>
+                            <Run Text=" Edit/Click-Through  ·  "/>
+                            <Run Text="F9" Foreground="#F7E4A6" FontWeight="Bold"/>
+                            <Run Text=" Scan  ·  "/>
+                            <Run Text="F7" Foreground="#F7E4A6" FontWeight="Bold"/>
+                            <Run Text=" Calibrate  ·  "/>
+                            <Run Text="F10" Foreground="#F7E4A6" FontWeight="Bold"/>
+                            <Run Text=" Hide"/>
+                        </TextBlock>
+                    </Border>
+
+                    <!-- Best Play Recommendation Card -->
+                    <Border Background="#B0151C2F" BorderBrush="#66D4B876" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,7">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="BEST PLAY" Foreground="#D4B876" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock x:Name="ClearBadge" Grid.Column="1" Text="" Foreground="#34D399" FontSize="10" FontWeight="Bold"/>
+                            </Grid>
+
+                            <Grid Margin="0,3,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="BestHandNameText" Text="No hand scanned yet" Foreground="#F8FAFC" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock x:Name="BestTotalScoreText" Grid.Column="1" Text="0" Foreground="#F7E4A6" FontWeight="Bold" FontSize="17" FontFamily="Consolas"/>
+                            </Grid>
+
+                            <TextBlock x:Name="BestFormulaText" Text="Press F9 while in Scarlet Gambit or F8 to load/edit cards." Foreground="#94A3B8" FontSize="10.5" Margin="0,2,0,4" TextWrapping="Wrap"/>
+
+                            <!-- Cards to play -->
+                            <WrapPanel x:Name="BestPlayCardsPanel" Margin="0,2,0,0"/>
+
+                            <!-- Runner-up plays -->
+                            <StackPanel x:Name="RunnerUpPanel" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Optimal Informant Reorder Alert -->
+                    <Border x:Name="ReorderBorder" Visibility="Collapsed" Background="#30F59E0B" BorderBrush="#99F59E0B" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,7">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="REORDER INFORMANTS FOR MORE POINTS" Foreground="#FDE68A" FontSize="9.5" FontWeight="Bold"/>
+                                <TextBlock x:Name="ReorderText" Text="" Foreground="#FEF3C7" FontSize="10.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Button x:Name="BtnApplyReorder" Grid.Column="1" Content="Apply" Style="{StaticResource GoldBtn}" Padding="7,3" FontSize="10" VerticalAlignment="Center" Margin="6,0,0,0" Click="BtnApplyReorder_Click"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Held Wax Seal Advice (shown when a held Wax Seal improves your current hand!) -->
+                    <Border x:Name="WaxSealBorder" Visibility="Collapsed" Background="#28A855F7" BorderBrush="#88C084FC" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,7">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock x:Name="WaxSealHeaderText" Text="WAX SEAL ADVICE" Foreground="#E9D5FF" FontSize="9.5" FontWeight="Bold"/>
+                                <TextBlock x:Name="WaxSealGainText" HorizontalAlignment="Right" Text="" Foreground="#D8B4FE" FontSize="10" FontWeight="Bold"/>
+                            </Grid>
+                            <TextBlock x:Name="WaxSealBodyText" Text="" Foreground="#F5F3FF" FontSize="10.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Best Discard Advice -->
+                    <Border x:Name="DiscardBorder" Visibility="Collapsed" Background="#90131929" BorderBrush="#55F43F5E" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,7">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="BEST DISCARD" Foreground="#FDA4AF" FontSize="9.5" FontWeight="Bold"/>
+                                <TextBlock x:Name="DiscardGainText" HorizontalAlignment="Right" Text="" Foreground="#FB7185" FontSize="10" FontWeight="SemiBold"/>
+                            </Grid>
+                            <TextBlock x:Name="DiscardCardsText" Text="" Foreground="#F1F5F9" FontSize="11" FontWeight="SemiBold" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="DiscardReasonText" Text="" Foreground="#94A3B8" FontSize="10" Margin="0,1,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Active Informants & Live Run Stats Summary -->
+                    <Border Background="#90121826" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,7">
+                        <StackPanel>
+                            <TextBlock x:Name="RunStatsText" Text="Need 300 · H4 D4 · $10" Foreground="#F1F5F9" FontSize="10.5" FontWeight="SemiBold" FontFamily="Consolas" Margin="0,0,0,3"/>
+                            <TextBlock x:Name="InformantsHeaderText" Text="ACTIVE INFORMANTS (0/5)" Foreground="#94A3B8" FontSize="9.5" FontWeight="Bold"/>
+                            <WrapPanel x:Name="ActiveJokersPanel" Margin="0,4,0,0"/>
+                            <WrapPanel x:Name="UpgradedLevelsPanel" Margin="0,4,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Shop Best Buys (shown when shop items detected or added) -->
+                    <Border x:Name="ShopBorder" Visibility="Collapsed" Background="#90121826" BorderBrush="#5538BDF8" BorderThickness="1" CornerRadius="8" Padding="8,6" Margin="0,0,0,7">
+                        <StackPanel>
+                            <TextBlock Text="TABLE SERVICE · BEST BUYS" Foreground="#7DD3FC" FontSize="9.5" FontWeight="Bold" Margin="0,0,0,3"/>
+                            <StackPanel x:Name="ShopAdvicePanel"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Scan Status Line -->
+                    <TextBlock x:Name="ScanStatusText" Text="Ready · Templates loaded" Foreground="#64748B" FontSize="9.5" TextWrapping="Wrap"/>
+
+                    <!-- Interactive Editor Drawer (ONLY visible in F8 Interactive Mode) -->
+                    <Border x:Name="InteractiveDrawer" Visibility="Collapsed" Background="#EE090D16" BorderBrush="#55D4B876" BorderThickness="1" CornerRadius="8" Padding="9" Margin="0,8,0,0">
+                        <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="INTERACTIVE MODE · Drag header to move · F8 to lock Click-Through" Foreground="#F7E4A6" FontSize="9.5" FontWeight="Bold" Margin="0,0,0,6"/>
+
+                                <!-- Quick HUD Position Snap Row -->
+                                <WrapPanel Margin="0,0,0,6">
+                                    <Button Content="↖ Top-Left" Style="{StaticResource PillBtn}" Padding="6,2" FontSize="10" Click="BtnDockTopLeft_Click" Margin="0,0,4,4"/>
+                                    <Button Content="↗ Top-Right" Style="{StaticResource PillBtn}" Padding="6,2" FontSize="10" Click="BtnDockTopRight_Click" Margin="0,0,4,4"/>
+                                    <Button Content="↙ Bot-Left" Style="{StaticResource PillBtn}" Padding="6,2" FontSize="10" Click="BtnDockBottomLeft_Click" Margin="0,0,4,4"/>
+                                    <Button Content="↘ Bot-Right" Style="{StaticResource PillBtn}" Padding="6,2" FontSize="10" Click="BtnDockBottomRight_Click" Margin="0,0,4,4"/>
+                                </WrapPanel>
+
+                                <!-- Action Buttons Row -->
+                                <WrapPanel Margin="0,0,0,7">
+                                    <Button Content="Scan Now (F9)" Style="{StaticResource GoldBtn}" Click="BtnScanNow_Click" Margin="0,0,5,5"/>
+                                    <Button x:Name="BtnAutoScan" Content="Auto-Scan: ON" Style="{StaticResource PillBtn}" Click="BtnToggleAutoScan_Click" Margin="0,0,5,5"/>
+                                    <Button x:Name="BtnShopScan" Content="Shop Scan: AUTO" Style="{StaticResource PillBtn}" Click="BtnToggleShopScan_Click" Margin="0,0,5,5"/>
+                                    <Button Content="Calibrate (F7)" Style="{StaticResource PillBtn}" Click="BtnStartCalibrate_Click" Margin="0,0,5,5"/>
+                                    <Button Content="Load Sample" Style="{StaticResource PillBtn}" Click="BtnLoadSample_Click" Margin="0,0,5,5"/>
+                                </WrapPanel>
+
+                                <!-- Run Parameters Grid -->
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,4,0">
+                                        <TextBlock Text="Goal" Foreground="#94A3B8" FontSize="9.5"/>
+                                        <TextBox x:Name="TxtTargetScore" Style="{StaticResource DarkInput}" Text="300" TextChanged="RunParam_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,4,0">
+                                        <TextBlock Text="Hands" Foreground="#94A3B8" FontSize="9.5"/>
+                                        <TextBox x:Name="TxtHands" Style="{StaticResource DarkInput}" Text="4" TextChanged="RunParam_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Margin="0,0,4,0">
+                                        <TextBlock Text="Discards" Foreground="#94A3B8" FontSize="9.5"/>
+                                        <TextBox x:Name="TxtDiscards" Style="{StaticResource DarkInput}" Text="4" TextChanged="RunParam_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3">
+                                        <TextBlock Text="Gold ($)" Foreground="#94A3B8" FontSize="9.5"/>
+                                        <TextBox x:Name="TxtMoney" Style="{StaticResource DarkInput}" Text="10" TextChanged="RunParam_Changed"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Quick Add Informant -->
+                                <TextBlock Text="Add Informant (Buff):" Foreground="#94A3B8" FontSize="9.5" Margin="0,2,0,2"/>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="CmbAddJoker" Style="{StaticResource DarkCombo}"/>
+                                    <Button Grid.Column="1" Content="+ Add" Style="{StaticResource GoldBtn}" Click="BtnAddJoker_Click" Margin="4,0,0,0"/>
+                                    <Button Grid.Column="2" Content="Clear" Style="{StaticResource DangerBtn}" Click="BtnClearJokers_Click" Margin="4,0,0,0"/>
+                                </Grid>
+
+                                <!-- Quick Add Card to Hand -->
+                                <TextBlock Text="Add Card to Hand (manual override):" Foreground="#94A3B8" FontSize="9.5" Margin="0,2,0,2"/>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="CmbSuit" Style="{StaticResource DarkCombo}" Margin="0,0,4,0"/>
+                                    <ComboBox x:Name="CmbRank" Grid.Column="1" Style="{StaticResource DarkCombo}" Margin="0,0,4,0"/>
+                                    <Button Grid.Column="2" Content="+ Card" Style="{StaticResource GoldBtn}" Click="BtnAddCard_Click"/>
+                                    <Button Grid.Column="3" Content="Clear" Style="{StaticResource DangerBtn}" Click="BtnClearHand_Click" Margin="4,0,0,0"/>
+                                </Grid>
+
+                                <!-- Current Hand Chips (click to remove) -->
+                                <TextBlock Text="Current Hand (click any card to remove):" Foreground="#94A3B8" FontSize="9.5" Margin="0,2,0,2"/>
+                                <WrapPanel x:Name="EditableHandPanel" Margin="0,0,0,6"/>
+
+                                <!-- Quick Hand Level Upgrade -->
+                                <TextBlock Text="Upgrade Hand Level (Lager):" Foreground="#94A3B8" FontSize="9.5" Margin="0,2,0,2"/>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="CmbHandLevel" Style="{StaticResource DarkCombo}"/>
+                                    <Button Grid.Column="1" Content="+1 Lv" Style="{StaticResource GoldBtn}" Click="BtnLevelUpHand_Click" Margin="4,0,0,0"/>
+                                    <Button Grid.Column="2" Content="Reset Lvs" Style="{StaticResource PillBtn}" Click="BtnResetLevels_Click" Margin="4,0,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Canvas>
+    </Grid>
+</Window>
