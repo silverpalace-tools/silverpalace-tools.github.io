@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Cloud,
   Download,
+  Gift,
   Hammer,
   Image as ImageIcon,
   Map as MapIcon,
@@ -13,6 +14,9 @@ import {
 } from 'lucide-react';
 const VersionCalendarView = lazy(() =>
   import('./components/VersionCalendarView').then((m) => ({ default: m.VersionCalendarView }))
+);
+const RedeemCodesPanel = lazy(() =>
+  import('./components/RedeemCodesPanel').then((m) => ({ default: m.RedeemCodesPanel }))
 );
 
 import rawCharacters from './data/characters.json';
@@ -82,7 +86,15 @@ const teamBuffs = rawTeamBuffs as unknown as TeamBuffDef[];
 const meta = rawMeta as unknown as GameMeta;
 const gachaCatalog = rawGacha as unknown as GachaCatalog;
 
-type ToolPage = 'calculator' | 'buildcard' | 'planner' | 'pulls' | 'calendar' | 'map' | 'wiki';
+type ToolPage =
+  | 'calculator'
+  | 'buildcard'
+  | 'planner'
+  | 'pulls'
+  | 'calendar'
+  | 'codes'
+  | 'map'
+  | 'wiki';
 
 function makeDefaultBuild(char: CharacterDef): BuildConfig {
   const bestMotive =
@@ -200,8 +212,9 @@ export default function App() {
       if (h.includes('card')) return 'buildcard';
       if (h.includes('plan') || h.includes('ascen')) return 'planner';
       if (h.includes('pull')) return 'pulls';
+      if (h.includes('calendar')) return 'calendar';
+      if (h.includes('code')) return 'codes';
       if (h.includes('map')) return 'map';
-      if (h.includes('cal') && !h.includes('calc')) return 'calendar';
       if (h.includes('wiki') || h.includes('compendium')) return 'wiki';
     }
     return 'calculator';
@@ -222,13 +235,15 @@ export default function App() {
         return;
       }
       const h = window.location.hash.toLowerCase();
-      if (h.includes('card')) setActiveTool('buildcard');
-      else if (h.includes('plan') || h.includes('ascen')) setActiveTool('planner');
-      else if (h.includes('pull')) setActiveTool('pulls');
-      else if (h.includes('map')) setActiveTool('map');
-      else if (h.includes('wiki') || h.includes('compendium')) setActiveTool('wiki');
-      else if (h.includes('calc')) setActiveTool('calculator');
-    };
+        if (h.includes('card')) setActiveTool('buildcard');
+        else if (h.includes('plan') || h.includes('ascen')) setActiveTool('planner');
+        else if (h.includes('pull')) setActiveTool('pulls');
+        else if (h.includes('calendar')) setActiveTool('calendar');
+        else if (h.includes('code')) setActiveTool('codes');
+        else if (h.includes('map')) setActiveTool('map');
+        else if (h.includes('wiki') || h.includes('compendium')) setActiveTool('wiki');
+        else if (h.includes('calc')) setActiveTool('calculator');
+      };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -243,10 +258,12 @@ export default function App() {
           ? '#planner'
           : page === 'pulls'
           ? '#pulls'
-          : page === 'map'
-          ? '#map'
           : page === 'calendar'
           ? '#calendar'
+          : page === 'codes'
+          ? '#codes'
+          : page === 'map'
+          ? '#map'
           : page === 'wiki'
           ? '#wiki'
           : '#calculator';
@@ -714,11 +731,11 @@ export default function App() {
           </div>
 
           {/* Row 2 below xl (full-width bar); centered inline tabs on xl+ */}
-          <nav className="grid grid-cols-4 sm:grid-cols-7 xl:flex xl:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full xl:w-auto xl:order-2">
+          <nav className="grid grid-cols-4 sm:grid-cols-8 xl:flex xl:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full xl:w-auto xl:order-2">
             <button
               type="button"
               onClick={() => switchTool('calculator')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'calculator'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -726,38 +743,37 @@ export default function App() {
             >
               <Calculator className="w-3.5 h-3.5 shrink-0" />
               <span className="2xl:hidden">Calc</span>
-              <span className="hidden 2xl:inline">Damage Calculator</span>
+              <span className="hidden 2xl:inline">Calculator</span>
             </button>
             <button
               type="button"
               onClick={() => switchTool('buildcard')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'buildcard'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               <ImageIcon className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">Card</span>
-              <span className="hidden sm:inline">Build Card</span>
+              <span className="2xl:hidden">Card</span>
+              <span className="hidden 2xl:inline">Build Card</span>
             </button>
             <button
               type="button"
               onClick={() => switchTool('planner')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'planner'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               <Hammer className="w-3.5 h-3.5 shrink-0" />
-              <span className="2xl:hidden">Planner</span>
-              <span className="hidden 2xl:inline">Ascension Planner</span>
+              <span>Planner</span>
             </button>
             <button
               type="button"
               onClick={() => switchTool('pulls')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'pulls'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -770,20 +786,32 @@ export default function App() {
             <button
               type="button"
               onClick={() => switchTool('calendar')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-3 py-1.5 md:py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'calendar'
-                    ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                    }`}
+                  ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
             >
               <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">Cal</span>
-              <span className="hidden sm:inline">Calendar</span>
+              <span className="lg:hidden">Cal</span>
+              <span className="hidden lg:inline">Calendar</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTool('codes')}
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+                activeTool === 'codes'
+                  ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              <Gift className="w-3.5 h-3.5 shrink-0" />
+              <span>Codes</span>
             </button>
             <button
               type="button"
               onClick={() => switchTool('map')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'map'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -796,7 +824,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => switchTool('wiki')}
-              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
+              className={`flex items-center justify-center gap-1.5 px-1.5 sm:px-2 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition ${
                 activeTool === 'wiki'
                   ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/45 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -892,7 +920,16 @@ export default function App() {
                 }}
               />
             </Suspense>
-
+          ) : activeTool === 'codes' ? (
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-20 text-sm text-slate-400">
+                  Loading Redeem Codes...
+                </div>
+              }
+            >
+              <RedeemCodesPanel />
+            </Suspense>
           ) : activeTool === 'wiki' ? (
             <Suspense
               fallback={

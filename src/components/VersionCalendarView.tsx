@@ -391,7 +391,7 @@ export const VersionCalendarView: React.FC<Props> = ({
               </h1>
               <p className="text-xs text-slate-400">
                 Scroll or drag left for past versions and right for upcoming banners, stories &amp;
-                events. Reset: 03:00 UTC (shown in your local time).
+                events.
               </p>
             </div>
           </div>
