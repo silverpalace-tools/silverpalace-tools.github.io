@@ -1,5 +1,55 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import type { DailyPullBucket, PullAnalyticsDataset } from '../engine/pullTracker';
+
+/**
+ * Converts a browser clientX/clientY into exact SVG viewBox X coordinates,
+ * properly accounting for `preserveAspectRatio="xMidYMid meet"` letterboxing
+ * on wide monitors and mobile viewports.
+ */
+function clientToSvgX(
+  svg: SVGSVGElement,
+  clientX: number,
+  clientY: number,
+  vbW: number,
+  vbH: number
+): number {
+  const ctm = svg.getScreenCTM();
+  if (ctm) {
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    return pt.matrixTransform(ctm.inverse()).x;
+  }
+  const rect = svg.getBoundingClientRect();
+  const scale = Math.min(rect.width / vbW, rect.height / vbH);
+  const offsetX = (rect.width - vbW * scale) / 2;
+  return (clientX - rect.left - offsetX) / Math.max(1e-6, scale);
+}
+
+/**
+ * Maps an SVG viewBox X coordinate back into container-relative CSS pixels
+ * so the floating tooltip tracks the exact hovered bar/point with zero offset.
+ */
+function svgXToContainerPos(
+  svg: SVGSVGElement | null,
+  svgX: number,
+  vbW: number,
+  vbH: number
+): { px: number; width: number } | null {
+  if (!svg) return null;
+  const rect = svg.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  const ctm = svg.getScreenCTM();
+  if (ctm) {
+    const pt = svg.createSVGPoint();
+    pt.x = svgX;
+    pt.y = vbH / 2;
+    return { px: pt.matrixTransform(ctm).x - rect.left, width: rect.width };
+  }
+  const scale = Math.min(rect.width / vbW, rect.height / vbH);
+  const offsetX = (rect.width - vbW * scale) / 2;
+  return { px: offsetX + svgX * scale, width: rect.width };
+}
 
 type TimeRange = 'all' | '90d' | '30d' | '7d';
 
@@ -334,6 +384,7 @@ const PullsPerDayCard: React.FC<{
   const uid = useId().replace(/:/g, '');
   const [range, setRange] = useState<TimeRange>('all');
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
 
   const series = useMemo(() => fillDailySeries(timeline, range), [timeline, range]);
 
@@ -395,6 +446,8 @@ const PullsPerDayCard: React.FC<{
 
   const activeDay = hoverIdx !== null ? series[hoverIdx] : null;
   const activeX = hoverIdx !== null && pts5[hoverIdx] ? pts5[hoverIdx].x : 0;
+  const activeTooltipPos =
+    hoverIdx !== null ? svgXToContainerPos(svgRef.current, activeX, W, H) : null;
 
   return (
     <section className="sp-panel rounded-2xl p-4 sm:p-5 h-full flex flex-col justify-between gap-3">
@@ -430,12 +483,12 @@ const PullsPerDayCard: React.FC<{
       ) : (
         <div className="relative select-none">
           <svg
+            ref={svgRef}
             viewBox={`0 0 ${W} ${H}`}
             className="w-full h-[210px] sm:h-[225px] overflow-visible"
             onMouseLeave={() => setHoverIdx(null)}
             onMouseMove={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const relX = ((e.clientX - rect.left) / rect.width) * W;
+              const relX = clientToSvgX(e.currentTarget, e.clientX, e.clientY, W, H);
               const frac = Math.max(0, Math.min(1, (relX - padL) / plotW));
               const idx = Math.round(frac * (series.length - 1));
               setHoverIdx(idx);
@@ -544,10 +597,20 @@ const PullsPerDayCard: React.FC<{
           {activeDay && hoverIdx !== null && (
             <div
               className="pointer-events-none absolute top-2 z-20 rounded-xl bg-[#090c13]/95 backdrop-blur-md border border-[#d4af68]/40 px-3 py-2 shadow-2xl text-xs font-mono-num min-w-[148px]"
-              style={{
-                left: activeX > W * 0.65 ? undefined : `min(calc(${(activeX / W) * 100}% + 12px), calc(100% - 160px))`,
-                right: activeX > W * 0.65 ? `min(calc(${((W - activeX) / W) * 100}% + 12px), calc(100% - 160px))` : undefined,
-              }}
+              style={
+                activeTooltipPos
+                  ? activeTooltipPos.px > activeTooltipPos.width * 0.65
+                    ? {
+                        right: `${Math.max(8, Math.min(activeTooltipPos.width - 160, activeTooltipPos.width - activeTooltipPos.px + 12))}px`,
+                      }
+                    : {
+                        left: `${Math.max(8, Math.min(activeTooltipPos.width - 160, activeTooltipPos.px + 12))}px`,
+                      }
+                  : {
+                      left: activeX > W * 0.65 ? undefined : `min(calc(${(activeX / W) * 100}% + 12px), calc(100% - 160px))`,
+                      right: activeX > W * 0.65 ? `min(calc(${((W - activeX) / W) * 100}% + 12px), calc(100% - 160px))` : undefined,
+                    }
+              }
             >
               <div className="font-semibold text-white mb-1">{activeDay.day}</div>
               <div className="flex justify-between gap-3 text-slate-300">
@@ -772,6 +835,7 @@ const PityDistributionCard: React.FC<{
   emptyHint?: string;
 }> = ({ rarity, maxPity, counts, totalDrops, subtitleSuffix, switcherSlot, emptyHint }) => {
   const [hoverPity, setHoverPity] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
 
   const isFive = rarity === 5;
   const barColor = isFive ? '#facc15' : '#c084fc';
@@ -880,6 +944,8 @@ const PityDistributionCard: React.FC<{
   const barRx = isFive ? Math.min(2.5, barW / 2) : 6;
   const activeBar = hoverPity !== null ? bars.arr[hoverPity - 1] : null;
   const activeX = hoverPity !== null ? padL + (hoverPity - 0.5) * stepW : 0;
+  const activeTooltipPos =
+    hoverPity !== null ? svgXToContainerPos(svgRef.current, activeX, W, H) : null;
 
   return (
     <section className="sp-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
@@ -915,14 +981,15 @@ const PityDistributionCard: React.FC<{
       ) : (
         <div className="relative select-none">
           <svg
+            ref={svgRef}
             viewBox={`0 0 ${W} ${H}`}
             className="w-full h-[205px] sm:h-[220px] overflow-visible"
             onMouseLeave={() => setHoverPity(null)}
             onMouseMove={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const relX = ((e.clientX - rect.left) / rect.width) * W;
+              const relX = clientToSvgX(e.currentTarget, e.clientX, e.clientY, W, H);
               const idx = Math.floor((relX - padL) / stepW);
               if (idx >= 0 && idx < maxPity) setHoverPity(idx + 1);
+              else setHoverPity(null);
             }}
           >
             {/* Horizontal gridlines */}
@@ -1022,10 +1089,20 @@ const PityDistributionCard: React.FC<{
               className={`pointer-events-none absolute top-2 z-20 rounded-xl bg-[#090c13]/95 backdrop-blur-md border px-3 py-2 shadow-2xl text-xs font-mono-num min-w-[152px] ${
                 isFive ? 'border-amber-400/45' : 'border-purple-400/45'
               }`}
-              style={{
-                left: activeX > W * 0.62 ? undefined : `min(calc(${(activeX / W) * 100}% + 10px), calc(100% - 166px))`,
-                right: activeX > W * 0.62 ? `min(calc(${((W - activeX) / W) * 100}% + 10px), calc(100% - 166px))` : undefined,
-              }}
+              style={
+                activeTooltipPos
+                  ? activeTooltipPos.px > activeTooltipPos.width * 0.62
+                    ? {
+                        right: `${Math.max(8, Math.min(activeTooltipPos.width - 166, activeTooltipPos.width - activeTooltipPos.px + 10))}px`,
+                      }
+                    : {
+                        left: `${Math.max(8, Math.min(activeTooltipPos.width - 166, activeTooltipPos.px + 10))}px`,
+                      }
+                  : {
+                      left: activeX > W * 0.62 ? undefined : `min(calc(${(activeX / W) * 100}% + 10px), calc(100% - 166px))`,
+                      right: activeX > W * 0.62 ? `min(calc(${((W - activeX) / W) * 100}% + 10px), calc(100% - 166px))` : undefined,
+                    }
+              }
             >
               <div className="font-semibold text-white mb-1">
                 Pity {activeBar.pity}
