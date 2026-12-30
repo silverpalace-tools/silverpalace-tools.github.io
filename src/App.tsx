@@ -153,6 +153,8 @@ function makeDefaultBuild(char: CharacterDef): BuildConfig {
     subDefPct: 0,
     subCritRate: 0,
     subCritDmg: 0,
+    subAbnCritRate: 0,
+    subAbnCritDmg: 0,
     subElemDmg: 0,
     subAllDmg: 0,
     subSkillDmg: 0,
@@ -163,6 +165,8 @@ function makeDefaultBuild(char: CharacterDef): BuildConfig {
     buffAtkPct: 0,
     buffCritRate: 0,
     buffCritDmg: 0,
+    buffAbnCritRate: 0,
+    buffAbnCritDmg: 0,
     buffDmgBonus: 0,
     buffSkillMvBonus: 0,
     buffFinalDmg: 0,
@@ -172,6 +176,8 @@ function makeDefaultBuild(char: CharacterDef): BuildConfig {
     overrideDef: '',
     overrideCritRate: '',
     overrideCritDmg: '',
+    overrideAbnCritRate: '',
+    overrideAbnCritDmg: '',
   };
 }
 
@@ -1166,6 +1172,8 @@ export default function App() {
                         overrideDef: '',
                         overrideCritRate: '',
                         overrideCritDmg: '',
+                        overrideAbnCritRate: '',
+                        overrideAbnCritDmg: '',
                       })
                     }
                   />

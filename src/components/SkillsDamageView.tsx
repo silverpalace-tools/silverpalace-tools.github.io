@@ -393,7 +393,7 @@ export const SkillsDamageView: React.FC<Props> = ({
           </div>
 
           {/* Live Computed Combat Stats Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {[
               {
                 label: 'Final ATK',
@@ -416,21 +416,29 @@ export const SkillsDamageView: React.FC<Props> = ({
               {
                 label: 'CRIT Rate',
                 val: `${(Math.min(1, Math.max(0, stats.critRate)) * 100).toFixed(2)}%`,
-                sub: stats.abnCritRate > 0.05 ? `Res ${(stats.abnCritRate * 100).toFixed(1)}%` : '',
+                sub: '',
                 accent: 'text-amber-300',
               },
               {
                 label: 'CRIT DMG',
                 val: `${(stats.critDmg * 100).toFixed(2)}%`,
-                sub: [
+                sub:
                   stats.chargeCritDmgBonus > 0
                     ? `Chg +${(stats.chargeCritDmgBonus * 100).toFixed(1)}%`
                     : '',
-                  stats.abnCritDmg > 0.5 ? `Res ${(stats.abnCritDmg * 100).toFixed(1)}%` : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
                 accent: 'text-[#f3d99d]',
+              },
+              {
+                label: 'Res CRIT Rate',
+                val: `${(Math.min(1, Math.max(0, stats.abnCritRate)) * 100).toFixed(2)}%`,
+                sub: 'Elemental Resonance',
+                accent: 'text-violet-300',
+              },
+              {
+                label: 'Res CRIT DMG',
+                val: `${(stats.abnCritDmg * 100).toFixed(2)}%`,
+                sub: 'Resonance Multiplier',
+                accent: 'text-purple-300',
               },
               {
                 label: `${character.elementName} DMG`,

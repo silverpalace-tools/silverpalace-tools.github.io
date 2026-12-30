@@ -1107,6 +1107,8 @@ export const WikiView: React.FC<Props> = ({
         const def = Math.floor((selectedChar.baseStats.DEF * scale.def) / 10000);
         const critRate = (selectedChar.baseStats.ATK_CriticalChance || 500) / 100;
         const critDmg = (selectedChar.baseStats.ATK_CriticalDamage || 5000) / 100;
+        const abnCritRate = (selectedChar.baseStats.ATK_Abn_CriticalChance || 500) / 100;
+        const abnCritDmg = (selectedChar.baseStats.ATK_Abn_CriticalDamage || 5000) / 100;
         const breakExploit = selectedChar.baseStats.ATK_Pursue_BreakDEF || 0;
         const nonBreakDmg = (selectedChar.baseStats.ATK_NonBreakDamage || 0) / 100;
         const rec = CHARACTER_RECOMMENDATIONS[selectedChar.id];
@@ -1310,6 +1312,9 @@ export const WikiView: React.FC<Props> = ({
                     <div className="text-[10px] uppercase text-slate-400">CR / CDMG</div>
                     <div className="text-sm font-mono font-bold text-slate-100 mt-1">
                       {critRate.toFixed(1)}% / {critDmg.toFixed(0)}%
+                    </div>
+                    <div className="text-[10px] font-mono text-violet-300 mt-0.5">
+                      Res {abnCritRate.toFixed(1)}% / {abnCritDmg.toFixed(0)}%
                     </div>
                   </div>
                   <div className="rounded-xl bg-black/25 border border-white/8 p-2.5">

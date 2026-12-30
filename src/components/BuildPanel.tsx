@@ -351,7 +351,9 @@ export const BuildPanel: React.FC<Props> = ({
     build.overrideHp !== '' ||
     build.overrideDef !== '' ||
     build.overrideCritRate !== '' ||
-    build.overrideCritDmg !== '';
+    build.overrideCritDmg !== '' ||
+    (build.overrideAbnCritRate ?? '') !== '' ||
+    (build.overrideAbnCritDmg ?? '') !== '';
 
   return (
     <section className="sp-panel rounded-2xl p-4 flex flex-col gap-3.5">
@@ -1571,6 +1573,8 @@ export const BuildPanel: React.FC<Props> = ({
                   ['subAtkPct', 'ATK %'],
                   ['subCritRate', 'CRIT Rate %'],
                   ['subCritDmg', 'CRIT DMG %'],
+                  ['subAbnCritRate', 'Res CRIT Rate %'],
+                  ['subAbnCritDmg', 'Res CRIT DMG %'],
                   ['subElemDmg', `${character.elementName} DMG %`],
                   ['subAllDmg', 'All DMG %'],
                   ['subSkillDmg', 'Skill DMG %'],
@@ -1588,7 +1592,7 @@ export const BuildPanel: React.FC<Props> = ({
                   <input
                     type="number"
                     step="0.5"
-                    value={build[field]}
+                    value={build[field] ?? 0}
                     onChange={(e) => onChange({ [field]: Number(e.target.value) || 0 })}
                     className="sp-input px-2 py-1 text-xs font-mono-num"
                   />
@@ -1608,6 +1612,8 @@ export const BuildPanel: React.FC<Props> = ({
                   ['buffAtkPct', 'Buff ATK %'],
                   ['buffCritRate', 'Buff CRIT Rate %'],
                   ['buffCritDmg', 'Buff CRIT DMG %'],
+                  ['buffAbnCritRate', 'Buff Res CRIT %'],
+                  ['buffAbnCritDmg', 'Buff Res CDMG %'],
                   ['buffDmgBonus', 'Buff DMG %'],
                   ['buffSkillMvBonus', 'Skill MV Bonus %'],
                   ['buffFinalDmg', 'Final DMG %'],
@@ -1618,7 +1624,7 @@ export const BuildPanel: React.FC<Props> = ({
                   <input
                     type="number"
                     step="1"
-                    value={build[field]}
+                    value={build[field] ?? 0}
                     onChange={(e) => onChange({ [field]: Number(e.target.value) || 0 })}
                     className="sp-input px-2 py-1 text-xs font-mono-num"
                   />
@@ -1657,6 +1663,8 @@ export const BuildPanel: React.FC<Props> = ({
                   ['overrideDef', 'Final DEF'],
                   ['overrideCritRate', 'CRIT Rate %'],
                   ['overrideCritDmg', 'CRIT DMG %'],
+                  ['overrideAbnCritRate', 'Res CRIT Rate %'],
+                  ['overrideAbnCritDmg', 'Res CRIT DMG %'],
                 ] as const
               ).map(([field, label]) => (
                 <label key={field} className="flex flex-col gap-0.5">
@@ -1664,7 +1672,7 @@ export const BuildPanel: React.FC<Props> = ({
                   <input
                     type="number"
                     placeholder="Auto"
-                    value={build[field]}
+                    value={build[field] ?? ''}
                     onChange={(e) => onChange({ [field]: e.target.value })}
                     className="sp-input px-2 py-1 text-xs font-mono-num"
                   />

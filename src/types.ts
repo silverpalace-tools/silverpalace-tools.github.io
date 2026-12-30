@@ -411,6 +411,8 @@ export interface BuildConfig {
   subDefPct: number;
   subCritRate: number;
   subCritDmg: number;
+  subAbnCritRate?: number;
+  subAbnCritDmg?: number;
   subElemDmg: number;
   subAllDmg: number;
   subSkillDmg: number;
@@ -422,6 +424,8 @@ export interface BuildConfig {
   buffAtkPct: number;
   buffCritRate: number;
   buffCritDmg: number;
+  buffAbnCritRate?: number;
+  buffAbnCritDmg?: number;
   buffDmgBonus: number;
   buffSkillMvBonus: number;
   buffFinalDmg: number;
@@ -432,6 +436,8 @@ export interface BuildConfig {
   overrideDef: string;
   overrideCritRate: string;
   overrideCritDmg: string;
+  overrideAbnCritRate?: string;
+  overrideAbnCritDmg?: string;
 }
 
 export interface EnemyState {
@@ -450,6 +456,7 @@ export interface TeamBuffEffects {
   atkPct?: number;
   critRate?: number;
   critDmg?: number;
+  abnCritRate?: number;
   abnCritDmg?: number;
   allDmg?: number;
   elemDmg?: number;

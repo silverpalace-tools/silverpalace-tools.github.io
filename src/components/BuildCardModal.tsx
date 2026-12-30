@@ -845,6 +845,16 @@ export const BuildCardModal: React.FC<BuildCardModalProps> = ({
           color: '#f472b6',
         },
         {
+          label: 'Resonance CRIT',
+          value: `${(stats.abnCritRate * 100).toFixed(1)}%`,
+          color: '#c084fc',
+        },
+        {
+          label: 'Resonance CRIT DMG',
+          value: `${(stats.abnCritDmg * 100).toFixed(1)}%`,
+          color: '#a78bfa',
+        },
+        {
           label: `${character.elementName} DMG Bonus`,
           value: `${(elemDmgTotal * 100).toFixed(1)}%`,
           color: accent,
@@ -852,35 +862,35 @@ export const BuildCardModal: React.FC<BuildCardModalProps> = ({
         },
       ];
 
-      const rowStep = 52;
+      const rowStep = 41;
       statRows.forEach((row, i) => {
-        const ry = 82 + i * rowStep;
+        const ry = 74 + i * rowStep;
         if (i % 2 === 0) {
-          roundRect(ctx, C_X + 14, ry - 2, C_W - 28, rowStep - 6, 9);
+          roundRect(ctx, C_X + 14, ry - 2, C_W - 28, rowStep - 5, 8);
           ctx.fillStyle = 'rgba(255,255,255,0.038)';
           ctx.fill();
         }
-        const textCenterY = ry + (rowStep - 6) * 0.48;
+        const textCenterY = ry + (rowStep - 5) * 0.48;
         if (row.icon) {
-          ctx.drawImage(row.icon, C_X + 24, textCenterY - 9, 18, 18);
+          ctx.drawImage(row.icon, C_X + 24, textCenterY - 8, 16, 16);
         }
-        ctx.font = '600 14px Inter, system-ui, sans-serif';
+        ctx.font = '600 13.5px Inter, system-ui, sans-serif';
         ctx.fillStyle = '#cbd5e1';
-        ctx.fillText(row.label, C_X + (row.icon ? 48 : 24), textCenterY);
+        ctx.fillText(row.label, C_X + (row.icon ? 46 : 24), textCenterY);
 
         ctx.textAlign = 'right';
-        ctx.font = '700 17.5px "JetBrains Mono", monospace';
+        ctx.font = '700 16px "JetBrains Mono", monospace';
         ctx.fillStyle = row.color;
         ctx.fillText(
           row.value,
           C_X + C_W - 24,
-          row.sub ? ry + (rowStep - 6) * 0.34 : textCenterY
+          row.sub ? ry + (rowStep - 5) * 0.34 : textCenterY
         );
 
         if (row.sub) {
-          ctx.font = '500 10.5px "JetBrains Mono", monospace';
+          ctx.font = '500 10px "JetBrains Mono", monospace';
           ctx.fillStyle = '#64748b';
-          ctx.fillText(row.sub, C_X + C_W - 24, ry + (rowStep - 6) * 0.74);
+          ctx.fillText(row.sub, C_X + C_W - 24, ry + (rowStep - 5) * 0.78);
         }
         ctx.textAlign = 'left';
       });

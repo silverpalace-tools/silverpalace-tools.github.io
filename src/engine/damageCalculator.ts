@@ -283,6 +283,7 @@ export function aggregateTeamBuffsForChar(
   let atkPct = 0;
   let critRate = 0;
   let critDmg = 0;
+  let abnCritRate = 0;
   let abnCritDmg = 0;
   let allDmg = 0;
   let elemDmg = 0;
@@ -304,6 +305,7 @@ export function aggregateTeamBuffsForChar(
     atkPct += tb.effects.atkPct || 0;
     critRate += tb.effects.critRate || 0;
     critDmg += tb.effects.critDmg || 0;
+    abnCritRate += tb.effects.abnCritRate || 0;
     abnCritDmg += tb.effects.abnCritDmg || 0;
     allDmg += tb.effects.allDmg || 0;
     elemDmg += tb.effects.elemDmg || 0;
@@ -314,6 +316,7 @@ export function aggregateTeamBuffsForChar(
     atkPct,
     critRate,
     critDmg,
+    abnCritRate,
     abnCritDmg,
     allDmg,
     elemDmg,
@@ -660,6 +663,10 @@ export function computeCharacterStats(
   const parsedOvDef = build.overrideDef.trim() !== '' ? Number(build.overrideDef) : NaN;
   const parsedOvCr = build.overrideCritRate.trim() !== '' ? Number(build.overrideCritRate) : NaN;
   const parsedOvCd = build.overrideCritDmg.trim() !== '' ? Number(build.overrideCritDmg) : NaN;
+  const parsedOvAbnCr =
+    (build.overrideAbnCritRate ?? '').trim() !== '' ? Number(build.overrideAbnCritRate) : NaN;
+  const parsedOvAbnCd =
+    (build.overrideAbnCritDmg ?? '').trim() !== '' ? Number(build.overrideAbnCritDmg) : NaN;
 
   const finalAtk = Number.isFinite(parsedOvAtk) ? parsedOvAtk : calcFinalAtk;
   const finalHp = Number.isFinite(parsedOvHp) ? parsedOvHp : calcFinalHp;
@@ -675,12 +682,15 @@ export function computeCharacterStats(
   const critRate = Number.isFinite(parsedOvCr) ? parsedOvCr / 100 : rawCritRate;
   const critDmg = Number.isFinite(parsedOvCd) ? parsedOvCd / 100 : rawCritDmg;
 
-  const abnCritRate =
+  const rawAbnCritRate =
     (bag.ATK_Abn_CriticalChance || 0) / 10000 +
-    (build.subCritRate + build.buffCritRate + tb.critRate) / 100;
-  const abnCritDmg =
+    ((build.subAbnCritRate || 0) + (build.buffAbnCritRate || 0) + tb.abnCritRate) / 100;
+  const rawAbnCritDmg =
     (bag.ATK_Abn_CriticalDamage || 0) / 10000 +
-    (build.subCritDmg + build.buffCritDmg + tb.critDmg + tb.abnCritDmg) / 100;
+    ((build.subAbnCritDmg || 0) + (build.buffAbnCritDmg || 0) + tb.abnCritDmg) / 100;
+
+  const abnCritRate = Number.isFinite(parsedOvAbnCr) ? parsedOvAbnCr / 100 : rawAbnCritRate;
+  const abnCritDmg = Number.isFinite(parsedOvAbnCd) ? parsedOvAbnCd / 100 : rawAbnCritDmg;
   const enemyDmgTakenBonus = catalystEnemyDmgTaken + tb.enemyDmgTaken / 100;
 
   const elementDmg: Record<ElementKey, number> = {
