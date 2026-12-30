@@ -67,6 +67,7 @@ import { BuildCardModal } from './components/BuildCardModal';
 import { PullTrackerView } from './components/PullTrackerView';
 import { SiteFooter } from './components/SiteFooter';
 import type { MapFocusTarget } from './components/InteractiveMapView';
+import type { WikiCharTab, WikiFocusTarget, WikiSection } from './components/WikiView';
 import type { MapJumpTarget } from './engine/ascensionPlanner';
 
 const InteractiveMapView = lazy(() =>
@@ -209,10 +210,43 @@ function readSharedPinFromUrl(): string | null {
   return null;
 }
 
+const VALID_WIKI_SECTIONS = new Set<WikiSection>([
+  'characters',
+  'motives',
+  'epiphanies',
+  'suits',
+  'enemies',
+  'quests',
+]);
+const VALID_WIKI_CHAR_TABS = new Set<WikiCharTab>(['bis', 'skills', 'methods', 'constellations']);
+
+function readSharedWikiFromUrl(): WikiFocusTarget | null {
+  if (typeof window === 'undefined') return null;
+  let params = new URLSearchParams(window.location.search);
+  let rawSec = params.get('wiki');
+  if (!rawSec) {
+    const h = window.location.hash;
+    const qIdx = h.indexOf('?');
+    if (qIdx >= 0) {
+      params = new URLSearchParams(h.slice(qIdx + 1));
+      rawSec = params.get('wiki');
+    }
+  }
+  if (!rawSec) return null;
+  const sec = rawSec.toLowerCase() as WikiSection;
+  if (!VALID_WIKI_SECTIONS.has(sec)) return null;
+  const rawId = params.get('id');
+  const parsedId = rawId && /^\d+$/.test(rawId) ? Number(rawId) : undefined;
+  const rawTab = params.get('tab')?.toLowerCase() as WikiCharTab | undefined;
+  const charTab = rawTab && VALID_WIKI_CHAR_TABS.has(rawTab) ? rawTab : undefined;
+  return { section: sec, itemId: parsedId, charTab, nonce: Date.now() };
+}
+
 export default function App() {
   const [activeTool, setActiveTool] = useState<ToolPage>(() => {
     if (typeof window !== 'undefined') {
       if (readSharedPinFromUrl()) return 'map';
+      if (readSharedWikiFromUrl()) return 'wiki';
       const h = window.location.hash.toLowerCase();
       if (h.includes('card')) return 'buildcard';
       if (h.includes('plan') || h.includes('ascen')) return 'planner';
@@ -232,12 +266,22 @@ export default function App() {
     return { pinId: sharedPin, keepFilters: true, nonce: Date.now() };
   });
 
+  const [wikiFocusTarget, setWikiFocusTarget] = useState<WikiFocusTarget | null>(() =>
+    readSharedWikiFromUrl()
+  );
+
   useEffect(() => {
     const onHash = () => {
       const sharedPin = readSharedPinFromUrl();
       if (sharedPin) {
         setMapFocusTarget({ pinId: sharedPin, keepFilters: true, nonce: Date.now() });
         setActiveTool('map');
+        return;
+      }
+      const sharedWiki = readSharedWikiFromUrl();
+      if (sharedWiki) {
+        setWikiFocusTarget(sharedWiki);
+        setActiveTool('wiki');
         return;
       }
       const h = window.location.hash.toLowerCase();
@@ -279,6 +323,11 @@ export default function App() {
       const url = new URL(window.location.href);
       if (page !== 'map') {
         url.searchParams.delete('pin');
+      }
+      if (page !== 'wiki') {
+        url.searchParams.delete('wiki');
+        url.searchParams.delete('id');
+        url.searchParams.delete('tab');
       }
       url.hash = hash;
       window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
@@ -978,6 +1027,7 @@ export default function App() {
                 suits={suits}
                 enemies={enemies}
                 meta={meta}
+                focusTarget={wikiFocusTarget}
                 onOpenCharInCalc={(cid) => {
                   handleSelectFromRoster(cid);
                   switchTool('calculator');

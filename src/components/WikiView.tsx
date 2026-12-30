@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Award,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -11,6 +12,7 @@ import {
   MapPin,
   ScrollText,
   Search,
+  Share2,
   Shield,
   Skull,
   Sparkles,
@@ -46,7 +48,15 @@ import {
 } from '../data/wikiRecommendations';
 import { IconDropdown, type IconDropdownOption } from './IconDropdown';
 
-type WikiSection = 'characters' | 'motives' | 'epiphanies' | 'suits' | 'enemies' | 'quests';
+export type WikiSection = 'characters' | 'motives' | 'epiphanies' | 'suits' | 'enemies' | 'quests';
+export type WikiCharTab = 'bis' | 'skills' | 'methods' | 'constellations';
+
+export interface WikiFocusTarget {
+  section: WikiSection;
+  itemId?: number;
+  charTab?: WikiCharTab;
+  nonce: number;
+}
 
 interface QuestCategoryDef {
   id: string;
@@ -112,6 +122,7 @@ interface Props {
   suits: SubSuitDef[];
   enemies: EnemyDef[];
   meta: GameMeta;
+  focusTarget?: WikiFocusTarget | null;
   onOpenCharInCalc: (charId: number) => void;
   onApplyBisLoadoutInCalc: (
     charId: number,
@@ -347,6 +358,7 @@ export const WikiView: React.FC<Props> = ({
   suits,
   enemies,
   meta,
+  focusTarget,
   onOpenCharInCalc,
   onApplyBisLoadoutInCalc,
   onEquipMotiveInCalc,
@@ -356,6 +368,8 @@ export const WikiView: React.FC<Props> = ({
 }) => {
   const [section, setSection] = useState<WikiSection>('characters');
   const [query, setQuery] = useState('');
+  const [copiedShareKey, setCopiedShareKey] = useState<string | null>(null);
+  const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
 
   // Characters state
   const [charElemFilter, setCharElemFilter] = useState<number | null>(null);
@@ -364,9 +378,7 @@ export const WikiView: React.FC<Props> = ({
   const [selectedCharId, setSelectedCharId] = useState<number | null>(null);
   const [charInspectLv, setCharInspectLv] = useState<number>(80);
   const [charSkillLv, setCharSkillLv] = useState<number>(10);
-  const [charDetailTab, setCharDetailTab] = useState<
-    'bis' | 'skills' | 'methods' | 'constellations'
-  >('bis');
+  const [charDetailTab, setCharDetailTab] = useState<WikiCharTab>('bis');
 
   // Motives state
   const [motiveRarity, setMotiveRarity] = useState<number | null>(null);
@@ -413,6 +425,98 @@ export const WikiView: React.FC<Props> = ({
       return next;
     });
   };
+
+  // Build and copy a direct shareable URL for any Wiki section or specific item
+  const copyWikiShareLink = (
+    targetSection: WikiSection,
+    itemId?: number,
+    charTab?: WikiCharTab,
+    feedbackKey?: string
+  ) => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('pin');
+    url.searchParams.set('wiki', targetSection);
+    if (itemId != null) {
+      url.searchParams.set('id', String(itemId));
+    } else {
+      url.searchParams.delete('id');
+    }
+    if (targetSection === 'characters' && itemId != null && charTab && charTab !== 'bis') {
+      url.searchParams.set('tab', charTab);
+    } else {
+      url.searchParams.delete('tab');
+    }
+    url.hash = '#wiki';
+    navigator.clipboard?.writeText(url.toString()).catch(() => undefined);
+    const key = feedbackKey ?? `${targetSection}:${itemId ?? 'page'}`;
+    setCopiedShareKey(key);
+    window.setTimeout(() => {
+      setCopiedShareKey((cur) => (cur === key ? null : cur));
+    }, 2000);
+  };
+
+  // Apply external shared URL focusTarget (?wiki=<section>&id=<id>&tab=<tab>#wiki)
+  useEffect(() => {
+    if (!focusTarget) return;
+    const { section: targetSec, itemId, charTab } = focusTarget;
+    setSection(targetSec);
+    setQuery('');
+
+    if (targetSec === 'characters') {
+      setCharElemFilter(null);
+      setCharRarityFilter(null);
+      setCharIdentityFilter(null);
+      if (itemId != null && characters.some((c) => c.id === itemId)) {
+        setSelectedCharId(itemId);
+        setCharDetailTab(charTab ?? 'bis');
+      } else {
+        setSelectedCharId(null);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    setSelectedCharId(null);
+    if (itemId == null) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // Reset section-specific filters so the shared entry is always visible
+    if (targetSec === 'motives') {
+      setMotiveRarity(null);
+      setMotiveIdentity(null);
+    } else if (targetSec === 'epiphanies') {
+      setEpiphanyMainFilter('ALL');
+    } else if (targetSec === 'enemies') {
+      setEnemyTier('ALL');
+    } else if (targetSec === 'quests') {
+      setQuestGroup('ALL');
+      setQuestCat('ALL');
+      setQuestRewardsOnly(false);
+      setQuestHideDone(false);
+      setExpandedQuestId(itemId);
+      const qIdx = QUESTS_DATA.quests.findIndex((qu) => qu.id === itemId);
+      if (qIdx >= 0) {
+        setQuestVisibleLimit((prev) => Math.max(prev, qIdx + 12));
+      }
+    }
+
+    const hlKey = `${targetSec}:${itemId}`;
+    setHighlightedKey(hlKey);
+    const scrollTimer = window.setTimeout(() => {
+      const el = document.getElementById(`wiki-item-${targetSec}-${itemId}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+    const clearTimer = window.setTimeout(() => {
+      setHighlightedKey((cur) => (cur === hlKey ? null : cur));
+    }, 4500);
+    return () => {
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [focusTarget, characters]);
 
   const q = query.trim().toLowerCase();
 
@@ -708,25 +812,51 @@ export const WikiView: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Search Bar */}
-          <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search ${section}, stats, or character names...`}
-              className="w-full pl-9 pr-8 py-2 rounded-xl bg-white/[0.05] border border-white/10 focus:border-[#d4af68]/60 text-xs text-slate-100 placeholder:text-slate-500 outline-none"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+          {/* Search Bar + Share Current Page */}
+          <div className="flex items-center gap-2 w-full md:w-auto">
+            <div className="relative flex-1 md:w-72">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`Search ${section}, stats, or character names...`}
+                className="w-full pl-9 pr-8 py-2 rounded-xl bg-white/[0.05] border border-white/10 focus:border-[#d4af68]/60 text-xs text-slate-100 placeholder:text-slate-500 outline-none"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                copyWikiShareLink(
+                  section,
+                  section === 'characters' && selectedCharId != null ? selectedCharId : undefined,
+                  section === 'characters' && selectedCharId != null ? charDetailTab : undefined,
+                  'header'
+                )
+              }
+              title="Copy shareable link to this Wiki page"
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition shrink-0 ${
+                copiedShareKey === 'header'
+                  ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
+                  : 'bg-white/[0.05] hover:bg-sky-500/15 text-slate-200 hover:text-sky-200 border-white/12 hover:border-sky-400/45'
+              }`}
+            >
+              {copiedShareKey === 'header' ? (
+                <Check className="w-3.5 h-3.5 text-emerald-300" />
+              ) : (
+                <Share2 className="w-3.5 h-3.5 text-sky-300" />
+              )}
+              <span>{copiedShareKey === 'header' ? 'Link Copied!' : 'Share'}</span>
+            </button>
           </div>
         </div>
 
@@ -993,6 +1123,32 @@ export const WikiView: React.FC<Props> = ({
                 Back to Characters
               </button>
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    copyWikiShareLink(
+                      'characters',
+                      selectedChar.id,
+                      charDetailTab,
+                      `char-detail:${selectedChar.id}`
+                    )
+                  }
+                  title={`Copy shareable link to ${selectedChar.name}'s page`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    copiedShareKey === `char-detail:${selectedChar.id}`
+                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
+                      : 'bg-white/[0.05] hover:bg-sky-500/15 text-slate-200 hover:text-sky-200 border-white/12 hover:border-sky-400/45'
+                  }`}
+                >
+                  {copiedShareKey === `char-detail:${selectedChar.id}` ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-300" />
+                  ) : (
+                    <Share2 className="w-3.5 h-3.5 text-sky-300" />
+                  )}
+                  <span>
+                    {copiedShareKey === `char-detail:${selectedChar.id}` ? 'Link Copied!' : 'Share'}
+                  </span>
+                </button>
                 {rec && (
                   <button
                     type="button"
@@ -1752,8 +1908,16 @@ export const WikiView: React.FC<Props> = ({
               const scaledSubVal = m.subStatValue * refSubScale;
               const bestOn = getBestCharsForMotive(m.id);
 
+              const isHighlighted = highlightedKey === `motives:${m.id}`;
+              const shareKey = `motives:${m.id}`;
               return (
-                <div key={m.id} className="sp-panel rounded-2xl p-4 flex flex-col gap-3">
+                <div
+                  key={m.id}
+                  id={`wiki-item-motives-${m.id}`}
+                  className={`sp-panel rounded-2xl p-4 flex flex-col gap-3 transition ${
+                    isHighlighted ? 'ring-2 ring-[#f3d99d] border-[#d4af68]/70 shadow-lg shadow-[#d4af68]/15' : ''
+                  }`}
+                >
                   <div className="flex items-start gap-3">
                     <div className="w-14 h-14 rounded-xl bg-[#0c1018] border border-white/15 flex items-center justify-center shrink-0 overflow-hidden">
                       <img
@@ -1818,7 +1982,24 @@ export const WikiView: React.FC<Props> = ({
 
                   {renderBestOnChips(bestOn)}
 
-                  <div className="flex justify-end">
+                  <div className="flex justify-end items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => copyWikiShareLink('motives', m.id, undefined, shareKey)}
+                      title={`Copy direct link to ${m.name}`}
+                      className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                        copiedShareKey === shareKey
+                          ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
+                          : 'bg-white/5 hover:bg-sky-500/15 text-slate-300 hover:text-sky-200 border-white/10 hover:border-sky-400/40'
+                      }`}
+                    >
+                      {copiedShareKey === shareKey ? (
+                        <Check className="w-3 h-3 text-emerald-300" />
+                      ) : (
+                        <Share2 className="w-3 h-3 text-sky-300" />
+                      )}
+                      <span>{copiedShareKey === shareKey ? 'Copied!' : 'Share'}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => onEquipMotiveInCalc(m.id)}
@@ -1901,8 +2082,16 @@ export const WikiView: React.FC<Props> = ({
               const subVal = ((subStat?.baseValue || 0) * refScale) / 10000;
               const bestOn = getBestCharsForEpiphany(ep.id);
 
+              const isHighlighted = highlightedKey === `epiphanies:${ep.id}`;
+              const shareKey = `epiphanies:${ep.id}`;
               return (
-                <div key={ep.id} className="sp-panel rounded-2xl p-4 flex flex-col gap-3">
+                <div
+                  key={ep.id}
+                  id={`wiki-item-epiphanies-${ep.id}`}
+                  className={`sp-panel rounded-2xl p-4 flex flex-col gap-3 transition ${
+                    isHighlighted ? 'ring-2 ring-[#f3d99d] border-[#d4af68]/70 shadow-lg shadow-[#d4af68]/15' : ''
+                  }`}
+                >
                   <div className="flex items-start gap-3">
                     <div className="w-14 h-14 rounded-xl bg-[#0c1018] border border-white/15 flex items-center justify-center shrink-0 overflow-hidden">
                       <img
@@ -1939,7 +2128,24 @@ export const WikiView: React.FC<Props> = ({
 
                   {renderBestOnChips(bestOn)}
 
-                  <div className="flex justify-end">
+                  <div className="flex justify-end items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => copyWikiShareLink('epiphanies', ep.id, undefined, shareKey)}
+                      title={`Copy direct link to ${ep.name}`}
+                      className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                        copiedShareKey === shareKey
+                          ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
+                          : 'bg-white/5 hover:bg-sky-500/15 text-slate-300 hover:text-sky-200 border-white/10 hover:border-sky-400/40'
+                      }`}
+                    >
+                      {copiedShareKey === shareKey ? (
+                        <Check className="w-3 h-3 text-emerald-300" />
+                      ) : (
+                        <Share2 className="w-3 h-3 text-sky-300" />
+                      )}
+                      <span>{copiedShareKey === shareKey ? 'Copied!' : 'Share'}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => onEquipEpiphanyInCalc(ep.id)}
@@ -2020,8 +2226,16 @@ export const WikiView: React.FC<Props> = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             {filteredSuits.map((suit) => {
               const bestOn = getBestCharsForSuit(suit.id);
+              const isHighlighted = highlightedKey === `suits:${suit.id}`;
+              const shareKey = `suits:${suit.id}`;
               return (
-                <div key={suit.id} className="sp-panel rounded-2xl p-4 space-y-3">
+                <div
+                  key={suit.id}
+                  id={`wiki-item-suits-${suit.id}`}
+                  className={`sp-panel rounded-2xl p-4 space-y-3 transition ${
+                    isHighlighted ? 'ring-2 ring-[#f3d99d] border-[#d4af68]/70 shadow-lg shadow-[#d4af68]/15' : ''
+                  }`}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
                       <div className="w-12 h-12 rounded-xl bg-[#0c1018] border border-white/15 flex items-center justify-center shrink-0">
@@ -2037,14 +2251,35 @@ export const WikiView: React.FC<Props> = ({
                         <FormattedGameText text={suit.desc} />
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onEquipSuitInCalc(suit.id)}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-[#d4af68]/20 text-slate-300 hover:text-[#f3d99d] border border-white/10 hover:border-[#d4af68]/40 transition shrink-0"
-                    >
-                      <span>Equip 4pc</span>
-                      <ArrowUpRight className="w-3 h-3" />
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => copyWikiShareLink('suits', suit.id, undefined, shareKey)}
+                        title={`Copy direct link to ${suit.name}`}
+                        className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                          copiedShareKey === shareKey
+                            ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
+                            : 'bg-white/5 hover:bg-sky-500/15 text-slate-300 hover:text-sky-200 border-white/10 hover:border-sky-400/40'
+                        }`}
+                      >
+                        {copiedShareKey === shareKey ? (
+                          <Check className="w-3 h-3 text-emerald-300" />
+                        ) : (
+                          <Share2 className="w-3 h-3 text-sky-300" />
+                        )}
+                        <span className="hidden sm:inline">
+                          {copiedShareKey === shareKey ? 'Copied!' : 'Share'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onEquipSuitInCalc(suit.id)}
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-[#d4af68]/20 text-slate-300 hover:text-[#f3d99d] border border-white/10 hover:border-[#d4af68]/40 transition shrink-0"
+                      >
+                        <span>Equip 4pc</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -2161,8 +2396,18 @@ export const WikiView: React.FC<Props> = ({
                   {filteredEnemies.map((en) => {
                     const defVal = Math.round(getEnemyDefAtLevel(meta, en, enemyLv));
                     const hpVal = getEnemyHpAtLevel(meta, en, enemyLv);
+                    const isHighlighted = highlightedKey === `enemies:${en.id}`;
+                    const shareKey = `enemies:${en.id}`;
                     return (
-                      <tr key={en.id} className="hover:bg-white/[0.03] transition">
+                      <tr
+                        key={en.id}
+                        id={`wiki-item-enemies-${en.id}`}
+                        className={`transition ${
+                          isHighlighted
+                            ? 'bg-[#d4af68]/18 ring-1 ring-inset ring-[#f3d99d]/70'
+                            : 'hover:bg-white/[0.03]'
+                        }`}
+                      >
                         <td className="px-3.5 py-2.5">
                           <div className="flex items-center gap-2.5 min-w-[180px]">
                             {en.icon && (
@@ -2230,14 +2475,32 @@ export const WikiView: React.FC<Props> = ({
                           );
                         })}
                         <td className="px-3 py-2.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => onOpenEnemyInCalc(en.id, enemyLv)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-[#d4af68]/20 text-slate-300 hover:text-[#f3d99d] border border-white/10 hover:border-[#d4af68]/40 transition whitespace-nowrap"
-                          >
-                            <span>Test</span>
-                            <ArrowUpRight className="w-3 h-3" />
-                          </button>
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => copyWikiShareLink('enemies', en.id, undefined, shareKey)}
+                              title={`Copy direct link to ${en.name}`}
+                              className={`inline-flex items-center justify-center p-1.5 rounded-lg border transition ${
+                                copiedShareKey === shareKey
+                                  ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
+                                  : 'bg-white/5 hover:bg-sky-500/15 text-slate-300 hover:text-sky-200 border-white/10 hover:border-sky-400/40'
+                              }`}
+                            >
+                              {copiedShareKey === shareKey ? (
+                                <Check className="w-3 h-3 text-emerald-300" />
+                              ) : (
+                                <Share2 className="w-3 h-3 text-sky-300" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onOpenEnemyInCalc(en.id, enemyLv)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-[#d4af68]/20 text-slate-300 hover:text-[#f3d99d] border border-white/10 hover:border-[#d4af68]/40 transition whitespace-nowrap"
+                            >
+                              <span>Test</span>
+                              <ArrowUpRight className="w-3 h-3" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -2422,11 +2685,18 @@ export const WikiView: React.FC<Props> = ({
               const cObj = questCatById.get(qu.cat);
               const isDone = completedQuests.has(qu.id);
               const isExpanded = expandedQuestId === qu.id;
+              const isHighlighted = highlightedKey === `quests:${qu.id}`;
+              const shareKey = `quests:${qu.id}`;
               return (
                 <div
                   key={`${qu.source}_${qu.id}`}
+                  id={`wiki-item-quests-${qu.id}`}
                   className={`sp-panel rounded-2xl p-4 flex flex-col gap-3 transition ${
-                    isDone ? 'opacity-65 border-emerald-400/25' : ''
+                    isHighlighted
+                      ? 'ring-2 ring-[#f3d99d] border-[#d4af68]/70 shadow-lg shadow-[#d4af68]/15'
+                      : isDone
+                      ? 'opacity-65 border-emerald-400/25'
+                      : ''
                   }`}
                 >
                   {/* Top Row: Category + Title + Area + Done toggle */}
@@ -2458,19 +2728,37 @@ export const WikiView: React.FC<Props> = ({
                       <h3 className="text-sm font-bold text-white leading-snug">{qu.name}</h3>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => toggleQuestDone(qu.id)}
-                      title={isDone ? 'Mark quest incomplete' : 'Mark quest completed'}
-                      className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${
-                        isDone
-                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45'
-                          : 'bg-white/[0.04] text-slate-400 border-white/10 hover:text-slate-200 hover:bg-white/10'
-                      }`}
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">{isDone ? 'Done' : 'Mark'}</span>
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => copyWikiShareLink('quests', qu.id, undefined, shareKey)}
+                        title={`Copy direct link to ${qu.name}`}
+                        className={`inline-flex items-center justify-center p-1.5 rounded-lg border transition ${
+                          copiedShareKey === shareKey
+                            ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
+                            : 'bg-white/[0.04] hover:bg-sky-500/15 text-slate-400 hover:text-sky-200 border-white/10 hover:border-sky-400/40'
+                        }`}
+                      >
+                        {copiedShareKey === shareKey ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-300" />
+                        ) : (
+                          <Share2 className="w-3.5 h-3.5 text-sky-300" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleQuestDone(qu.id)}
+                        title={isDone ? 'Mark quest incomplete' : 'Mark quest completed'}
+                        className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                          isDone
+                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45'
+                            : 'bg-white/[0.04] text-slate-400 border-white/10 hover:text-slate-200 hover:bg-white/10'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">{isDone ? 'Done' : 'Mark'}</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Description */}
