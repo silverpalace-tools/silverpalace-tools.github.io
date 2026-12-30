@@ -10,6 +10,7 @@ import {
   ChevronUp,
   Layers,
   MapPin,
+  Package,
   ScrollText,
   Search,
   Share2,
@@ -47,8 +48,16 @@ import {
   type GearBestOnEntry,
 } from '../data/wikiRecommendations';
 import { IconDropdown, type IconDropdownOption } from './IconDropdown';
+import { ITEMS_DATA, WikiItemsSection } from './WikiItemsSection';
 
-export type WikiSection = 'characters' | 'motives' | 'epiphanies' | 'suits' | 'enemies' | 'quests';
+export type WikiSection =
+  | 'characters'
+  | 'motives'
+  | 'epiphanies'
+  | 'suits'
+  | 'enemies'
+  | 'quests'
+  | 'items';
 export type WikiCharTab = 'bis' | 'skills' | 'methods' | 'constellations';
 
 export interface WikiFocusTarget {
@@ -123,6 +132,7 @@ interface Props {
   enemies: EnemyDef[];
   meta: GameMeta;
   focusTarget?: WikiFocusTarget | null;
+  onJumpToMap?: (target: { category: string; pinId?: string }) => void;
   onOpenCharInCalc: (charId: number) => void;
   onApplyBisLoadoutInCalc: (
     charId: number,
@@ -359,6 +369,7 @@ export const WikiView: React.FC<Props> = ({
   enemies,
   meta,
   focusTarget,
+  onJumpToMap,
   onOpenCharInCalc,
   onApplyBisLoadoutInCalc,
   onEquipMotiveInCalc,
@@ -408,6 +419,9 @@ export const WikiView: React.FC<Props> = ({
   const [completedQuests, setCompletedQuests] = useState<Set<number>>(() => loadCompletedQuests());
   const [expandedQuestId, setExpandedQuestId] = useState<number | null>(null);
   const [questVisibleLimit, setQuestVisibleLimit] = useState<number>(60);
+
+  // Items state
+  const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
 
   useEffect(() => {
     try {
@@ -479,6 +493,8 @@ export const WikiView: React.FC<Props> = ({
       setCharElemFilter(null);
       setCharRarityFilter(null);
       setCharIdentityFilter(null);
+      setSelectedCharId(null);
+      setSelectedItemId(null);
       if (itemId != null && characters.some((c) => c.id === itemId)) {
         setSelectedCharId(itemId);
         setCharDetailTab(charTab ?? 'bis');
@@ -490,6 +506,17 @@ export const WikiView: React.FC<Props> = ({
     }
 
     setSelectedCharId(null);
+    if (targetSec === 'items') {
+      if (itemId != null && ITEMS_DATA.items.some((it) => it.id === itemId)) {
+        setSelectedItemId(itemId);
+      } else {
+        setSelectedItemId(null);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    setSelectedItemId(null);
     if (itemId == null) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -739,6 +766,7 @@ export const WikiView: React.FC<Props> = ({
     setSection(next);
     setQuery('');
     if (next !== 'characters') setSelectedCharId(null);
+    if (next !== 'items') setSelectedItemId(null);
     if (next === 'quests') setQuestVisibleLimit(60);
   };
 
@@ -819,7 +847,7 @@ export const WikiView: React.FC<Props> = ({
                 SILVER PALACE COMPENDIUM
               </h1>
               <p className="text-xs text-slate-400">
-                Game-verified Characters, BiS Loadouts, Motives, Epiphanies, Sub-Equipment Suits &amp; Enemies
+                Game-verified Characters, BiS Loadouts, Motives, Epiphanies, Sub-Equipment Suits, Enemies, Quests &amp; Items
               </p>
             </div>
           </div>
@@ -850,7 +878,11 @@ export const WikiView: React.FC<Props> = ({
               onClick={() =>
                 copyWikiShareLink(
                   section,
-                  section === 'characters' && selectedCharId != null ? selectedCharId : undefined,
+                  section === 'characters' && selectedCharId != null
+                    ? selectedCharId
+                    : section === 'items' && selectedItemId != null
+                    ? selectedItemId
+                    : undefined,
                   section === 'characters' && selectedCharId != null ? charDetailTab : undefined,
                   'header'
                 )
@@ -886,6 +918,12 @@ export const WikiView: React.FC<Props> = ({
                 label: 'Quests & Rewards',
                 count: QUESTS_DATA.summary.totalQuests,
                 icon: ScrollText,
+              },
+              {
+                id: 'items',
+                label: 'Items',
+                count: ITEMS_DATA.summary.totalItems,
+                icon: Package,
               },
             ] as {
               id: WikiSection;
@@ -2824,13 +2862,25 @@ export const WikiView: React.FC<Props> = ({
                         {qu.rewards.map((rw, rIdx) => {
                           const item = QUESTS_DATA.items[String(rw.id)];
                           const rarity = item?.rarity ?? 1;
+                          const hasItemPage = ITEMS_DATA.items.some((it) => it.id === rw.id);
                           return (
-                            <div
+                            <button
                               key={`${rw.id}_${rIdx}`}
-                              className={`inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-lg text-[11px] ${rarityBadgeClass(
-                                rarity
-                              )}`}
-                              title={`${item?.name || `Item #${rw.id}`} ×${rw.qty.toLocaleString()}`}
+                              type="button"
+                              disabled={!hasItemPage}
+                              onClick={() => {
+                                if (!hasItemPage) return;
+                                setSection('items');
+                                setSelectedItemId(rw.id);
+                                setQuery('');
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              className={`inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-lg text-[11px] transition ${
+                                hasItemPage ? 'hover:brightness-115 cursor-pointer' : 'cursor-default'
+                              } ${rarityBadgeClass(rarity)}`}
+                              title={`${item?.name || `Item #${rw.id}`} ×${rw.qty.toLocaleString()}${
+                                hasItemPage ? ' — Click to view Item Wiki' : ''
+                              }`}
                             >
                               {item?.icon && (
                                 <img
@@ -2846,7 +2896,7 @@ export const WikiView: React.FC<Props> = ({
                               <span className="font-mono font-bold text-white">
                                 ×{rw.qty.toLocaleString()}
                               </span>
-                            </div>
+                            </button>
                           );
                         })}
                       </div>
@@ -2881,6 +2931,55 @@ export const WikiView: React.FC<Props> = ({
             </div>
           )}
         </section>
+      )}
+
+      {/* ======================== 7. ITEMS DATABASE ======================== */}
+      {section === 'items' && (
+        <WikiItemsSection
+          query={query}
+          selectedItemId={selectedItemId}
+          onSelectItem={setSelectedItemId}
+          characters={characters}
+          copiedShareKey={copiedShareKey}
+          onCopyShareLink={(itemId, feedbackKey) =>
+            copyWikiShareLink('items', itemId, undefined, feedbackKey)
+          }
+          onJumpToWikiEntry={(targetSec, id) => {
+            setQuery('');
+            setSelectedItemId(null);
+            if (targetSec === 'characters') {
+              jumpToCharacter(id, 'bis');
+              return;
+            }
+            setSection(targetSec);
+            if (targetSec === 'motives') {
+              setMotiveRarity(null);
+              setMotiveIdentity(null);
+            } else if (targetSec === 'epiphanies') {
+              setEpiphanyMainFilter('ALL');
+            } else if (targetSec === 'quests') {
+              setQuestGroup('ALL');
+              setQuestCat('ALL');
+              setQuestRewardsOnly(false);
+              setQuestHideDone(false);
+              setExpandedQuestId(id);
+              const qIdx = QUESTS_DATA.quests.findIndex((qu) => qu.id === id);
+              if (qIdx >= 0) setQuestVisibleLimit((prev) => Math.max(prev, qIdx + 12));
+            }
+            const hlKey = `${targetSec}:${id}`;
+            setHighlightedKey(hlKey);
+            window.setTimeout(() => {
+              document
+                .getElementById(`wiki-item-${targetSec}-${id}`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 90);
+            window.setTimeout(() => {
+              setHighlightedKey((cur) => (cur === hlKey ? null : cur));
+            }, 4500);
+          }}
+          onJumpToMap={onJumpToMap}
+          renderFormattedText={(text, cls) => <FormattedGameText text={text} className={cls} />}
+        />
       )}
     </div>
   );

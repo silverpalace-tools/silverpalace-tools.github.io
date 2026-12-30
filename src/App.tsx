@@ -223,6 +223,7 @@ const VALID_WIKI_SECTIONS = new Set<WikiSection>([
   'suits',
   'enemies',
   'quests',
+  'items',
 ]);
 const VALID_WIKI_CHAR_TABS = new Set<WikiCharTab>(['bis', 'skills', 'methods', 'constellations']);
 
@@ -1034,6 +1035,7 @@ export default function App() {
                 enemies={enemies}
                 meta={meta}
                 focusTarget={wikiFocusTarget}
+                onJumpToMap={handleJumpToMap}
                 onOpenCharInCalc={(cid) => {
                   handleSelectFromRoster(cid);
                   switchTool('calculator');

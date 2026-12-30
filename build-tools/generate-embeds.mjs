@@ -159,6 +159,7 @@ function main() {
   const suits = readJson('suits.json');
   const enemies = readJson('enemies.json');
   const questsData = readJson('quests.json');
+  const itemsData = readJson('items.json');
   const mapData = readJson('mapData.json');
   const meta = readJson('meta.json');
 
@@ -182,6 +183,7 @@ function main() {
     suits: { author: 'Wiki · Sub-Equipment', url: `${SITE_ORIGIN}/?wiki=suits#wiki` },
     enemies: { author: 'Wiki · Enemies & Bosses', url: `${SITE_ORIGIN}/?wiki=enemies#wiki` },
     quests: { author: 'Wiki · Quests & Rewards', url: `${SITE_ORIGIN}/?wiki=quests#wiki` },
+    items: { author: 'Wiki · Items Database', url: `${SITE_ORIGIN}/?wiki=items#wiki` },
   };
   for (const [key, def] of Object.entries(oembedDefs)) {
     const payload = {
@@ -288,7 +290,7 @@ function main() {
     {
       slug: 'wiki',
       title: 'Silver Palace Compendium (Wiki)',
-      description: `Game-verified database of all ${characters.length} Characters, BiS loadouts, ${motives.length} Motives, ${epiphanies.length} Epiphanies, ${suits.length} Sub-Equipment suits, ${enemies.length} Enemies & ${questsData.quests.length} Quests.`,
+      description: `Game-verified database of all ${characters.length} Characters, BiS loadouts, ${motives.length} Motives, ${epiphanies.length} Epiphanies, ${suits.length} Sub-Equipment suits, ${enemies.length} Enemies, ${questsData.quests.length} Quests & ${itemsData.items.length.toLocaleString('en-US')} Items.`,
       color: '#d4af68',
       card: 'summary_large_image',
       image: DEFAULT_BANNER,
@@ -351,6 +353,14 @@ function main() {
       color: '#34d399',
       card: 'summary',
       image: DEFAULT_ICON,
+    },
+    {
+      sec: 'items',
+      title: 'Items Database — Silver Palace Wiki',
+      description: `Complete catalog of all ${itemsData.items.length.toLocaleString('en-US')} Silver Palace items with icons, lore, crafting recipes, drop sources, quest rewards & map links.`,
+      color: '#f3d99d',
+      card: 'summary',
+      image: 'assets/materials/770002.webp',
     },
   ];
   for (const s of wikiSections) {
@@ -550,6 +560,32 @@ function main() {
       image: DEFAULT_ICON,
       oembed: 'quests',
       redirectTo: `/?wiki=quests&id=${qu.id}#wiki`,
+    });
+    count++;
+  }
+
+  // 9B. Individual Items (1,334)
+  const itemCatById = new Map((itemsData.categories || []).map((c) => [c.id, c]));
+  for (const it of itemsData.items || []) {
+    const cat = itemCatById.get(it.cat);
+    const rareLabel =
+      Array.isArray(it.rarities) && it.rarities.length > 1
+        ? `${it.rarities[0]}★–${it.rarities[it.rarities.length - 1]}★`
+        : `${it.rarity}★`;
+    const parts = [
+      `${rareLabel} ${it.subType || cat?.name || 'Item'}`,
+      it.sources && it.sources.length > 0 ? `Obtain: ${it.sources.slice(0, 2).join(', ')}` : '',
+      it.desc || it.lore || '',
+    ].filter(Boolean);
+
+    writeStub(`s/wiki/items/${it.id}`, {
+      title: `${it.name} (${rareLabel}) — Silver Palace Wiki`,
+      description: parts.join(' · '),
+      color: RARITY_COLORS[it.rarity] || cat?.color || '#d4af68',
+      card: 'summary',
+      image: it.icon || DEFAULT_ICON,
+      oembed: 'items',
+      redirectTo: `/?wiki=items&id=${it.id}#wiki`,
     });
     count++;
   }
