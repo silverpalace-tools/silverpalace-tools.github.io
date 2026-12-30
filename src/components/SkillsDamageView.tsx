@@ -1857,7 +1857,7 @@ export const SkillsDamageView: React.FC<Props> = ({
                   </div>
                   <div className="flex justify-between pt-1">
                     <span className="text-slate-400">
-                      7. CRIT Stats {inspected.result.isAbn ? '(Anomaly)' : '(Normal)'}
+                      7. CRIT Stats {inspected.result.isAbn ? '(Resonance)' : '(Normal)'}
                     </span>
                     <span className="text-[#f3d99d]">
                       {(inspected.result.usedCritRate * 100).toFixed(1)}% CR / +
