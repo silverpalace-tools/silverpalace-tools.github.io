@@ -28,8 +28,10 @@ import type {
   TeamBuffDef,
 } from '../types';
 import {
+  computeCharacterStats,
   formatRawStatValue,
   getCharacterReactorCost,
+  makeDefaultCatalystSlots,
   STAT_LABELS,
 } from '../engine/damageCalculator';
 import { BuildCardMethodsTree, shortStatBadge } from './CharacterMethodsTree';
@@ -231,7 +233,7 @@ export const BuildCardModal: React.FC<BuildCardModalProps> = ({
   onSelectCharacter,
   build,
   onChangeBuild,
-  stats,
+  stats: _calcStats,
   meta,
   motive,
   motives = [],
@@ -240,12 +242,49 @@ export const BuildCardModal: React.FC<BuildCardModalProps> = ({
   enchants,
   suits,
   catalysts,
-  activeTeamBuffs,
+  activeTeamBuffs: _activeTeamBuffs,
   skillLevels,
   onChangeSkillLevel,
   inline = false,
   onClose,
 }) => {
+  void _calcStats;
+  void _activeTeamBuffs;
+
+  // Always compute non-combat Character Sheet stats for the Build Card so unlocking
+  // the Passive Skill (1/1), Constellations, or Gear/Catalyst combat passives never
+  // inflates the displayed sheet attributes above the in-game Character Screen.
+  const stats = useMemo<ComputedStats>(() => {
+    if (!meta) return _calcStats;
+    const nonCombatBuild: BuildConfig = {
+      ...build,
+      includePassiveSkill: false,
+      includeConstellationStats: false,
+      includeMotivePassive: false,
+      includeEpiphanyPassive: false,
+      includeSuitPassive: false,
+      catalysts: makeDefaultCatalystSlots(),
+      buffAtkPct: 0,
+      buffCritRate: 0,
+      buffCritDmg: 0,
+      buffAbnCritRate: 0,
+      buffAbnCritDmg: 0,
+      buffDmgBonus: 0,
+      buffSkillMvBonus: 0,
+      buffFinalDmg: 0,
+    };
+    return computeCharacterStats(
+      character,
+      nonCombatBuild,
+      meta,
+      motive,
+      epiphany,
+      enchants,
+      suits,
+      [],
+      []
+    );
+  }, [character, build, meta, motive, epiphany, enchants, suits, _calcStats]);
   const [playerLabel, setPlayerLabel] = useState('');
   const [gearTab, setGearTab] = useState<'motive' | 'epiphany' | 'sub' | 'catalysts'>('motive');
   const [showAllMotives, setShowAllMotives] = useState(false);
@@ -790,17 +829,11 @@ export const BuildCardModal: React.FC<BuildCardModalProps> = ({
       ctx.font = '700 12.5px Georgia, serif';
       ctx.fillStyle = '#e6c88a';
       ctx.fillText('CALCULATED ATTRIBUTES', C_X + 22, 56);
-      if (activeTeamBuffs.length > 0) {
-        ctx.textAlign = 'right';
-        ctx.font = '600 11px Inter, system-ui, sans-serif';
-        ctx.fillStyle = '#34d399';
-        ctx.fillText(
-          `${activeTeamBuffs.length} Team Buff${activeTeamBuffs.length === 1 ? '' : 's'} Active`,
-          C_X + C_W - 22,
-          56
-        );
-        ctx.textAlign = 'left';
-      }
+      ctx.textAlign = 'right';
+      ctx.font = '600 10.5px Inter, system-ui, sans-serif';
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('Character Sheet (Out-of-Combat)', C_X + C_W - 22, 56);
+      ctx.textAlign = 'left';
 
       const elemDmgTotal = (stats.elementDmg[character.elementKey] ?? 0) + stats.allElemDmg;
       const statRows: {
@@ -1351,7 +1384,6 @@ export const BuildCardModal: React.FC<BuildCardModalProps> = ({
     enchants,
     suits,
     catalysts,
-    activeTeamBuffs,
     skillLevels,
     playerLabel,
     customArt,
@@ -1569,17 +1601,9 @@ export const BuildCardModal: React.FC<BuildCardModalProps> = ({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="text-slate-400">Constellation (Manual)</span>
-                  <label className="flex items-center gap-1.5 text-[10.5px] text-slate-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={build.includeConstellationStats}
-                      onChange={(e) =>
-                        onChangeBuild({ includeConstellationStats: e.target.checked })
-                      }
-                      className="accent-[#d4af68]"
-                    />
-                    Apply C1–C6 Stat Bonuses
-                  </label>
+                  <span className="text-[10px] text-slate-500">
+                    Sheet stats exclude in-combat procs
+                  </span>
                 </div>
                 <div className="grid grid-cols-7 gap-1">
                   {[0, 1, 2, 3, 4, 5, 6].map((cLv) => (
