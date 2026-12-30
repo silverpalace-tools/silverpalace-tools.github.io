@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
+  Camera,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -36,6 +37,7 @@ import {
   type RawGachaExport,
 } from '../engine/pullTracker';
 import { PullAnalyticsCharts } from './PullAnalyticsCharts';
+import { PullScreenshotImportPanel } from './PullScreenshotImportPanel';
 import {
   fetchGlobalPullStats,
   isFirebaseConfigured,
@@ -90,6 +92,11 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
   const [stored, setStored] = useState<StoredPullsState>(loadStoredPulls);
   const [subTab, setSubTab] = useState<TrackerTab>('overview');
   const [showImportPanel, setShowImportPanel] = useState(false);
+  const [importMethod, setImportMethod] = useState<'pc' | 'media'>(() => {
+    if (typeof navigator === 'undefined') return 'pc';
+    const ua = navigator.userAgent || '';
+    return /Android|iPhone|iPad|iPod|Linux/i.test(ua) && !/Windows/i.test(ua) ? 'media' : 'pc';
+  });
   const [showGuide, setShowGuide] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [dragActive, setDragActive] = useState(false);
@@ -199,13 +206,7 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysis]);
 
-  const handleImportRawText = (rawText: string) => {
-    const parsed = parsePullExportJson(rawText);
-    if (parsed.error || !parsed.data) {
-      setStatusMsg({ kind: 'err', text: parsed.error || 'Failed to parse JSON.' });
-      return;
-    }
-    const incoming = parsed.data;
+  const handleImportExport = (incoming: RawGachaExport) => {
     const existing = stored.accounts[incoming.uid] ?? null;
     const { merged, addedCount } = mergePullExports(existing, incoming);
     const totalAfter = Object.values(merged.pools).reduce((s, arr) => s + arr.length, 0);
@@ -227,6 +228,15 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
         ? `Merged +${addedCount} new pull${addedCount === 1 ? '' : 's'} into UID ${merged.uid} (${merged.region.toUpperCase()}) · ${totalAfter.toLocaleString()} total.`
         : `Imported ${totalAfter.toLocaleString()} pulls for UID ${merged.uid} (${merged.region.toUpperCase()}).`,
     });
+  };
+
+  const handleImportRawText = (rawText: string) => {
+    const parsed = parsePullExportJson(rawText);
+    if (parsed.error || !parsed.data) {
+      setStatusMsg({ kind: 'err', text: parsed.error || 'Failed to parse JSON.' });
+      return;
+    }
+    handleImportExport(parsed.data);
   };
 
   const handleFileSelected = (file: File | null) => {
@@ -345,13 +355,17 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-display text-base sm:text-lg font-bold text-[#f3d99d] tracking-wide flex items-center gap-2">
-            <Terminal className="w-5 h-5 text-[#e6c88a]" />
-            Import Revelation Pull History (PC · PowerShell)
+            {importMethod === 'pc' ? (
+              <Terminal className="w-5 h-5 text-[#e6c88a]" />
+            ) : (
+              <Camera className="w-5 h-5 text-[#e6c88a]" />
+            )}
+            Import Revelation Pull History
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Run the one-line PowerShell script to fetch all 5 banners using your saved PC login — no{' '}
-            <span className="font-mono-num text-slate-300">.exe</span> download needed. Re-importing
-            merges new pulls automatically without duplicates.
+            {importMethod === 'pc'
+              ? 'Run the one-line PowerShell script on Windows to fetch all 5 banners automatically. Re-importing merges new pulls without duplicates.'
+              : 'Import directly from Mobile, Linux, or Mac using Revelation Records screenshots or a short screen recording — 100% local in your browser.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -381,7 +395,43 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
         </div>
       </div>
 
-      {/* STEP 1: WuWa Tracker-style PowerShell One-Liner */}
+      {/* Import Method Switcher */}
+      <div className="flex flex-wrap gap-2 p-1 rounded-xl bg-[#070a11] border border-white/10 w-fit">
+        <button
+          type="button"
+          onClick={() => setImportMethod('pc')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+            importMethod === 'pc'
+              ? 'bg-[#d4af68]/25 text-[#f3d99d] border border-[#d4af68]/50'
+              : 'text-slate-400 hover:text-slate-200 border border-transparent'
+          }`}
+        >
+          <Terminal className="w-3.5 h-3.5" />
+          Windows · PowerShell
+        </button>
+        <button
+          type="button"
+          onClick={() => setImportMethod('media')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+            importMethod === 'media'
+              ? 'bg-[#d4af68]/25 text-[#f3d99d] border border-[#d4af68]/50'
+              : 'text-slate-400 hover:text-slate-200 border border-transparent'
+          }`}
+        >
+          <Camera className="w-3.5 h-3.5" />
+          Mobile / Linux · Screenshots &amp; Video
+        </button>
+      </div>
+
+      {importMethod === 'media' ? (
+        <PullScreenshotImportPanel
+          gacha={gacha}
+          defaultUid={activeExport?.uid}
+          onImportExport={handleImportExport}
+        />
+      ) : (
+        <>
+          {/* STEP 1: WuWa Tracker-style PowerShell One-Liner */}
       <div className="rounded-xl bg-[#090c14] border border-[#d4af68]/30 p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -537,6 +587,8 @@ export const PullTrackerView: React.FC<Props> = ({ gacha, characters, motives })
           </div>
         </div>
       </div>
+        </>
+      )}
     </section>
   );
 
