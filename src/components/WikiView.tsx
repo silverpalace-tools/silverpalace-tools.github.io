@@ -426,7 +426,7 @@ export const WikiView: React.FC<Props> = ({
     });
   };
 
-  // Build and copy a direct shareable URL for any Wiki section or specific item
+  // Build and copy a direct shareable URL (uses static /s/wiki/... oEmbed path in production)
   const copyWikiShareLink = (
     targetSection: WikiSection,
     itemId?: number,
@@ -434,21 +434,33 @@ export const WikiView: React.FC<Props> = ({
     feedbackKey?: string
   ) => {
     if (typeof window === 'undefined') return;
-    const url = new URL(window.location.href);
-    url.searchParams.delete('pin');
-    url.searchParams.set('wiki', targetSection);
-    if (itemId != null) {
-      url.searchParams.set('id', String(itemId));
+    const isLocalDev =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    let shareUrl: string;
+    if (isLocalDev) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('pin');
+      url.searchParams.set('wiki', targetSection);
+      if (itemId != null) url.searchParams.set('id', String(itemId));
+      else url.searchParams.delete('id');
+      if (targetSection === 'characters' && itemId != null && charTab && charTab !== 'bis') {
+        url.searchParams.set('tab', charTab);
+      } else {
+        url.searchParams.delete('tab');
+      }
+      url.hash = '#wiki';
+      shareUrl = url.toString();
     } else {
-      url.searchParams.delete('id');
+      const parts = ['s', 'wiki', targetSection];
+      if (itemId != null) {
+        parts.push(String(itemId));
+        if (targetSection === 'characters' && charTab && charTab !== 'bis') {
+          parts.push(charTab);
+        }
+      }
+      shareUrl = `${window.location.origin}/${parts.join('/')}/`;
     }
-    if (targetSection === 'characters' && itemId != null && charTab && charTab !== 'bis') {
-      url.searchParams.set('tab', charTab);
-    } else {
-      url.searchParams.delete('tab');
-    }
-    url.hash = '#wiki';
-    navigator.clipboard?.writeText(url.toString()).catch(() => undefined);
+    navigator.clipboard?.writeText(shareUrl).catch(() => undefined);
     const key = feedbackKey ?? `${targetSection}:${itemId ?? 'page'}`;
     setCopiedShareKey(key);
     window.setTimeout(() => {

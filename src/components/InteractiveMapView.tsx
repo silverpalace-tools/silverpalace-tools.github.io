@@ -1473,10 +1473,18 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
 
   const copySelectedPinLink = () => {
     if (!selectedPin || typeof window === 'undefined') return;
-    const url = new URL(window.location.href);
-    url.searchParams.set('pin', selectedPin.id);
-    url.hash = '#map';
-    const shareUrl = url.toString();
+    const isLocalDev =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    let shareUrl: string;
+    if (isLocalDev) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('pin', selectedPin.id);
+      url.hash = '#map';
+      shareUrl = url.toString();
+    } else {
+      const seg = selectedPin.id.replace(/[^a-zA-Z0-9._-]/g, '_');
+      shareUrl = `${window.location.origin}/s/map/${seg}/`;
+    }
     navigator.clipboard?.writeText(shareUrl).catch(() => undefined);
     setCopiedPinLink(true);
     setTimeout(() => setCopiedPinLink(false), 2000);

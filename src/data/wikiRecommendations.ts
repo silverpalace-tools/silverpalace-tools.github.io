@@ -214,7 +214,7 @@ export const CHARACTER_RECOMMENDATIONS: Record<number, CharacterRecommendation> 
     epiphanyNote: 'Official BiS: Expends Testing Records on Alba hits to grant up to +12% Team ATK for 50s.',
     suitNote: '+20.2% Team CRIT DMG for 50s on Tactical Assault when Ult Charge >= 125%.',
   },
-  // Ashley (5* Ignis Outlaw)
+  // Cinderella (5* Ignis Outlaw)
   1501: {
     charId: 1501,
     roleTag: 'Ignis Crit Main DPS',
@@ -268,7 +268,7 @@ export const CHARACTER_RECOMMENDATIONS: Record<number, CharacterRecommendation> 
     altSuitIds: [15],
     motiveNote: 'Signature 5★: +22% ATK, +12% self Ignis DMG, and up to +20% Team Ignis DMG for 50s on Skill.',
     epiphanyNote: 'Official BiS: Ultimate Ignis hits grant up to +12% Team Ignis DMG for 50s.',
-    suitNote: 'Dealing Ignis DMG grants +12% ATK to all other Ignis teammates for 50s (huge for Ashley).',
+    suitNote: 'Dealing Ignis DMG grants +12% ATK to all other Ignis teammates for 50s (huge for Cinderella).',
   },
   // Cynthia II (5* Alba Witness)
   1505: {

@@ -115,10 +115,10 @@ describe('Silver Palace Pull Tracker Engine', () => {
     expect(b2001.currentPity4).toBe(5);
     expect(b2001.fiveStarPulls).toHaveLength(2);
 
-    // Newest 5-star is Cinderella -> resolved to Ashley (id=1501) with real icon and guarantee pity 35 (NOT reset by Rex at #20!)
+    // Newest 5-star is Cinderella -> resolved to Cinderella (id=1501) with real icon and guarantee pity 35 (NOT reset by Rex at #20!)
     const cind = b2001.fiveStarPulls[0];
     expect(cind.charId).toBe(1501);
-    expect(cind.displayName).toBe('Ashley (Cinderella)');
+    expect(cind.displayName).toBe('Cinderella');
     expect(cind.icon).toContain('assets/characters/');
     expect(cind.pity5).toBe(35);
     expect(cind.pity5Any).toBe(15);

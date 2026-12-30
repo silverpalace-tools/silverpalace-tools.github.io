@@ -169,7 +169,7 @@ export interface PullTrackerAnalysis {
 
 // Known API display aliases -> canonical character names in characters.json
 const CHARACTER_NAME_ALIASES: Record<string, string> = {
-  cinderella: 'ashley',
+  ashley: 'cinderella',
   'the detective': 'munin',
 };
 
@@ -483,8 +483,7 @@ export function analyzePullExport(
           charId = ch.id;
           elementKey = ch.elementKey;
           elementColor = ch.elementColor;
-          displayName =
-            ch.name.toLowerCase() !== lowName ? `${ch.name} (${raw.item_name})` : ch.name;
+          displayName = ch.name;
         }
       } else {
         const mv = motiveByLower.get(lowName);

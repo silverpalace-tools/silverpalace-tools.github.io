@@ -1580,13 +1580,13 @@ const GlobalStatsSection: React.FC<{
   const resolveItemIcon = (itemType: 'Character' | 'Motive', rawName: string) => {
     const low = rawName.trim().toLowerCase();
     if (itemType === 'Character') {
-      const target = low === 'cinderella' ? 'ashley' : low;
+      const target = low === 'ashley' ? 'cinderella' : low;
       const ch = characters.find(
         (c) => c.name.toLowerCase() === target || c.code.toLowerCase() === target
       );
       return {
         icon: ch?.headIcon || ch?.bustIcon || '',
-        display: ch && ch.name.toLowerCase() !== low ? `${ch.name} (${rawName})` : ch?.name || rawName,
+        display: ch?.name || rawName,
       };
     }
     const mv = motives.find((m) => m.name.toLowerCase() === low);

@@ -32,9 +32,9 @@ describe('pullScreenshotParser', () => {
     const coinDe = matchItemName('Das Rätsel der Münze', 'Motive', 'de', i18n);
     expect(coinDe?.item.canonical).toBe('The Coin Mystery');
 
-    const ashleyAlias = matchItemName('Cinderella', 'Character', 'en', i18n);
-    expect(ashleyAlias?.item.canonical).toBe('Ashley');
-    expect(ashleyAlias?.item.rarity).toBe(5);
+    const cindAlias = matchItemName('Cinderella', 'Character', 'en', i18n);
+    expect(cindAlias?.item.canonical).toBe('Cinderella');
+    expect(cindAlias?.item.rarity).toBe(5);
   });
 
   it('matches localized banner pool types and item kinds', () => {
