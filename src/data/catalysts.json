@@ -271,7 +271,7 @@
     "elementKey": "Gravity",
     "icon": "assets/catalysts/icon_gem_005.png",
     "summary": "Synergy (Jovian): 2x Stardust/s & regains Jupiter at 12 stacks",
-    "desc": "When equipped alongside Jupiter, gain an additional 1 stacks of Stardust per second. If you have 12 stacks of Stardust when this effect triggers, regain 1 stacks of Jupiter afterwards.",
+    "desc": "When equipped alongside Golden Topaz, grants an additional 1 stacks of Stardust per second. If you have 12 stacks of Stardust when this effect triggers, regain 1 stacks of Jupiter afterwards.",
     "stats": {},
     "synergyWith": [
       21501028
@@ -324,7 +324,7 @@
     "elementKey": "Thunder",
     "icon": "assets/catalysts/icon_gem_001.png",
     "summary": "Synergy (Thundercall): Halves Conductivity needed (16 → 8) & resets duration",
-    "desc": "When equipped alongside Thundercall, halves the number of Conductivity stacks required to trigger Lightning Strike. Triggering Lightning Strike resets Thundercall's duration.",
+    "desc": "When equipped alongside Tourmaline, halves the number of Conductivity stacks required to trigger Lightning Strike. Triggering Lightning Strike resets Thundercall's duration.",
     "stats": {},
     "synergyWith": [
       21501031
@@ -377,7 +377,7 @@
     "elementKey": "Fire",
     "icon": "assets/catalysts/icon_gem_004.png",
     "summary": "Synergy (Scorch): 2x Anticipation gain & resets Scorch duration",
-    "desc": "When equipped alongside Scorch, doubles the rate at which Anticipation is gained. Triggering Flame Burst resets Scorch's duration.",
+    "desc": "When equipped alongside Blaze Salts, doubles the rate at which Anticipation is gained. Triggering Flame Burst resets Scorch's duration.",
     "stats": {},
     "synergyWith": [
       21501034
@@ -429,7 +429,7 @@
     "elementKey": null,
     "icon": "assets/catalysts/icon_gem_009.png",
     "summary": "Synergy (Trauma): Extends Asphaltnium Trauma duration from 20s to 50s",
-    "desc": "When equipped alongside Trauma, increases Trauma's duration to 50s.",
+    "desc": "When equipped alongside Asphaltnium, increases Trauma's duration to 50s.",
     "stats": {},
     "synergyWith": [
       21501037
