@@ -24,6 +24,7 @@ import {
   getActiveFourPieceSuitId,
   type HitLike,
 } from './damageCalculator';
+import { getMoveFrameTiming } from './frameData';
 
 export interface RotationEntryInput {
   uid: string;
@@ -56,6 +57,7 @@ export interface SimulatedStepResult {
   subAvg: number;
   stun: number;
   stagger: number;
+  durationSec: number;
   activeBuffs: string[];
   subHits: SubHitBreakdown[];
   resBuildupAdded: number;
@@ -71,6 +73,9 @@ export interface RotationSimulationOutput {
   totalAvg: number;
   totalStun: number;
   totalStagger: number;
+  totalDurationSec: number;
+  totalDps: number;
+  totalCritDps: number;
   breakProgressPct: number;
   simulatedVulnMult: number;
   autoResonanceCount: number;
@@ -352,6 +357,7 @@ export function simulateRotation(params: {
   let totalAvg = 0;
   let totalStun = 0;
   let totalStagger = 0;
+  let totalDurationSec = 0;
   let accumulatedPurseRate = 0;
   let resonanceGauge = 0;
   let autoResonanceCount = 0;
@@ -890,11 +896,18 @@ export function simulateRotation(params: {
           }
         : null;
 
+    const frameTiming =
+      !item.isResonance && !item.isRawHit
+        ? getMoveFrameTiming(character.id, item.itemId)
+        : null;
+    const stepDurationSec = frameTiming ? frameTiming.comboSec * repeatCount : 0;
+
     totalNonCrit += stepNonCrit + stepAutoProcNonCrit;
     totalCrit += stepCrit + stepAutoProcCrit;
     totalAvg += stepAvg + stepAutoProcAvg;
     totalStun += stunPerUse * repeatCount;
     totalStagger += staggerPerUse * repeatCount;
+    totalDurationSec += stepDurationSec;
 
     entries.push({
       item,
@@ -904,6 +917,7 @@ export function simulateRotation(params: {
       subAvg: stepAvg,
       stun: stunPerUse * repeatCount,
       stagger: staggerPerUse * repeatCount,
+      durationSec: stepDurationSec,
       activeBuffs: lastActiveLabels,
       subHits: lastSubHits,
       resBuildupAdded: stepResBuildup,
@@ -928,6 +942,9 @@ export function simulateRotation(params: {
     totalAvg,
     totalStun,
     totalStagger,
+    totalDurationSec,
+    totalDps: totalDurationSec > 0 ? totalAvg / totalDurationSec : 0,
+    totalCritDps: totalDurationSec > 0 ? totalCrit / totalDurationSec : 0,
     breakProgressPct: Math.round(breakProgress * 100),
     simulatedVulnMult,
     autoResonanceCount,

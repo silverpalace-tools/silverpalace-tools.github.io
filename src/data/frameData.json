@@ -1,0 +1,2956 @@
+{
+  "fps": 60,
+  "byChar": {
+    "1001": {
+      "name": "Munin",
+      "folder": "Munin",
+      "methods": {
+        "1001001": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 0.667,
+          "fullSec": 2.3,
+          "source": "exact",
+          "file": "Munin_Attack1"
+        },
+        "1001002": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.0,
+          "fullSec": 2.083,
+          "source": "exact",
+          "file": "Munin_Attack2"
+        },
+        "1001003": {
+          "comboSec": 0.967,
+          "comboFrames": 58,
+          "unlockSec": 0.967,
+          "fullSec": 2.583,
+          "source": "exact",
+          "file": "Munin_Attack3"
+        },
+        "1001004": {
+          "comboSec": 1.5,
+          "comboFrames": 90,
+          "unlockSec": 1.5,
+          "fullSec": 2.383,
+          "source": "exact",
+          "file": "Munin_Attack4"
+        },
+        "1001005": {
+          "comboSec": 1.5,
+          "comboFrames": 90,
+          "unlockSec": 1.5,
+          "fullSec": 4.683,
+          "source": "exact",
+          "file": "Munin_Attack8"
+        },
+        "1001006": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 0.967,
+          "fullSec": 2.583,
+          "source": "exact",
+          "file": "Munin_RushAttack"
+        },
+        "1001007": {
+          "comboSec": 1.333,
+          "comboFrames": 80,
+          "unlockSec": 1.5,
+          "fullSec": 3.3,
+          "source": "exact",
+          "file": "Munin_PerfectDodgeAttack"
+        },
+        "1001008": {
+          "comboSec": 0.5,
+          "comboFrames": 30,
+          "unlockSec": 0.8,
+          "fullSec": 2.55,
+          "source": "exact",
+          "file": "Munin_StepCounterAttack"
+        },
+        "1001009": {
+          "comboSec": 2.0,
+          "comboFrames": 120,
+          "unlockSec": 2.0,
+          "fullSec": 4.917,
+          "source": "exact",
+          "file": "Munin_FocusAttack1"
+        },
+        "1001016": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.633,
+          "fullSec": 2.0,
+          "source": "exact",
+          "file": "Munin_StepCounter_B"
+        },
+        "1001018": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 2.117,
+          "fullSec": 4.033,
+          "source": "fallback",
+          "file": "Munin_Execution1_Stand"
+        },
+        "1001011": {
+          "comboSec": 0.133,
+          "comboFrames": 8,
+          "unlockSec": 2.0,
+          "fullSec": 4.167,
+          "source": "fallback",
+          "file": "Munin_ChargeShoot"
+        },
+        "1001012": {
+          "comboSec": 0.133,
+          "comboFrames": 8,
+          "unlockSec": 0.8,
+          "fullSec": 1.65,
+          "source": "exact",
+          "file": "Munin_Attack5"
+        },
+        "1001013": {
+          "comboSec": 0.133,
+          "comboFrames": 8,
+          "unlockSec": 0.867,
+          "fullSec": 2.167,
+          "source": "exact",
+          "file": "Munin_Attack6"
+        },
+        "1001014": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.5,
+          "fullSec": 3.417,
+          "source": "exact",
+          "file": "Munin_Attack7"
+        },
+        "1001015": {
+          "comboSec": 4.667,
+          "comboFrames": 280,
+          "unlockSec": 4.667,
+          "fullSec": 7.667,
+          "source": "exact",
+          "file": "Munin_Ultimate"
+        },
+        "1001010": {
+          "comboSec": 2.05,
+          "comboFrames": 123,
+          "unlockSec": 2.6,
+          "fullSec": 3.783,
+          "source": "exact",
+          "file": "Munin_ChainSkill",
+          "dodgeSec": 1.6
+        }
+      }
+    },
+    "1002": {
+      "name": "Hugin",
+      "folder": "Hugin",
+      "methods": {
+        "1002001": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 0.667,
+          "fullSec": 2.5,
+          "source": "exact",
+          "file": "Hugin_Attack1"
+        },
+        "1002002": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.0,
+          "fullSec": 2.733,
+          "source": "exact",
+          "file": "Hugin_Attack2"
+        },
+        "1002003": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.0,
+          "fullSec": 2.75,
+          "source": "exact",
+          "file": "Hugin_Attack3"
+        },
+        "1002004": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.0,
+          "fullSec": 2.417,
+          "source": "exact",
+          "file": "Hugin_Attack4"
+        },
+        "1002005": {
+          "comboSec": 2.5,
+          "comboFrames": 150,
+          "unlockSec": 2.5,
+          "fullSec": 5.417,
+          "source": "exact",
+          "file": "Hugin_Attack5"
+        },
+        "1002006": {
+          "comboSec": 0.8,
+          "comboFrames": 48,
+          "unlockSec": 0.967,
+          "fullSec": 2.267,
+          "source": "exact",
+          "file": "Hugin_RushAttack"
+        },
+        "1002007": {
+          "comboSec": 1.3,
+          "comboFrames": 78,
+          "unlockSec": 1.667,
+          "fullSec": 3.333,
+          "source": "exact",
+          "file": "Hugin_PerfectDodgeAttack"
+        },
+        "1002008": {
+          "comboSec": 0.517,
+          "comboFrames": 31,
+          "unlockSec": 0.517,
+          "fullSec": 0.517,
+          "source": "table"
+        },
+        "1002009": {
+          "comboSec": 1.667,
+          "comboFrames": 100,
+          "unlockSec": 2.0,
+          "fullSec": 4.417,
+          "source": "exact",
+          "file": "Hugin_FocusAttack1",
+          "dodgeSec": 0.517
+        },
+        "1002016": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 3.333,
+          "fullSec": 4.6,
+          "source": "fallback",
+          "file": "Hugin_Execution1_Stand"
+        },
+        "1002017": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.633,
+          "fullSec": 2.25,
+          "source": "exact",
+          "file": "Hugin_StepCounter_B"
+        },
+        "1002011": {
+          "comboSec": 1.5,
+          "comboFrames": 90,
+          "unlockSec": 1.5,
+          "fullSec": 1.5,
+          "source": "table"
+        },
+        "1002012": {
+          "comboSec": 0.133,
+          "comboFrames": 8,
+          "unlockSec": 0.667,
+          "fullSec": 1.933,
+          "source": "exact",
+          "file": "Hugin_Attack6"
+        },
+        "1002013": {
+          "comboSec": 0.133,
+          "comboFrames": 8,
+          "unlockSec": 1.0,
+          "fullSec": 2.583,
+          "source": "exact",
+          "file": "Hugin_Attack7"
+        },
+        "1002014": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.2,
+          "fullSec": 3.0,
+          "source": "exact",
+          "file": "Hugin_Attack8",
+          "dodgeSec": 0.833
+        },
+        "1002015": {
+          "comboSec": 4.667,
+          "comboFrames": 280,
+          "unlockSec": 4.667,
+          "fullSec": 6.95,
+          "source": "exact",
+          "file": "Hugin_Ultimate"
+        },
+        "1002010": {
+          "comboSec": 1.683,
+          "comboFrames": 101,
+          "unlockSec": 1.683,
+          "fullSec": 3.5,
+          "source": "exact",
+          "file": "Hugin_ChainSkill",
+          "dodgeSec": 1.5
+        }
+      }
+    },
+    "1003": {
+      "name": "Firtho",
+      "folder": "Firtho",
+      "methods": {
+        "1003001": {
+          "comboSec": 1.2,
+          "comboFrames": 72,
+          "unlockSec": 1.2,
+          "fullSec": 2.05,
+          "source": "exact",
+          "file": "Firtho_Attack1"
+        },
+        "1003002": {
+          "comboSec": 0.75,
+          "comboFrames": 45,
+          "unlockSec": 1.167,
+          "fullSec": 2.8,
+          "source": "exact",
+          "file": "Firtho_Attack2"
+        },
+        "1003003": {
+          "comboSec": 0.467,
+          "comboFrames": 28,
+          "unlockSec": 0.983,
+          "fullSec": 2.75,
+          "source": "exact",
+          "file": "Firtho_Attack3"
+        },
+        "1003004": {
+          "comboSec": 1.717,
+          "comboFrames": 103,
+          "unlockSec": 2.8,
+          "fullSec": 4.067,
+          "source": "exact",
+          "file": "Firtho_Attack4"
+        },
+        "1003005": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.0,
+          "fullSec": 1.0,
+          "source": "table"
+        },
+        "1003006": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.0,
+          "fullSec": 1.0,
+          "source": "table"
+        },
+        "1003007": {
+          "comboSec": 0.883,
+          "comboFrames": 53,
+          "unlockSec": 1.2,
+          "fullSec": 2.933,
+          "source": "exact",
+          "file": "Firtho_RushAttack"
+        },
+        "1003012": {
+          "comboSec": 0.75,
+          "comboFrames": 45,
+          "unlockSec": 2.1,
+          "fullSec": 3.5,
+          "source": "exact",
+          "file": "Firtho_FocusReadyN",
+          "dodgeSec": 0.217
+        },
+        "1003013": {
+          "comboSec": 0.883,
+          "comboFrames": 53,
+          "unlockSec": 1.2,
+          "fullSec": 2.933,
+          "source": "exact",
+          "file": "Firtho_RushAttack"
+        },
+        "1003016": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.633,
+          "fullSec": 2.25,
+          "source": "exact",
+          "file": "Firtho_StepCounter_B"
+        },
+        "1003017": {
+          "comboSec": 0.817,
+          "comboFrames": 49,
+          "unlockSec": 0.817,
+          "fullSec": 0.817,
+          "source": "table"
+        },
+        "1003018": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 3.267,
+          "fullSec": 5.117,
+          "source": "fallback",
+          "file": "Firtho_Execution1_Stand"
+        },
+        "1003009": {
+          "comboSec": 0.767,
+          "comboFrames": 46,
+          "unlockSec": 2.1,
+          "fullSec": 2.483,
+          "source": "exact",
+          "file": "Firtho_EnhancedSelfSkill",
+          "dodgeSec": 0.217
+        },
+        "1003010": {
+          "comboSec": 0.75,
+          "comboFrames": 45,
+          "unlockSec": 1.083,
+          "fullSec": 1.95,
+          "source": "exact",
+          "file": "Firtho_SelfSkill",
+          "dodgeSec": 0.3
+        },
+        "1003011": {
+          "comboSec": 3.85,
+          "comboFrames": 231,
+          "unlockSec": 4.0,
+          "fullSec": 6.5,
+          "source": "exact",
+          "file": "Firtho_Ultimate"
+        },
+        "1003008": {
+          "comboSec": 0.2,
+          "comboFrames": 12,
+          "unlockSec": 1.75,
+          "fullSec": 3.433,
+          "source": "exact",
+          "file": "Firtho_ChainSkill"
+        }
+      }
+    },
+    "1004": {
+      "name": "Alf",
+      "folder": "Alf",
+      "methods": {
+        "1004001": {
+          "comboSec": 0.45,
+          "comboFrames": 27,
+          "unlockSec": 1.217,
+          "fullSec": 1.967,
+          "source": "exact",
+          "file": "Alf_Attack1"
+        },
+        "1004002": {
+          "comboSec": 3.067,
+          "comboFrames": 184,
+          "unlockSec": 3.067,
+          "fullSec": 4.233,
+          "source": "exact",
+          "file": "Alf_Attack2"
+        },
+        "1004003": {
+          "comboSec": 2.8,
+          "comboFrames": 168,
+          "unlockSec": 2.8,
+          "fullSec": 6.167,
+          "source": "exact",
+          "file": "Alf_Attack4"
+        },
+        "1004011": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 0.667,
+          "fullSec": 0.667,
+          "source": "table"
+        },
+        "1004008": {
+          "comboSec": 0.306,
+          "comboFrames": 18,
+          "unlockSec": 0.306,
+          "fullSec": 0.306,
+          "source": "table"
+        },
+        "1004009": {
+          "comboSec": 0.5,
+          "comboFrames": 30,
+          "unlockSec": 0.5,
+          "fullSec": 0.5,
+          "source": "table"
+        },
+        "1004005": {
+          "comboSec": 0.25,
+          "comboFrames": 15,
+          "unlockSec": 0.25,
+          "fullSec": 0.25,
+          "source": "table"
+        },
+        "1004004": {
+          "comboSec": 0.145,
+          "comboFrames": 9,
+          "unlockSec": 0.145,
+          "fullSec": 0.145,
+          "source": "table"
+        },
+        "1004013": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.633,
+          "fullSec": 2.0,
+          "source": "exact",
+          "file": "Alf_StepCounter_B"
+        },
+        "1004007": {
+          "comboSec": 0.508,
+          "comboFrames": 30,
+          "unlockSec": 0.508,
+          "fullSec": 0.508,
+          "source": "table"
+        },
+        "1004010": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 1.217,
+          "fullSec": 2.183,
+          "source": "exact",
+          "file": "Alf_RushAttack"
+        },
+        "1004012": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 3.317,
+          "fullSec": 4.467,
+          "source": "fallback",
+          "file": "Alf_Execution1_Stand"
+        },
+        "1004006": {
+          "comboSec": 0.145,
+          "comboFrames": 9,
+          "unlockSec": 0.145,
+          "fullSec": 0.145,
+          "source": "table"
+        },
+        "1004015": {
+          "comboSec": 0.055,
+          "comboFrames": 3,
+          "unlockSec": 0.055,
+          "fullSec": 0.055,
+          "source": "table"
+        },
+        "1004014": {
+          "comboSec": 0.278,
+          "comboFrames": 17,
+          "unlockSec": 0.278,
+          "fullSec": 0.278,
+          "source": "table"
+        },
+        "1004017": {
+          "comboSec": 0.8,
+          "comboFrames": 48,
+          "unlockSec": 0.8,
+          "fullSec": 11.433,
+          "source": "exact",
+          "file": "Alf_SelfSkillNew",
+          "dodgeSec": 0.367
+        },
+        "1004016": {
+          "comboSec": 1.65,
+          "comboFrames": 99,
+          "unlockSec": 2.05,
+          "fullSec": 3.2,
+          "source": "exact",
+          "file": "Alf_ChainSkill"
+        }
+      }
+    },
+    "1005": {
+      "name": "Grimm",
+      "folder": "Grimm",
+      "methods": {
+        "1005001": {
+          "comboSec": 0.483,
+          "comboFrames": 29,
+          "unlockSec": 0.483,
+          "fullSec": 0.483,
+          "source": "table"
+        },
+        "1005002": {
+          "comboSec": 0.292,
+          "comboFrames": 18,
+          "unlockSec": 0.292,
+          "fullSec": 0.292,
+          "source": "table"
+        },
+        "1005003": {
+          "comboSec": 0.983,
+          "comboFrames": 59,
+          "unlockSec": 0.983,
+          "fullSec": 0.983,
+          "source": "table"
+        },
+        "1005004": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 0.3,
+          "fullSec": 0.3,
+          "source": "table"
+        },
+        "1005005": {
+          "comboSec": 0.833,
+          "comboFrames": 50,
+          "unlockSec": 0.833,
+          "fullSec": 0.833,
+          "source": "table"
+        },
+        "1005006": {
+          "comboSec": 0.983,
+          "comboFrames": 59,
+          "unlockSec": 0.983,
+          "fullSec": 0.983,
+          "source": "table"
+        },
+        "1005007": {
+          "comboSec": 1.667,
+          "comboFrames": 100,
+          "unlockSec": 2.267,
+          "fullSec": 3.283,
+          "source": "exact",
+          "file": "Grimm_FocusSkill_Quickly"
+        },
+        "1005008": {
+          "comboSec": 0.8,
+          "comboFrames": 48,
+          "unlockSec": 0.8,
+          "fullSec": 0.8,
+          "source": "table"
+        },
+        "1005011": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 2.883,
+          "fullSec": 3.667,
+          "source": "fallback",
+          "file": "Grimm_Execution1_Stand"
+        },
+        "1005009": {
+          "comboSec": 1.767,
+          "comboFrames": 106,
+          "unlockSec": 1.767,
+          "fullSec": 1.767,
+          "source": "table"
+        },
+        "1005010": {
+          "comboSec": 0.317,
+          "comboFrames": 19,
+          "unlockSec": 1.167,
+          "fullSec": 7.017,
+          "source": "exact",
+          "file": "Grimm_Strafe_P08_Normal"
+        },
+        "1005012": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.667,
+          "fullSec": 2.0,
+          "source": "exact",
+          "file": "Grimm_StepCounter_B"
+        },
+        "1005014": {
+          "comboSec": 0.7,
+          "comboFrames": 42,
+          "unlockSec": 0.7,
+          "fullSec": 1.55,
+          "source": "fallback",
+          "file": "Grimm_Self",
+          "dodgeSec": 0.3
+        },
+        "1005015": {
+          "comboSec": 0.7,
+          "comboFrames": 42,
+          "unlockSec": 0.7,
+          "fullSec": 1.55,
+          "source": "fallback",
+          "file": "Grimm_Self",
+          "dodgeSec": 0.3
+        },
+        "1005016": {
+          "comboSec": 0.7,
+          "comboFrames": 42,
+          "unlockSec": 0.7,
+          "fullSec": 1.55,
+          "source": "exact",
+          "file": "Grimm_Self",
+          "dodgeSec": 0.3
+        },
+        "1005017": {
+          "comboSec": 3.333,
+          "comboFrames": 200,
+          "unlockSec": 3.333,
+          "fullSec": 4.75,
+          "source": "fallback",
+          "file": "Grimm_Ultimate"
+        },
+        "1005018": {
+          "comboSec": 1.983,
+          "comboFrames": 119,
+          "unlockSec": 2.5,
+          "fullSec": 3.75,
+          "source": "exact",
+          "file": "Grimm_ChainSkill"
+        }
+      }
+    },
+    "1006": {
+      "name": "Lorin",
+      "folder": "Lorin",
+      "methods": {
+        "1006001": {
+          "comboSec": 0.383,
+          "comboFrames": 23,
+          "unlockSec": 0.917,
+          "fullSec": 2.45,
+          "source": "exact",
+          "file": "Lorin_Attack1"
+        },
+        "1006002": {
+          "comboSec": 0.55,
+          "comboFrames": 33,
+          "unlockSec": 1.0,
+          "fullSec": 2.933,
+          "source": "exact",
+          "file": "Lorin_Attack2"
+        },
+        "1006003": {
+          "comboSec": 0.833,
+          "comboFrames": 50,
+          "unlockSec": 1.433,
+          "fullSec": 2.833,
+          "source": "exact",
+          "file": "Lorin_Attack3"
+        },
+        "1006004": {
+          "comboSec": 0.367,
+          "comboFrames": 22,
+          "unlockSec": 0.983,
+          "fullSec": 2.617,
+          "source": "exact",
+          "file": "Lorin_Attack4"
+        },
+        "1006005": {
+          "comboSec": 1.6,
+          "comboFrames": 96,
+          "unlockSec": 1.6,
+          "fullSec": 3.667,
+          "source": "exact",
+          "file": "Lorin_Attack5"
+        },
+        "1006006": {
+          "comboSec": 0.683,
+          "comboFrames": 41,
+          "unlockSec": 0.833,
+          "fullSec": 2.333,
+          "source": "exact",
+          "file": "Lorin_RushAttack"
+        },
+        "1006007": {
+          "comboSec": 0.717,
+          "comboFrames": 43,
+          "unlockSec": 1.8,
+          "fullSec": 4.35,
+          "source": "exact",
+          "file": "Lorin_FocusReady_PerfectDodgeAttack"
+        },
+        "1006008": {
+          "comboSec": 0.683,
+          "comboFrames": 41,
+          "unlockSec": 0.833,
+          "fullSec": 2.333,
+          "source": "exact",
+          "file": "Lorin_RushAttack"
+        },
+        "1006009": {
+          "comboSec": 0.217,
+          "comboFrames": 13,
+          "unlockSec": 2.333,
+          "fullSec": 3.517,
+          "source": "fallback",
+          "file": "Lorin_Execution1_Stand"
+        },
+        "1006010": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.633,
+          "fullSec": 2.167,
+          "source": "exact",
+          "file": "Lorin_StepCounter_B"
+        },
+        "1006012": {
+          "comboSec": 1.367,
+          "comboFrames": 82,
+          "unlockSec": 2.25,
+          "fullSec": 4.2,
+          "source": "exact",
+          "file": "Lorin_SelfSkill",
+          "dodgeSec": 0.183
+        },
+        "1006013": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.8,
+          "fullSec": 4.35,
+          "source": "exact",
+          "file": "Lorin_SuperSelfSkill"
+        },
+        "1006014": {
+          "comboSec": 2.5,
+          "comboFrames": 150,
+          "unlockSec": 4.05,
+          "fullSec": 5.5,
+          "source": "exact",
+          "file": "Lorin_Ultimate"
+        },
+        "1006015": {
+          "comboSec": 1.45,
+          "comboFrames": 87,
+          "unlockSec": 2.5,
+          "fullSec": 5.0,
+          "source": "exact",
+          "file": "Lorin_ChainSkill",
+          "dodgeSec": 0.217
+        }
+      }
+    },
+    "1007": {
+      "name": "Argos",
+      "folder": "Argos",
+      "methods": {
+        "1007001": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 1.333,
+          "fullSec": 2.3,
+          "source": "exact",
+          "file": "Argos_Attack1"
+        },
+        "1007002": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 1.467,
+          "fullSec": 2.85,
+          "source": "exact",
+          "file": "Argos_Attack2"
+        },
+        "1007003": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.75,
+          "fullSec": 2.733,
+          "source": "exact",
+          "file": "Argos_Attack3"
+        },
+        "1007004": {
+          "comboSec": 0.278,
+          "comboFrames": 17,
+          "unlockSec": 0.278,
+          "fullSec": 0.278,
+          "source": "table"
+        },
+        "1007007": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.167,
+          "fullSec": 2.667,
+          "source": "exact",
+          "file": "Argos_RushAttack"
+        },
+        "1007006": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.167,
+          "fullSec": 2.667,
+          "source": "fallback",
+          "file": "Argos_RushAttack"
+        },
+        "1007009": {
+          "comboSec": 0.167,
+          "comboFrames": 10,
+          "unlockSec": 0.667,
+          "fullSec": 2.0,
+          "source": "exact",
+          "file": "Argos_StepCounter_B"
+        },
+        "1007005": {
+          "comboSec": 0.15,
+          "comboFrames": 9,
+          "unlockSec": 1.017,
+          "fullSec": 2.5,
+          "source": "exact",
+          "file": "Argos_StepCounter_Special"
+        },
+        "1007008": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 3.15,
+          "fullSec": 4.033,
+          "source": "fallback",
+          "file": "Argos_Execution1_Stand"
+        },
+        "1007010": {
+          "comboSec": 0.35,
+          "comboFrames": 21,
+          "unlockSec": 1.25,
+          "fullSec": 2.75,
+          "source": "exact",
+          "file": "Argos_PerfectDodgeAttack"
+        },
+        "1007011": {
+          "comboSec": 0.833,
+          "comboFrames": 50,
+          "unlockSec": 0.833,
+          "fullSec": 0.833,
+          "source": "table"
+        },
+        "1007013": {
+          "comboSec": 0.143,
+          "comboFrames": 9,
+          "unlockSec": 0.143,
+          "fullSec": 0.143,
+          "source": "table"
+        },
+        "1007015": {
+          "comboSec": 3.433,
+          "comboFrames": 206,
+          "unlockSec": 3.433,
+          "fullSec": 4.583,
+          "source": "fallback",
+          "file": "Argos_Ultimate"
+        },
+        "1007014": {
+          "comboSec": 2.067,
+          "comboFrames": 124,
+          "unlockSec": 2.067,
+          "fullSec": 6.817,
+          "source": "exact",
+          "file": "Argos_ChainSkill"
+        }
+      }
+    },
+    "1008": {
+      "name": "Bentham",
+      "folder": "Bentham",
+      "methods": {
+        "1008001": {
+          "comboSec": 0.333,
+          "comboFrames": 20,
+          "unlockSec": 1.333,
+          "fullSec": 2.8,
+          "source": "exact",
+          "file": "Bentham_Attack1"
+        },
+        "1008002": {
+          "comboSec": 0.7,
+          "comboFrames": 42,
+          "unlockSec": 1.467,
+          "fullSec": 3.333,
+          "source": "exact",
+          "file": "Bentham_Attack2"
+        },
+        "1008003": {
+          "comboSec": 0.7,
+          "comboFrames": 42,
+          "unlockSec": 1.75,
+          "fullSec": 3.1,
+          "source": "exact",
+          "file": "Bentham_Attack3"
+        },
+        "1008004": {
+          "comboSec": 1.75,
+          "comboFrames": 105,
+          "unlockSec": 2.667,
+          "fullSec": 5.0,
+          "source": "exact",
+          "file": "Bentham_Attack4"
+        },
+        "1008005": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.167,
+          "fullSec": 3.4,
+          "source": "exact",
+          "file": "Bentham_RushAttack"
+        },
+        "1008006": {
+          "comboSec": 0.55,
+          "comboFrames": 33,
+          "unlockSec": 1.617,
+          "fullSec": 3.133,
+          "source": "exact",
+          "file": "Bentham_FocusSkill_Combo1"
+        },
+        "1008007": {
+          "comboSec": 0.85,
+          "comboFrames": 51,
+          "unlockSec": 1.75,
+          "fullSec": 3.133,
+          "source": "exact",
+          "file": "Bentham_FocusSkill_Combo2"
+        },
+        "1008008": {
+          "comboSec": 1.5,
+          "comboFrames": 90,
+          "unlockSec": 1.75,
+          "fullSec": 3.233,
+          "source": "exact",
+          "file": "Bentham_FocusSkill_Combo3",
+          "dodgeSec": 0.75
+        },
+        "1008009": {
+          "comboSec": 0.183,
+          "comboFrames": 11,
+          "unlockSec": 0.667,
+          "fullSec": 3.333,
+          "source": "exact",
+          "file": "Bentham_FocusSkill_ComboHold"
+        },
+        "1008014": {
+          "comboSec": 0.5,
+          "comboFrames": 30,
+          "unlockSec": 1.917,
+          "fullSec": 3.333,
+          "source": "exact",
+          "file": "Bentham_PerfectDodgeCounter",
+          "dodgeSec": 0.283
+        },
+        "1008015": {
+          "comboSec": 0.183,
+          "comboFrames": 11,
+          "unlockSec": 0.667,
+          "fullSec": 3.333,
+          "source": "exact",
+          "file": "Bentham_FocusSkill_ComboHold"
+        },
+        "1008016": {
+          "comboSec": 0.42,
+          "comboFrames": 25,
+          "unlockSec": 0.42,
+          "fullSec": 0.42,
+          "source": "table"
+        },
+        "1008017": {
+          "comboSec": 0.333,
+          "comboFrames": 20,
+          "unlockSec": 3.0,
+          "fullSec": 4.5,
+          "source": "exact",
+          "file": "Bentham_Execution1_Air"
+        },
+        "1008018": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.667,
+          "fullSec": 3.167,
+          "source": "exact",
+          "file": "Bentham_StepCounter_B"
+        },
+        "1008020": {
+          "comboSec": 0.183,
+          "comboFrames": 11,
+          "unlockSec": 0.667,
+          "fullSec": 3.333,
+          "source": "fallback",
+          "file": "Bentham_FocusSkill_ComboHold"
+        },
+        "1008011": {
+          "comboSec": 0.783,
+          "comboFrames": 47,
+          "unlockSec": 1.533,
+          "fullSec": 2.783,
+          "source": "exact",
+          "file": "Bentham_Strafe"
+        },
+        "1008012": {
+          "comboSec": 1.083,
+          "comboFrames": 65,
+          "unlockSec": 1.75,
+          "fullSec": 3.017,
+          "source": "exact",
+          "file": "Bentham_Strafe_2",
+          "dodgeSec": 0.833
+        },
+        "1008013": {
+          "comboSec": 2.833,
+          "comboFrames": 170,
+          "unlockSec": 6.967,
+          "fullSec": 8.0,
+          "source": "fallback",
+          "file": "Bentham_Ultimate"
+        },
+        "1008010": {
+          "comboSec": 1.75,
+          "comboFrames": 105,
+          "unlockSec": 2.883,
+          "fullSec": 3.9,
+          "source": "exact",
+          "file": "Bentham_ChainSkill",
+          "dodgeSec": 1.667
+        }
+      }
+    },
+    "1009": {
+      "name": "Captain Kaboom",
+      "folder": "Lisa",
+      "methods": {
+        "1009001": {
+          "comboSec": 0.567,
+          "comboFrames": 34,
+          "unlockSec": 1.2,
+          "fullSec": 3.083,
+          "source": "exact",
+          "file": "Lisa_Attack1"
+        },
+        "1009002": {
+          "comboSec": 1.117,
+          "comboFrames": 67,
+          "unlockSec": 1.633,
+          "fullSec": 3.8,
+          "source": "exact",
+          "file": "Lisa_Attack2"
+        },
+        "1009003": {
+          "comboSec": 1.05,
+          "comboFrames": 63,
+          "unlockSec": 1.8,
+          "fullSec": 4.333,
+          "source": "exact",
+          "file": "Lisa_Attack3"
+        },
+        "1009004": {
+          "comboSec": 2.85,
+          "comboFrames": 171,
+          "unlockSec": 2.883,
+          "fullSec": 4.333,
+          "source": "exact",
+          "file": "Lisa_Attack4",
+          "dodgeSec": 1.3
+        },
+        "1009005": {
+          "comboSec": 1.05,
+          "comboFrames": 63,
+          "unlockSec": 1.8,
+          "fullSec": 4.333,
+          "source": "exact",
+          "file": "Lisa_Attack3"
+        },
+        "1009006": {
+          "comboSec": 0.833,
+          "comboFrames": 50,
+          "unlockSec": 1.8,
+          "fullSec": 3.733,
+          "source": "exact",
+          "file": "Lisa_PerfectDodgeAttack"
+        },
+        "1009007": {
+          "comboSec": 0.75,
+          "comboFrames": 45,
+          "unlockSec": 1.217,
+          "fullSec": 3.333,
+          "source": "exact",
+          "file": "Lisa_RushAttack"
+        },
+        "1009008": {
+          "comboSec": 0.983,
+          "comboFrames": 59,
+          "unlockSec": 1.5,
+          "fullSec": 8.7,
+          "source": "exact",
+          "file": "Lisa_FocusSkill_L3"
+        },
+        "1009009": {
+          "comboSec": 0.983,
+          "comboFrames": 59,
+          "unlockSec": 1.5,
+          "fullSec": 8.7,
+          "source": "exact",
+          "file": "Lisa_FocusSkill_L3"
+        },
+        "1009010": {
+          "comboSec": 0.983,
+          "comboFrames": 59,
+          "unlockSec": 1.5,
+          "fullSec": 8.7,
+          "source": "exact",
+          "file": "Lisa_FocusSkill_L3"
+        },
+        "1009011": {
+          "comboSec": 0.983,
+          "comboFrames": 59,
+          "unlockSec": 1.5,
+          "fullSec": 8.7,
+          "source": "exact",
+          "file": "Lisa_FocusSkill_L3"
+        },
+        "1009012": {
+          "comboSec": 0.983,
+          "comboFrames": 59,
+          "unlockSec": 1.5,
+          "fullSec": 8.7,
+          "source": "exact",
+          "file": "Lisa_FocusSkill_L3"
+        },
+        "1009013": {
+          "comboSec": 0.983,
+          "comboFrames": 59,
+          "unlockSec": 1.5,
+          "fullSec": 8.7,
+          "source": "exact",
+          "file": "Lisa_FocusSkill_L3"
+        },
+        "1009014": {
+          "comboSec": 0.833,
+          "comboFrames": 50,
+          "unlockSec": 3.633,
+          "fullSec": 5.883,
+          "source": "fallback",
+          "file": "Lisa_Execution1_Stand"
+        },
+        "1009015": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.867,
+          "fullSec": 2.5,
+          "source": "exact",
+          "file": "Lisa_StepCounter_B"
+        },
+        "1009017": {
+          "comboSec": 2.483,
+          "comboFrames": 149,
+          "unlockSec": 3.333,
+          "fullSec": 5.267,
+          "source": "exact",
+          "file": "Lisa_SelfSkill_Press"
+        },
+        "1009018": {
+          "comboSec": 4.383,
+          "comboFrames": 263,
+          "unlockSec": 5.017,
+          "fullSec": 6.117,
+          "source": "fallback",
+          "file": "Lisa_Ultimate"
+        },
+        "1009019": {
+          "comboSec": 1.6,
+          "comboFrames": 96,
+          "unlockSec": 2.0,
+          "fullSec": 3.983,
+          "source": "exact",
+          "file": "Lisa_ChainSkill"
+        }
+      }
+    },
+    "1010": {
+      "name": "Skink",
+      "folder": "Skink",
+      "methods": {
+        "1010001": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 0.3,
+          "fullSec": 0.3,
+          "source": "table"
+        },
+        "1010002": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 0.3,
+          "fullSec": 0.3,
+          "source": "table"
+        },
+        "1010003": {
+          "comboSec": 0.675,
+          "comboFrames": 40,
+          "unlockSec": 0.675,
+          "fullSec": 0.675,
+          "source": "table"
+        },
+        "1010004": {
+          "comboSec": 0.278,
+          "comboFrames": 17,
+          "unlockSec": 0.278,
+          "fullSec": 0.278,
+          "source": "table"
+        },
+        "1010005": {
+          "comboSec": 0.867,
+          "comboFrames": 52,
+          "unlockSec": 0.867,
+          "fullSec": 0.867,
+          "source": "table"
+        },
+        "1010006": {
+          "comboSec": 0.333,
+          "comboFrames": 20,
+          "unlockSec": 0.333,
+          "fullSec": 0.333,
+          "source": "table"
+        },
+        "1010007": {
+          "comboSec": 0.5,
+          "comboFrames": 30,
+          "unlockSec": 0.5,
+          "fullSec": 0.5,
+          "source": "table"
+        },
+        "1010008": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 1.0,
+          "fullSec": 2.783,
+          "source": "fallback",
+          "file": "Skink_Dodge_Attack"
+        },
+        "1010015": {
+          "comboSec": 3.667,
+          "comboFrames": 220,
+          "unlockSec": 3.667,
+          "fullSec": 4.883,
+          "source": "fallback",
+          "file": "Skink_Execution1_Stand"
+        },
+        "1010016": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.417,
+          "fullSec": 0.417,
+          "source": "table"
+        },
+        "1010010": {
+          "comboSec": 0.4,
+          "comboFrames": 24,
+          "unlockSec": 0.667,
+          "fullSec": 3.067,
+          "source": "fallback",
+          "file": "Skink_SelfAttack1"
+        },
+        "1010011": {
+          "comboSec": 0.4,
+          "comboFrames": 24,
+          "unlockSec": 0.667,
+          "fullSec": 3.067,
+          "source": "fallback",
+          "file": "Skink_SelfAttack1"
+        },
+        "1010012": {
+          "comboSec": 0.4,
+          "comboFrames": 24,
+          "unlockSec": 0.667,
+          "fullSec": 3.067,
+          "source": "fallback",
+          "file": "Skink_SelfAttack1"
+        },
+        "1010013": {
+          "comboSec": 0.4,
+          "comboFrames": 24,
+          "unlockSec": 0.667,
+          "fullSec": 3.067,
+          "source": "fallback",
+          "file": "Skink_SelfAttack1"
+        },
+        "1010014": {
+          "comboSec": 2.583,
+          "comboFrames": 155,
+          "unlockSec": 3.05,
+          "fullSec": 4.217,
+          "source": "fallback",
+          "file": "Skink_Ultimate"
+        },
+        "1010009": {
+          "comboSec": 1.95,
+          "comboFrames": 117,
+          "unlockSec": 1.917,
+          "fullSec": 8.167,
+          "source": "exact",
+          "file": "Skink_ChainSkill"
+        }
+      }
+    },
+    "1011": {
+      "name": "Cordelia",
+      "folder": "Cordelia",
+      "methods": {
+        "1011001": {
+          "comboSec": 1.5,
+          "comboFrames": 90,
+          "unlockSec": 1.5,
+          "fullSec": 2.683,
+          "source": "exact",
+          "file": "Cordelia_Attack1"
+        },
+        "1011002": {
+          "comboSec": 1.75,
+          "comboFrames": 105,
+          "unlockSec": 1.75,
+          "fullSec": 3.483,
+          "source": "exact",
+          "file": "Cordelia_Attack2"
+        },
+        "1011003": {
+          "comboSec": 2.25,
+          "comboFrames": 135,
+          "unlockSec": 2.25,
+          "fullSec": 3.783,
+          "source": "exact",
+          "file": "Cordelia_Attack3"
+        },
+        "1011004": {
+          "comboSec": 2.0,
+          "comboFrames": 120,
+          "unlockSec": 3.0,
+          "fullSec": 6.317,
+          "source": "exact",
+          "file": "Cordelia_Attack4",
+          "dodgeSec": 1.467
+        },
+        "1011005": {
+          "comboSec": 1.5,
+          "comboFrames": 90,
+          "unlockSec": 1.5,
+          "fullSec": 2.683,
+          "source": "exact",
+          "file": "Cordelia_Attack1"
+        },
+        "1011012": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 1.633,
+          "fullSec": 4.083,
+          "source": "exact",
+          "file": "Cordelia_RushAttack",
+          "dodgeSec": 0.583
+        },
+        "1011006": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.417,
+          "fullSec": 2.7,
+          "source": "exact",
+          "file": "Cordelia_SpecialCharge"
+        },
+        "1011009": {
+          "comboSec": 0.833,
+          "comboFrames": 50,
+          "unlockSec": 0.833,
+          "fullSec": 3.483,
+          "source": "exact",
+          "file": "Cordelia_FocusSkill_Full"
+        },
+        "1011008": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.417,
+          "fullSec": 2.7,
+          "source": "fallback",
+          "file": "Cordelia_SpecialCharge"
+        },
+        "1011007": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.417,
+          "fullSec": 2.7,
+          "source": "fallback",
+          "file": "Cordelia_SpecialCharge"
+        },
+        "1011014": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.633,
+          "fullSec": 2.833,
+          "source": "exact",
+          "file": "Cordelia_StepCounter_B"
+        },
+        "1011011": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 1.633,
+          "fullSec": 4.083,
+          "source": "fallback",
+          "file": "Cordelia_RushAttack",
+          "dodgeSec": 0.583
+        },
+        "1011010": {
+          "comboSec": 2.25,
+          "comboFrames": 135,
+          "unlockSec": 2.25,
+          "fullSec": 3.783,
+          "source": "exact",
+          "file": "Cordelia_Attack3"
+        },
+        "1011013": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 2.75,
+          "fullSec": 4.283,
+          "source": "fallback",
+          "file": "Cordelia_Execution1_Stand"
+        },
+        "1011015": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 2.0,
+          "fullSec": 4.083,
+          "source": "exact",
+          "file": "Cordelia_SelfSkill"
+        },
+        "1011016": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 2.0,
+          "fullSec": 4.083,
+          "source": "exact",
+          "file": "Cordelia_SelfSkill"
+        },
+        "1011018": {
+          "comboSec": 4.583,
+          "comboFrames": 275,
+          "unlockSec": 5.5,
+          "fullSec": 6.633,
+          "source": "exact",
+          "file": "Cordelia_Ultimate",
+          "dodgeSec": 4.333
+        },
+        "1011017": {
+          "comboSec": 2.833,
+          "comboFrames": 170,
+          "unlockSec": 3.05,
+          "fullSec": 9.9,
+          "source": "exact",
+          "file": "Cordelia_ChainSkill",
+          "dodgeSec": 2.367
+        }
+      }
+    },
+    "1013": {
+      "name": "Susan",
+      "folder": "Susan",
+      "methods": {
+        "1013001": {
+          "comboSec": 0.433,
+          "comboFrames": 26,
+          "unlockSec": 0.433,
+          "fullSec": 0.433,
+          "source": "table"
+        },
+        "1013002": {
+          "comboSec": 0.333,
+          "comboFrames": 20,
+          "unlockSec": 0.333,
+          "fullSec": 0.333,
+          "source": "table"
+        },
+        "1013003": {
+          "comboSec": 0.95,
+          "comboFrames": 57,
+          "unlockSec": 1.483,
+          "fullSec": 2.85,
+          "source": "exact",
+          "file": "Susan_Attack3"
+        },
+        "1013004": {
+          "comboSec": 0.5,
+          "comboFrames": 30,
+          "unlockSec": 0.5,
+          "fullSec": 0.5,
+          "source": "table"
+        },
+        "1013005": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.0,
+          "fullSec": 1.0,
+          "source": "table"
+        },
+        "1013006": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 0.583,
+          "fullSec": 0.583,
+          "source": "table"
+        },
+        "1013007": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.217,
+          "fullSec": 2.783,
+          "source": "exact",
+          "file": "Susan_PerfectDodgeAttack"
+        },
+        "1013008": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.217,
+          "fullSec": 2.783,
+          "source": "exact",
+          "file": "Susan_PerfectAttack"
+        },
+        "1013009": {
+          "comboSec": 2.083,
+          "comboFrames": 125,
+          "unlockSec": 2.083,
+          "fullSec": 2.083,
+          "source": "table"
+        },
+        "1013014": {
+          "comboSec": 0.217,
+          "comboFrames": 13,
+          "unlockSec": 2.75,
+          "fullSec": 4.133,
+          "source": "exact",
+          "file": "Susan_Execution_Air"
+        },
+        "1013015": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.667,
+          "fullSec": 2.533,
+          "source": "exact",
+          "file": "Susan_StepCounter_B"
+        },
+        "1013011": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.833,
+          "fullSec": 9.117,
+          "source": "fallback",
+          "file": "Susan_Self"
+        },
+        "1013012": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.833,
+          "fullSec": 9.117,
+          "source": "fallback",
+          "file": "Susan_Self"
+        },
+        "1013013": {
+          "comboSec": 3.5,
+          "comboFrames": 210,
+          "unlockSec": 4.05,
+          "fullSec": 5.433,
+          "source": "fallback",
+          "file": "Susan_Ultimate"
+        },
+        "1013010": {
+          "comboSec": 2.383,
+          "comboFrames": 143,
+          "unlockSec": 3.0,
+          "fullSec": 3.75,
+          "source": "fallback",
+          "file": "Susan_ChainSkill"
+        }
+      }
+    },
+    "1014": {
+      "name": "Feys",
+      "folder": "Faessy",
+      "methods": {
+        "1014001": {
+          "comboSec": 0.933,
+          "comboFrames": 56,
+          "unlockSec": 0.933,
+          "fullSec": 3.0,
+          "source": "exact",
+          "file": "Faessy_Attack1"
+        },
+        "1014002": {
+          "comboSec": 1.017,
+          "comboFrames": 61,
+          "unlockSec": 1.017,
+          "fullSec": 4.083,
+          "source": "exact",
+          "file": "Faessy_Attack2"
+        },
+        "1014003": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 0.833,
+          "fullSec": 7.2,
+          "source": "exact",
+          "file": "Faessy_Attack3"
+        },
+        "1014004": {
+          "comboSec": 0.6,
+          "comboFrames": 36,
+          "unlockSec": 0.6,
+          "fullSec": 2.25,
+          "source": "exact",
+          "file": "Faessy_Attack4"
+        },
+        "1014005": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 0.833,
+          "fullSec": 7.2,
+          "source": "exact",
+          "file": "Faessy_Attack3"
+        },
+        "1014006": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 1.7,
+          "fullSec": 4.367,
+          "source": "exact",
+          "file": "Faessy_DodgeAttack"
+        },
+        "1014007": {
+          "comboSec": 0.6,
+          "comboFrames": 36,
+          "unlockSec": 0.6,
+          "fullSec": 0.6,
+          "source": "table"
+        },
+        "1014008": {
+          "comboSec": 2.55,
+          "comboFrames": 153,
+          "unlockSec": 3.3,
+          "fullSec": 6.167,
+          "source": "fallback",
+          "file": "Fassy_Execution1_Stand"
+        },
+        "1014009": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.5,
+          "fullSec": 1.667,
+          "source": "exact",
+          "file": "Faessy_StepCounter_B"
+        },
+        "1014011": {
+          "comboSec": 0.25,
+          "comboFrames": 15,
+          "unlockSec": 1.717,
+          "fullSec": 4.417,
+          "source": "fallback",
+          "file": "Faessy_SelfAttack"
+        },
+        "1014012": {
+          "comboSec": 0.25,
+          "comboFrames": 15,
+          "unlockSec": 1.717,
+          "fullSec": 4.417,
+          "source": "fallback",
+          "file": "Faessy_SelfAttack"
+        },
+        "1014013": {
+          "comboSec": 0.25,
+          "comboFrames": 15,
+          "unlockSec": 1.717,
+          "fullSec": 4.417,
+          "source": "exact",
+          "file": "Faessy_SelfAttack"
+        },
+        "1014014": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 1.7,
+          "fullSec": 4.333,
+          "source": "exact",
+          "file": "Faessy_SelfAttakGp"
+        },
+        "1014015": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 1.7,
+          "fullSec": 4.367,
+          "source": "exact",
+          "file": "Faessy_DodgeAttack"
+        },
+        "1014016": {
+          "comboSec": 0.25,
+          "comboFrames": 15,
+          "unlockSec": 1.717,
+          "fullSec": 4.417,
+          "source": "fallback",
+          "file": "Faessy_SelfAttack"
+        },
+        "1014019": {
+          "comboSec": 0.25,
+          "comboFrames": 15,
+          "unlockSec": 1.717,
+          "fullSec": 4.417,
+          "source": "fallback",
+          "file": "Faessy_SelfAttack"
+        },
+        "1014017": {
+          "comboSec": 3.25,
+          "comboFrames": 195,
+          "unlockSec": 5.2,
+          "fullSec": 6.0,
+          "source": "fallback",
+          "file": "Faessy_Ultimate"
+        },
+        "1014018": {
+          "comboSec": 2.25,
+          "comboFrames": 135,
+          "unlockSec": 3.367,
+          "fullSec": 4.667,
+          "source": "exact",
+          "file": "Faessy_ChainSkill"
+        }
+      }
+    },
+    "1016": {
+      "name": "Gucia",
+      "folder": "Guna",
+      "methods": {
+        "1016001": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 0.3,
+          "fullSec": 5.083,
+          "source": "exact",
+          "file": "Guna_Attack1"
+        },
+        "1016002": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 0.3,
+          "fullSec": 5.083,
+          "source": "exact",
+          "file": "Guna_Attack2"
+        },
+        "1016003": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 0.3,
+          "fullSec": 5.083,
+          "source": "exact",
+          "file": "Guna_Attack3"
+        },
+        "1016004": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 0.3,
+          "fullSec": 5.083,
+          "source": "exact",
+          "file": "Guna_Attack3"
+        },
+        "1016005": {
+          "comboSec": 0.517,
+          "comboFrames": 31,
+          "unlockSec": 0.967,
+          "fullSec": 2.667,
+          "source": "exact",
+          "file": "Guna_Attack5"
+        },
+        "1016006": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 0.3,
+          "fullSec": 5.083,
+          "source": "exact",
+          "file": "Guna_PerfectDodgeAttack"
+        },
+        "1016007": {
+          "comboSec": 0.517,
+          "comboFrames": 31,
+          "unlockSec": 0.517,
+          "fullSec": 0.517,
+          "source": "table"
+        },
+        "1016008": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 0.3,
+          "fullSec": 5.083,
+          "source": "exact",
+          "file": "Guna_Focus_FromReadyN"
+        },
+        "1016013": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 3.0,
+          "fullSec": 3.5,
+          "source": "fallback",
+          "file": "Guna_Execution1_Stand"
+        },
+        "1016014": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.633,
+          "fullSec": 2.767,
+          "source": "exact",
+          "file": "Guna_StepCounter_B"
+        },
+        "1016010": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.0,
+          "fullSec": 3.267,
+          "source": "exact",
+          "file": "Guna_Skill",
+          "dodgeSec": 0.433
+        },
+        "1016012": {
+          "comboSec": 4.0,
+          "comboFrames": 240,
+          "unlockSec": 4.0,
+          "fullSec": 5.333,
+          "source": "exact",
+          "file": "Guna_Ultimate"
+        },
+        "1016009": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 0.3,
+          "fullSec": 5.083,
+          "source": "exact",
+          "file": "Guna_ChainSkill"
+        }
+      }
+    },
+    "1501": {
+      "name": "Cinderella",
+      "folder": "Ashley",
+      "methods": {
+        "1501001": {
+          "comboSec": 0.433,
+          "comboFrames": 26,
+          "unlockSec": 0.833,
+          "fullSec": 2.25,
+          "source": "exact",
+          "file": "Ashley_Attack1"
+        },
+        "1501002": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.1,
+          "fullSec": 2.267,
+          "source": "exact",
+          "file": "Ashley_Attack2"
+        },
+        "1501003": {
+          "comboSec": 0.6,
+          "comboFrames": 36,
+          "unlockSec": 1.05,
+          "fullSec": 2.667,
+          "source": "exact",
+          "file": "Ashley_Attack3"
+        },
+        "1501004": {
+          "comboSec": 0.683,
+          "comboFrames": 41,
+          "unlockSec": 1.217,
+          "fullSec": 2.583,
+          "source": "exact",
+          "file": "Ashley_Attack4"
+        },
+        "1501005": {
+          "comboSec": 1.183,
+          "comboFrames": 71,
+          "unlockSec": 1.533,
+          "fullSec": 4.917,
+          "source": "exact",
+          "file": "Ashley_Attack5",
+          "dodgeSec": 0.7
+        },
+        "1501007": {
+          "comboSec": 0.533,
+          "comboFrames": 32,
+          "unlockSec": 0.983,
+          "fullSec": 2.65,
+          "source": "exact",
+          "file": "Ashley_FlareAttack1"
+        },
+        "1501008": {
+          "comboSec": 0.7,
+          "comboFrames": 42,
+          "unlockSec": 1.6,
+          "fullSec": 2.683,
+          "source": "exact",
+          "file": "Ashley_FlareAttack2"
+        },
+        "1501009": {
+          "comboSec": 0.933,
+          "comboFrames": 56,
+          "unlockSec": 1.633,
+          "fullSec": 5.0,
+          "source": "exact",
+          "file": "Ashley_FlareAttack3"
+        },
+        "1501010": {
+          "comboSec": 1.5,
+          "comboFrames": 90,
+          "unlockSec": 1.667,
+          "fullSec": 3.333,
+          "source": "exact",
+          "file": "Ashley_FlareAttack4",
+          "dodgeSec": 1.433
+        },
+        "1501011": {
+          "comboSec": 0.2,
+          "comboFrames": 12,
+          "unlockSec": 0.2,
+          "fullSec": 0.2,
+          "source": "table"
+        },
+        "1501012": {
+          "comboSec": 0.5,
+          "comboFrames": 30,
+          "unlockSec": 1.25,
+          "fullSec": 3.0,
+          "source": "fallback",
+          "file": "Ashley_RushAttack"
+        },
+        "1501013": {
+          "comboSec": 0.5,
+          "comboFrames": 30,
+          "unlockSec": 1.25,
+          "fullSec": 3.0,
+          "source": "exact",
+          "file": "Ashley_RushAttack"
+        },
+        "1501014": {
+          "comboSec": 0.833,
+          "comboFrames": 50,
+          "unlockSec": 1.667,
+          "fullSec": 2.417,
+          "source": "exact",
+          "file": "Ashley_Attack_Hold"
+        },
+        "1501015": {
+          "comboSec": 1.583,
+          "comboFrames": 95,
+          "unlockSec": 2.333,
+          "fullSec": 3.25,
+          "source": "exact",
+          "file": "Ashley_EnhancedSelfSkill",
+          "dodgeSec": 1.5
+        },
+        "1501016": {
+          "comboSec": 0.333,
+          "comboFrames": 20,
+          "unlockSec": 3.967,
+          "fullSec": 4.367,
+          "source": "exact",
+          "file": "Ashley_Execution2_Air"
+        },
+        "1501017": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.667,
+          "fullSec": 2.617,
+          "source": "exact",
+          "file": "Ashley_StepCounter_B"
+        },
+        "1501006": {
+          "comboSec": 0.3,
+          "comboFrames": 18,
+          "unlockSec": 0.5,
+          "fullSec": 2.367,
+          "source": "exact",
+          "file": "Ashley_SelfSkill",
+          "dodgeSec": 0.2
+        },
+        "1501019": {
+          "comboSec": 0.217,
+          "comboFrames": 13,
+          "unlockSec": 0.217,
+          "fullSec": 2.0,
+          "source": "exact",
+          "file": "Ashley_Strafe_MachineGun_Normal"
+        },
+        "1501020": {
+          "comboSec": 0.5,
+          "comboFrames": 30,
+          "unlockSec": 1.417,
+          "fullSec": 3.5,
+          "source": "exact",
+          "file": "Ashley_FlareSelfSkill"
+        },
+        "1501021": {
+          "comboSec": 3.333,
+          "comboFrames": 200,
+          "unlockSec": 3.333,
+          "fullSec": 4.167,
+          "source": "fallback",
+          "file": "Ashley_Ultimate"
+        },
+        "1501022": {
+          "comboSec": 3.333,
+          "comboFrames": 200,
+          "unlockSec": 3.333,
+          "fullSec": 4.167,
+          "source": "fallback",
+          "file": "Ashley_Ultimate"
+        },
+        "1501023": {
+          "comboSec": 2.4,
+          "comboFrames": 144,
+          "unlockSec": 2.4,
+          "fullSec": 3.617,
+          "source": "exact",
+          "file": "Ashley_Ultimate2"
+        },
+        "1501024": {
+          "comboSec": 1.833,
+          "comboFrames": 110,
+          "unlockSec": 2.083,
+          "fullSec": 3.833,
+          "source": "exact",
+          "file": "Ashley_ChainSkill",
+          "dodgeSec": 1.467
+        }
+      }
+    },
+    "1502": {
+      "name": "Gratia",
+      "folder": "Gratia",
+      "methods": {
+        "1502001": {
+          "comboSec": 1.417,
+          "comboFrames": 85,
+          "unlockSec": 1.417,
+          "fullSec": 2.667,
+          "source": "exact",
+          "file": "Gratia_Attack1"
+        },
+        "1502002": {
+          "comboSec": 1.833,
+          "comboFrames": 110,
+          "unlockSec": 1.833,
+          "fullSec": 3.867,
+          "source": "exact",
+          "file": "Gratia_Attack2"
+        },
+        "1502003": {
+          "comboSec": 1.75,
+          "comboFrames": 105,
+          "unlockSec": 1.75,
+          "fullSec": 2.617,
+          "source": "exact",
+          "file": "Gratia_Attack3"
+        },
+        "1502004": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.0,
+          "fullSec": 2.1,
+          "source": "exact",
+          "file": "Gratia_Attack4"
+        },
+        "1502005": {
+          "comboSec": 0.5,
+          "comboFrames": 30,
+          "unlockSec": 3.0,
+          "fullSec": 4.317,
+          "source": "exact",
+          "file": "Gratia_Attack5"
+        },
+        "1502006": {
+          "comboSec": 2.1,
+          "comboFrames": 126,
+          "unlockSec": 2.1,
+          "fullSec": 3.5,
+          "source": "exact",
+          "file": "Gratia_RushAttack"
+        },
+        "1502007": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.917,
+          "fullSec": 4.85,
+          "source": "exact",
+          "file": "Gratia_FocusSkill"
+        },
+        "1502008": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.917,
+          "fullSec": 4.85,
+          "source": "exact",
+          "file": "Gratia_FocusSkill"
+        },
+        "1502012": {
+          "comboSec": 0.617,
+          "comboFrames": 37,
+          "unlockSec": 1.0,
+          "fullSec": 2.2,
+          "source": "exact",
+          "file": "Gratia_PerfectDodge_Attack"
+        },
+        "1502013": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.633,
+          "fullSec": 1.5,
+          "source": "exact",
+          "file": "Gratia_StepCounter_B"
+        },
+        "1502015": {
+          "comboSec": 0.167,
+          "comboFrames": 10,
+          "unlockSec": 0.333,
+          "fullSec": 2.883,
+          "source": "exact",
+          "file": "Gratia_Block"
+        },
+        "1502016": {
+          "comboSec": 0.333,
+          "comboFrames": 20,
+          "unlockSec": 5.5,
+          "fullSec": 7.0,
+          "source": "exact",
+          "file": "Gratia_Execution2_Air"
+        },
+        "1502018": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 0.667,
+          "fullSec": 0.667,
+          "source": "table"
+        },
+        "1502010": {
+          "comboSec": 1.5,
+          "comboFrames": 90,
+          "unlockSec": 2.583,
+          "fullSec": 3.667,
+          "source": "fallback",
+          "file": "Gratia_SelfSkill"
+        },
+        "1502019": {
+          "comboSec": 1.5,
+          "comboFrames": 90,
+          "unlockSec": 2.583,
+          "fullSec": 3.667,
+          "source": "fallback",
+          "file": "Gratia_SelfSkill"
+        },
+        "1502011": {
+          "comboSec": 4.433,
+          "comboFrames": 266,
+          "unlockSec": 5.0,
+          "fullSec": 6.767,
+          "source": "fallback",
+          "file": "Gratia_Ultimate"
+        },
+        "1502009": {
+          "comboSec": 1.233,
+          "comboFrames": 74,
+          "unlockSec": 1.917,
+          "fullSec": 3.533,
+          "source": "exact",
+          "file": "Gratia_ChainSkill"
+        },
+        "1502017": {
+          "comboSec": 1.233,
+          "comboFrames": 74,
+          "unlockSec": 1.917,
+          "fullSec": 3.533,
+          "source": "exact",
+          "file": "Gratia_ChainSkill"
+        }
+      }
+    },
+    "1503": {
+      "name": "Rex",
+      "folder": "Rex",
+      "methods": {
+        "1503001": {
+          "comboSec": 0.4,
+          "comboFrames": 24,
+          "unlockSec": 1.333,
+          "fullSec": 2.733,
+          "source": "exact",
+          "file": "Rex_Attack1"
+        },
+        "1503002": {
+          "comboSec": 0.967,
+          "comboFrames": 58,
+          "unlockSec": 1.467,
+          "fullSec": 3.183,
+          "source": "exact",
+          "file": "Rex_Attack2"
+        },
+        "1503003": {
+          "comboSec": 1.183,
+          "comboFrames": 71,
+          "unlockSec": 1.75,
+          "fullSec": 3.533,
+          "source": "exact",
+          "file": "Rex_Attack3"
+        },
+        "1503004": {
+          "comboSec": 0.917,
+          "comboFrames": 55,
+          "unlockSec": 1.617,
+          "fullSec": 3.167,
+          "source": "exact",
+          "file": "Rex_Attack4",
+          "dodgeSec": 0.7
+        },
+        "1503008": {
+          "comboSec": 0.45,
+          "comboFrames": 27,
+          "unlockSec": 1.167,
+          "fullSec": 3.167,
+          "source": "exact",
+          "file": "Rex_RushAttack"
+        },
+        "1503005": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 1.333,
+          "fullSec": 3.0,
+          "source": "exact",
+          "file": "Rex_StickAttack1"
+        },
+        "1503006": {
+          "comboSec": 0.933,
+          "comboFrames": 56,
+          "unlockSec": 1.333,
+          "fullSec": 3.5,
+          "source": "exact",
+          "file": "Rex_StickAttack2"
+        },
+        "1503007": {
+          "comboSec": 1.517,
+          "comboFrames": 91,
+          "unlockSec": 1.517,
+          "fullSec": 4.167,
+          "source": "exact",
+          "file": "Rex_FocusSkill2",
+          "dodgeSec": 1.117
+        },
+        "1503012": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.667,
+          "fullSec": 2.833,
+          "source": "exact",
+          "file": "Rex_StepCounter_B"
+        },
+        "1503009": {
+          "comboSec": 0.75,
+          "comboFrames": 45,
+          "unlockSec": 1.083,
+          "fullSec": 3.0,
+          "source": "exact",
+          "file": "Rex_FocusSkill",
+          "dodgeSec": 0.617
+        },
+        "1503010": {
+          "comboSec": 0.45,
+          "comboFrames": 27,
+          "unlockSec": 0.45,
+          "fullSec": 0.45,
+          "source": "table"
+        },
+        "1503011": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 3.417,
+          "fullSec": 5.267,
+          "source": "fallback",
+          "file": "Rex_Execution1_Stand"
+        },
+        "1503014": {
+          "comboSec": 0.833,
+          "comboFrames": 50,
+          "unlockSec": 1.167,
+          "fullSec": 3.65,
+          "source": "exact",
+          "file": "Rex_TransAttack1",
+          "dodgeSec": 0.667
+        },
+        "1503015": {
+          "comboSec": 0.917,
+          "comboFrames": 55,
+          "unlockSec": 1.167,
+          "fullSec": 2.733,
+          "source": "exact",
+          "file": "Rex_TransAttack2",
+          "dodgeSec": 0.8
+        },
+        "1503016": {
+          "comboSec": 2.033,
+          "comboFrames": 122,
+          "unlockSec": 2.717,
+          "fullSec": 4.65,
+          "source": "exact",
+          "file": "Rex_TransAttack3",
+          "dodgeSec": 1.75
+        },
+        "1503018": {
+          "comboSec": 5.167,
+          "comboFrames": 310,
+          "unlockSec": 5.65,
+          "fullSec": 7.633,
+          "source": "exact",
+          "file": "Rex_Ultimate"
+        },
+        "1503017": {
+          "comboSec": 1.65,
+          "comboFrames": 99,
+          "unlockSec": 3.417,
+          "fullSec": 4.067,
+          "source": "fallback",
+          "file": "Rex_ChainSkill",
+          "dodgeSec": 1.55
+        }
+      }
+    },
+    "1504": {
+      "name": "Red Rose",
+      "folder": "Rosy",
+      "methods": {
+        "1504001": {
+          "comboSec": 0.9,
+          "comboFrames": 54,
+          "unlockSec": 0.9,
+          "fullSec": 3.6,
+          "source": "exact",
+          "file": "Rosy_Attack1"
+        },
+        "1504002": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.0,
+          "fullSec": 3.633,
+          "source": "exact",
+          "file": "Rosy_Attack2"
+        },
+        "1504003": {
+          "comboSec": 1.083,
+          "comboFrames": 65,
+          "unlockSec": 1.083,
+          "fullSec": 3.033,
+          "source": "exact",
+          "file": "Rosy_Attack3"
+        },
+        "1504004": {
+          "comboSec": 1.417,
+          "comboFrames": 85,
+          "unlockSec": 1.417,
+          "fullSec": 3.917,
+          "source": "exact",
+          "file": "Rosy_Attack4"
+        },
+        "1504005": {
+          "comboSec": 1.75,
+          "comboFrames": 105,
+          "unlockSec": 1.75,
+          "fullSec": 5.0,
+          "source": "exact",
+          "file": "Rosy_Attack5"
+        },
+        "1504006": {
+          "comboSec": 0.55,
+          "comboFrames": 33,
+          "unlockSec": 1.35,
+          "fullSec": 4.0,
+          "source": "exact",
+          "file": "Rosy_FocusReady"
+        },
+        "1504007": {
+          "comboSec": 0.55,
+          "comboFrames": 33,
+          "unlockSec": 1.35,
+          "fullSec": 4.0,
+          "source": "exact",
+          "file": "Rosy_FocusReady"
+        },
+        "1504012": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.667,
+          "fullSec": 2.75,
+          "source": "exact",
+          "file": "Rosy_StepCounter_B"
+        },
+        "1504010": {
+          "comboSec": 0.9,
+          "comboFrames": 54,
+          "unlockSec": 0.9,
+          "fullSec": 3.6,
+          "source": "exact",
+          "file": "Rosy_Attack1"
+        },
+        "1504011": {
+          "comboSec": 0.217,
+          "comboFrames": 13,
+          "unlockSec": 2.75,
+          "fullSec": 5.317,
+          "source": "fallback",
+          "file": "Rosy_Execution_Air"
+        },
+        "1504008": {
+          "comboSec": 0.583,
+          "comboFrames": 35,
+          "unlockSec": 1.0,
+          "fullSec": 3.633,
+          "source": "exact",
+          "file": "Rosy_Attack2"
+        },
+        "1504009": {
+          "comboSec": 0.567,
+          "comboFrames": 34,
+          "unlockSec": 0.633,
+          "fullSec": 3.783,
+          "source": "fallback",
+          "file": "Rosy_Dodge_B"
+        },
+        "1504014": {
+          "comboSec": 3.417,
+          "comboFrames": 205,
+          "unlockSec": 4.183,
+          "fullSec": 6.933,
+          "source": "exact",
+          "file": "Rosy_SuperSelf"
+        },
+        "1504013": {
+          "comboSec": 2.317,
+          "comboFrames": 139,
+          "unlockSec": 2.733,
+          "fullSec": 6.117,
+          "source": "exact",
+          "file": "Rosy_SuperFocusReady"
+        },
+        "1504016": {
+          "comboSec": 3.0,
+          "comboFrames": 180,
+          "unlockSec": 4.05,
+          "fullSec": 6.717,
+          "source": "exact",
+          "file": "Rosy_Ultimate"
+        },
+        "1504017": {
+          "comboSec": 3.0,
+          "comboFrames": 180,
+          "unlockSec": 4.05,
+          "fullSec": 6.717,
+          "source": "fallback",
+          "file": "Rosy_Ultimate"
+        },
+        "1504015": {
+          "comboSec": 2.167,
+          "comboFrames": 130,
+          "unlockSec": 2.5,
+          "fullSec": 4.6,
+          "source": "exact",
+          "file": "Rosy_ChainSkill"
+        }
+      }
+    },
+    "1505": {
+      "name": "Cynthia II",
+      "folder": "Cynthia",
+      "methods": {
+        "1505001": {
+          "comboSec": 1.356,
+          "comboFrames": 81,
+          "unlockSec": 1.356,
+          "fullSec": 1.356,
+          "source": "table"
+        },
+        "1505002": {
+          "comboSec": 1.13,
+          "comboFrames": 68,
+          "unlockSec": 1.13,
+          "fullSec": 1.13,
+          "source": "table"
+        },
+        "1505003": {
+          "comboSec": 0.542,
+          "comboFrames": 33,
+          "unlockSec": 0.542,
+          "fullSec": 0.542,
+          "source": "table"
+        },
+        "1505004": {
+          "comboSec": 1.25,
+          "comboFrames": 75,
+          "unlockSec": 1.25,
+          "fullSec": 5.0,
+          "source": "exact",
+          "file": "Cynthia_Attack4"
+        },
+        "1505005": {
+          "comboSec": 0.833,
+          "comboFrames": 50,
+          "unlockSec": 0.833,
+          "fullSec": 5.0,
+          "source": "exact",
+          "file": "Cynthia_RogueAttack4"
+        },
+        "1505006": {
+          "comboSec": 3.767,
+          "comboFrames": 226,
+          "unlockSec": 3.767,
+          "fullSec": 3.767,
+          "source": "table"
+        },
+        "1505007": {
+          "comboSec": 1.555,
+          "comboFrames": 93,
+          "unlockSec": 1.555,
+          "fullSec": 1.555,
+          "source": "table"
+        },
+        "1505008": {
+          "comboSec": 0.502,
+          "comboFrames": 30,
+          "unlockSec": 0.502,
+          "fullSec": 0.502,
+          "source": "table"
+        },
+        "1505009": {
+          "comboSec": 0.75,
+          "comboFrames": 45,
+          "unlockSec": 0.75,
+          "fullSec": 2.583,
+          "source": "fallback",
+          "file": "Cynthia_RushAttack"
+        },
+        "1505010": {
+          "comboSec": 3.616,
+          "comboFrames": 217,
+          "unlockSec": 3.616,
+          "fullSec": 3.616,
+          "source": "table"
+        },
+        "1505012": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.5,
+          "fullSec": 2.25,
+          "source": "exact",
+          "file": "Cynthia_StepCounter_B"
+        },
+        "1505011": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 2.583,
+          "fullSec": 3.167,
+          "source": "fallback",
+          "file": "Cynthia_Execution1_Stand"
+        },
+        "1505013": {
+          "comboSec": 5.65,
+          "comboFrames": 339,
+          "unlockSec": 5.65,
+          "fullSec": 5.65,
+          "source": "table"
+        },
+        "1505014": {
+          "comboSec": 8.588,
+          "comboFrames": 515,
+          "unlockSec": 8.588,
+          "fullSec": 8.588,
+          "source": "table"
+        },
+        "1505015": {
+          "comboSec": 14.102,
+          "comboFrames": 846,
+          "unlockSec": 14.102,
+          "fullSec": 14.102,
+          "source": "table"
+        },
+        "1505017": {
+          "comboSec": 3.333,
+          "comboFrames": 200,
+          "unlockSec": 3.433,
+          "fullSec": 4.667,
+          "source": "fallback",
+          "file": "Cynthia_Ultimate",
+          "dodgeSec": 2.75
+        },
+        "1505016": {
+          "comboSec": 1.933,
+          "comboFrames": 116,
+          "unlockSec": 1.933,
+          "fullSec": 3.75,
+          "source": "exact",
+          "file": "Cynthia_ChainSkill"
+        }
+      }
+    },
+    "1507": {
+      "name": "Morgane",
+      "folder": "Morgane",
+      "methods": {
+        "1507001": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 1.0,
+          "fullSec": 2.633,
+          "source": "exact",
+          "file": "Morgane_NormalAttack1"
+        },
+        "1507002": {
+          "comboSec": 1.75,
+          "comboFrames": 105,
+          "unlockSec": 1.75,
+          "fullSec": 4.1,
+          "source": "exact",
+          "file": "Morgane_NormalAttack2"
+        },
+        "1507003": {
+          "comboSec": 1.367,
+          "comboFrames": 82,
+          "unlockSec": 1.833,
+          "fullSec": 4.117,
+          "source": "exact",
+          "file": "Morgane_CounterAttack",
+          "dodgeSec": 1.0
+        },
+        "1507004": {
+          "comboSec": 1.833,
+          "comboFrames": 110,
+          "unlockSec": 1.833,
+          "fullSec": 4.117,
+          "source": "exact",
+          "file": "Morgane_NormalAttack4"
+        },
+        "1507005": {
+          "comboSec": 2.667,
+          "comboFrames": 160,
+          "unlockSec": 2.667,
+          "fullSec": 9.0,
+          "source": "exact",
+          "file": "Morgane_NormalAttack5"
+        },
+        "1507010": {
+          "comboSec": 0.717,
+          "comboFrames": 43,
+          "unlockSec": 0.717,
+          "fullSec": 4.083,
+          "source": "exact",
+          "file": "Morgane_RushAttack"
+        },
+        "1507009": {
+          "comboSec": 0.933,
+          "comboFrames": 56,
+          "unlockSec": 1.0,
+          "fullSec": 2.633,
+          "source": "exact",
+          "file": "Morgane_PerfectDodgeAttack",
+          "dodgeSec": 0.3
+        },
+        "1507006": {
+          "comboSec": 1.317,
+          "comboFrames": 79,
+          "unlockSec": 1.65,
+          "fullSec": 3.283,
+          "source": "exact",
+          "file": "Morgane_HeavyAttack1"
+        },
+        "1507012": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.633,
+          "fullSec": 1.833,
+          "source": "exact",
+          "file": "Morgane_StepCounter_1"
+        },
+        "1507011": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 2.75,
+          "fullSec": 3.833,
+          "source": "fallback",
+          "file": "Morgane_Execution1_Normal"
+        },
+        "1507008": {
+          "comboSec": 1.367,
+          "comboFrames": 82,
+          "unlockSec": 1.833,
+          "fullSec": 4.117,
+          "source": "exact",
+          "file": "Morgane_CounterAttack",
+          "dodgeSec": 1.0
+        },
+        "1507013": {
+          "comboSec": 0.131,
+          "comboFrames": 8,
+          "unlockSec": 0.131,
+          "fullSec": 0.131,
+          "source": "table"
+        },
+        "1507015": {
+          "comboSec": 1.5,
+          "comboFrames": 90,
+          "unlockSec": 2.05,
+          "fullSec": 20.0,
+          "source": "exact",
+          "file": "Morgane_Ultimate"
+        },
+        "1507014": {
+          "comboSec": 2.75,
+          "comboFrames": 165,
+          "unlockSec": 2.75,
+          "fullSec": 4.55,
+          "source": "exact",
+          "file": "Morgane_ChainSkill",
+          "dodgeSec": 2.5
+        }
+      }
+    },
+    "1509": {
+      "name": "Tinsley",
+      "folder": "Tinsley",
+      "methods": {
+        "1509001": {
+          "comboSec": 0.75,
+          "comboFrames": 45,
+          "unlockSec": 1.367,
+          "fullSec": 8.383,
+          "source": "exact",
+          "file": "Tinsley_Attack01"
+        },
+        "1509002": {
+          "comboSec": 1.05,
+          "comboFrames": 63,
+          "unlockSec": 1.833,
+          "fullSec": 10.567,
+          "source": "exact",
+          "file": "Tinsley_Attack02"
+        },
+        "1509003": {
+          "comboSec": 1.05,
+          "comboFrames": 63,
+          "unlockSec": 1.833,
+          "fullSec": 13.433,
+          "source": "exact",
+          "file": "Tinsley_Attack03"
+        },
+        "1509004": {
+          "comboSec": 0.683,
+          "comboFrames": 41,
+          "unlockSec": 0.683,
+          "fullSec": 0.683,
+          "source": "table"
+        },
+        "1509005": {
+          "comboSec": 0.717,
+          "comboFrames": 43,
+          "unlockSec": 0.833,
+          "fullSec": 3.25,
+          "source": "exact",
+          "file": "Tinsley_RushAttack"
+        },
+        "1509006": {
+          "comboSec": 0.717,
+          "comboFrames": 43,
+          "unlockSec": 0.717,
+          "fullSec": 0.717,
+          "source": "table"
+        },
+        "1509007": {
+          "comboSec": 0.75,
+          "comboFrames": 45,
+          "unlockSec": 1.367,
+          "fullSec": 8.383,
+          "source": "exact",
+          "file": "Tinsley_Attack01"
+        },
+        "1509008": {
+          "comboSec": 1.217,
+          "comboFrames": 73,
+          "unlockSec": 1.217,
+          "fullSec": 1.217,
+          "source": "table"
+        },
+        "1509009": {
+          "comboSec": 1.05,
+          "comboFrames": 63,
+          "unlockSec": 1.833,
+          "fullSec": 13.433,
+          "source": "exact",
+          "file": "Tinsley_Attack03"
+        },
+        "1509010": {
+          "comboSec": 0.75,
+          "comboFrames": 45,
+          "unlockSec": 1.367,
+          "fullSec": 8.383,
+          "source": "exact",
+          "file": "Tinsley_Attack01"
+        },
+        "1509011": {
+          "comboSec": 1.05,
+          "comboFrames": 63,
+          "unlockSec": 1.833,
+          "fullSec": 10.567,
+          "source": "exact",
+          "file": "Tinsley_Attack02"
+        },
+        "1509012": {
+          "comboSec": 1.05,
+          "comboFrames": 63,
+          "unlockSec": 1.833,
+          "fullSec": 13.433,
+          "source": "exact",
+          "file": "Tinsley_Attack03"
+        },
+        "1509013": {
+          "comboSec": 0.667,
+          "comboFrames": 40,
+          "unlockSec": 2.667,
+          "fullSec": 17.8,
+          "source": "fallback",
+          "file": "Tinsley_Execution1_Stand"
+        },
+        "1509014": {
+          "comboSec": 0.417,
+          "comboFrames": 25,
+          "unlockSec": 0.5,
+          "fullSec": 2.833,
+          "source": "exact",
+          "file": "Tinsley_StepCounter_1"
+        },
+        "1509017": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 2.583,
+          "fullSec": 8.8,
+          "source": "exact",
+          "file": "Tinsley_Eskill_Attack02",
+          "dodgeSec": 0.75
+        },
+        "1509018": {
+          "comboSec": 1.0,
+          "comboFrames": 60,
+          "unlockSec": 2.583,
+          "fullSec": 8.8,
+          "source": "exact",
+          "file": "Tinsley_Eskill_idle"
+        },
+        "1509019": {
+          "comboSec": 1.5,
+          "comboFrames": 90,
+          "unlockSec": 1.5,
+          "fullSec": 1.5,
+          "source": "table"
+        },
+        "1509020": {
+          "comboSec": 1.75,
+          "comboFrames": 105,
+          "unlockSec": 1.75,
+          "fullSec": 5.583,
+          "source": "exact",
+          "file": "Tinsley_RougeChain",
+          "dodgeSec": 1.25
+        },
+        "1509021": {
+          "comboSec": 3.5,
+          "comboFrames": 210,
+          "unlockSec": 4.25,
+          "fullSec": 5.583,
+          "source": "fallback",
+          "file": "Tinsley_Ultimate",
+          "dodgeSec": 3.0
+        },
+        "1509022": {
+          "comboSec": 2.5,
+          "comboFrames": 150,
+          "unlockSec": 3.017,
+          "fullSec": 3.767,
+          "source": "exact",
+          "file": "Tinsley_ChainSkill",
+          "dodgeSec": 2.167
+        }
+      }
+    }
+  }
+}

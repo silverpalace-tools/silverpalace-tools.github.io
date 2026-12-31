@@ -45,6 +45,10 @@ export interface CalendarEntryDef {
   elementKey?: 'Fire' | 'Ice' | 'Thunder' | 'Gravity' | 'Radiation' | 'Silver' | 'BlackIron';
   rarity?: 5 | 4;
   tags?: string[];
+  /** Verified Reactor Crystal total from game tables (if known) */
+  reactorCrystals?: number;
+  /** Verified free Revelation / Judgement / Simulation Shots (if known) */
+  pulls?: number;
   rewards?: string[];
   notes?: string;
 }
@@ -65,6 +69,8 @@ export interface PermanentEventDef {
   title: string;
   subtitle: string;
   accent: string;
+  reactorCrystals?: number;
+  pulls?: number;
   rewards: string[];
   notes: string;
 }
@@ -256,8 +262,9 @@ export const CALENDAR_ENTRIES: CalendarEntryDef[] = [
     charAliases: ['Ashley'],
     elementKey: 'Fire',
     tags: ['Trial Event'],
-    rewards: ['Reactor Crystals', 'Upgrade Materials'],
-    notes: 'Test Cinderella in combat and claim Partner Debut rewards.',
+    reactorCrystals: 20,
+    rewards: ['20× Reactor Crystal', '60,000× Ounce', '12× Threads of the Narrative'],
+    notes: 'Test Cinderella in combat and claim Partner Debut rewards (20 Reactor Crystals, 60k Ounce, 12 Threads of the Narrative).',
   },
   {
     id: 'partner_red_rose',
@@ -270,8 +277,9 @@ export const CALENDAR_ENTRIES: CalendarEntryDef[] = [
     accent: '#fb7185',
     charName: 'Red Rose',
     tags: ['Trial Event'],
-    rewards: ['Reactor Crystals', 'Upgrade Materials'],
-    notes: 'Test Red Rose in combat and claim Partner Debut rewards.',
+    reactorCrystals: 20,
+    rewards: ['20× Reactor Crystal', '60,000× Ounce', '12× Threads of the Narrative'],
+    notes: 'Test Red Rose in combat and claim Partner Debut rewards (20 Reactor Crystals, 60k Ounce, 12 Threads of the Narrative).',
   },
   {
     id: 'partner_bunsen',
@@ -285,8 +293,9 @@ export const CALENDAR_ENTRIES: CalendarEntryDef[] = [
     charName: 'Bunsen',
     elementKey: 'Ice',
     tags: ['Trial Event'],
-    rewards: ['Reactor Crystals', 'Upgrade Materials'],
-    notes: 'Test Bunsen in combat and claim Partner Debut rewards.',
+    reactorCrystals: 20,
+    rewards: ['20× Reactor Crystal', '60,000× Ounce', '12× Threads of the Narrative'],
+    notes: 'Test Bunsen in combat and claim Partner Debut rewards (20 Reactor Crystals, 60k Ounce, 12 Threads of the Narrative).',
   },
 
   // =========================================================================
@@ -303,7 +312,8 @@ export const CALENDAR_ENTRIES: CalendarEntryDef[] = [
     accent: '#818cf8',
     customIcon: 'assets/events/T_Activity_GenericSignIn.png',
     tags: ['Login Event', 'Free Pulls'],
-    rewards: ['Judgement Shot ×10'],
+    pulls: 10,
+    rewards: ['10× Judgement Shot'],
     notes: 'Log in during Version 1.0 (Burned to Cinders) to claim 10 Judgement Shots.',
   },
   {
@@ -325,13 +335,20 @@ export const CALENDAR_ENTRIES: CalendarEntryDef[] = [
     versionId: 'v1_0',
     track: 'event',
     title: 'Handbook to Short Jaunts',
-    subtitle: 'Limited Exploration Event',
+    subtitle: '2 × 7-Day Cycles · 240× Reactor Crystal Total',
     start: '2026-12-31T03:00:00Z',
     end: '2027-01-14T03:00:00Z',
     accent: '#a78bfa',
-    tags: ['Starts 12/31', 'Event'],
-    rewards: ['Reactor Crystals'],
-    notes: 'Starts Dec 31 — complete short jaunts around Silvernia for Reactor Crystal rewards.',
+    tags: ['2× 7d Cycles', 'Event'],
+    reactorCrystals: 240,
+    rewards: [
+      '240× Reactor Crystal (120× / week)',
+      '100,000× Ounce (50k / week)',
+      '26× Gold Bookmark of Simulation',
+      '26× The Science of All Things: Vol. III',
+    ],
+    notes:
+      'Runs for two 7-day reset cycles (Dec 31 – Jan 7 & Jan 7 – Jan 14). Each weekly cycle awards 120× Reactor Crystal (Log in 1d: 20, City Roaming Steps 1×/3×: 20+30, Spend 240/720 Vitality: 20+30), 50,000× Ounce, 13× Gold Bookmarks, and 13× Vol. III.',
   },
   {
     id: 'evt_daily_procurement_v10',
@@ -455,52 +472,63 @@ export const CALENDAR_ENTRIES: CalendarEntryDef[] = [
     versionId: 'v1_0',
     track: 'gameplay',
     title: 'Brainstorm: Phase 1',
-    subtitle: 'Endgame Cycle (12/14 – 01/11)',
+    subtitle: 'Endgame Cycle (12/14 – 01/11) · 700× RC',
     start: '2026-12-14T03:00:00Z',
     end: '2027-01-11T03:00:00Z',
     accent: '#3b82f6',
     tags: ['Brainstorm', '4 Weeks'],
-    rewards: ['Reactor Crystals', 'EXP Volumes', 'Bookmarks', 'Ounce'],
-    notes: 'First Brainstorm cycle running from Dec 14 until Jan 11.',
+    reactorCrystals: 700,
+    rewards: [
+      '700× Reactor Crystal (Cycle)',
+      '200,000× Ounce',
+      '10× Vol. IV',
+      '10× Crystal Bookmark of Provenance',
+      '1,600× RC (One-Time Permanent Stages)',
+    ],
+    notes:
+      'First Brainstorm seasonal cycle running Dec 14 – Jan 11 (700 Reactor Crystals per cycle, plus 1,600 Reactor Crystals from one-time permanent opening stages).',
   },
   {
     id: 'gp_brainstorm_p2',
     versionId: 'v1_0',
     track: 'gameplay',
     title: 'Brainstorm: Phase 2',
-    subtitle: 'Endgame Cycle (01/11 – 01/25)',
+    subtitle: 'Endgame Cycle (01/11 – 01/25) · 700× RC',
     start: '2027-01-11T03:00:00Z',
     end: '2027-01-25T03:00:00Z',
     accent: '#6366f1',
     tags: ['Brainstorm', 'Starts 01/11'],
-    rewards: ['Reactor Crystals', 'Upgrade Materials'],
-    notes: 'Second Brainstorm cycle running Jan 11 – Jan 25.',
+    reactorCrystals: 700,
+    rewards: ['700× Reactor Crystal', '200,000× Ounce', '10× Vol. IV', '10× Crystal Bookmark'],
+    notes: 'Second Brainstorm cycle running Jan 11 – Jan 25 (700 Reactor Crystals for full stars).',
   },
   {
     id: 'gp_brainstorm_cognitive',
     versionId: 'v1_1',
     track: 'gameplay',
     title: 'Brainstorm: Cognitive Cleansing',
-    subtitle: 'Endgame Cycle (01/25 – 02/06)',
+    subtitle: 'Endgame Cycle (01/25 – 02/06) · 700× RC',
     start: '2027-01-25T03:00:00Z',
     end: '2027-02-06T03:00:00Z',
     accent: '#0ea5e9',
     tags: ['Brainstorm', 'Starts 01/25'],
-    rewards: ['Reactor Crystals', 'Upgrade Materials'],
-    notes: 'Version 1.1 Brainstorm cycle running Jan 25 – Feb 6.',
+    reactorCrystals: 700,
+    rewards: ['700× Reactor Crystal', '200,000× Ounce', '10× Vol. IV', '10× Crystal Bookmark'],
+    notes: 'Version 1.1 Brainstorm cycle running Jan 25 – Feb 6 (700 Reactor Crystals for full stars).',
   },
   {
     id: 'gp_brainstorm_tidal',
     versionId: 'v1_1',
     track: 'gameplay',
     title: 'Brainstorm: Tidal Effect',
-    subtitle: 'Endgame Cycle (Starts 02/06)',
+    subtitle: 'Endgame Cycle (Starts 02/06) · 700× RC',
     start: '2027-02-06T03:00:00Z',
     end: '2027-02-15T03:00:00Z',
     accent: '#06b6d4',
     tags: ['Brainstorm', 'Starts 02/06'],
-    rewards: ['Reactor Crystals', 'Upgrade Materials'],
-    notes: 'Brainstorm: Tidal Effect begins Feb 6.',
+    reactorCrystals: 700,
+    rewards: ['700× Reactor Crystal', '200,000× Ounce', '10× Vol. IV', '10× Crystal Bookmark'],
+    notes: 'Brainstorm: Tidal Effect begins Feb 6 (700 Reactor Crystals for full stars).',
   },
   {
     id: 'gp_hilberts_hotel',
@@ -513,8 +541,9 @@ export const CALENDAR_ENTRIES: CalendarEntryDef[] = [
     isPermanentAfterStart: true,
     accent: '#94a3b8',
     tags: ['Permanent Mode'],
-    rewards: ['Reactor Crystals', 'Shots', 'Avatar Frame', 'Keepsake'],
-    notes: 'Permanent gameplay mode available from launch (Dec 14).',
+    reactorCrystals: 100,
+    rewards: ['100× Reactor Crystal (Tasks)', '36× Vol. III', 'Mode Milestones', 'Avatar Frame'],
+    notes: 'Permanent gameplay mode available from launch (Dec 14). Activity tasks award 100 Reactor Crystals + 36 Vol. III alongside permanent mode progression.',
   },
   {
     id: 'gp_mobius_strip',
@@ -577,15 +606,24 @@ export const PERMANENT_EVENTS: PermanentEventDef[] = [
     title: 'A Tale of Growth',
     subtitle: 'Account & Character Leveling Milestones',
     accent: '#f3d99d',
-    rewards: ['Revelation Shots', 'Reactor Crystals', 'Upgrade Materials'],
-    notes: 'Claim milestone rewards as you level up your account and squad.',
+    reactorCrystals: 1200,
+    pulls: 50,
+    rewards: ['1,200× Reactor Crystal', '50× Simulation Shot', 'Upgrade Materials'],
+    notes: 'Claim milestone rewards as you level up your account and squad (1,200 Reactor Crystals + 50 Simulation Shots across all 5 milestones).',
   },
   {
     id: 'pe_city_wanderer',
     title: "City Wanderer's Guide",
     subtitle: 'Silvernia Exploration Guide & Milestones',
     accent: '#38bdf8',
-    rewards: ['Reactor Crystals', 'EXP Volumes', 'Revelation Shots'],
-    notes: 'Complete Silvernia exploration tasks for permanent progression rewards.',
+    reactorCrystals: 290,
+    rewards: [
+      '290× Reactor Crystal',
+      '100,000× Ounce',
+      '60× Threads of the Narrative',
+      '23× Gold Bookmark',
+      '23× Vol. III',
+    ],
+    notes: 'Complete Silvernia exploration tasks for permanent progression rewards (290 Reactor Crystals + 100k Ounce across 10 tasks).',
   },
 ];

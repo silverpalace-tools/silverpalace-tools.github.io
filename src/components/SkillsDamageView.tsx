@@ -3,6 +3,7 @@ import {
   Calculator,
   ChevronDown,
   ChevronUp,
+  Clock,
   Database,
   Flame,
   Heart,
@@ -12,6 +13,7 @@ import {
   Search,
   Sparkles,
   Trash2,
+  Trophy,
   X,
 } from 'lucide-react';
 import type {
@@ -43,6 +45,8 @@ import {
   STAT_LABELS,
 } from '../engine/damageCalculator';
 import { simulateRotation, type RotationEntryInput } from '../engine/rotationSimulator';
+import { formatFrameTooltip, getMoveFrameTiming } from '../engine/frameData';
+import { BuildOptimizerPanel } from './BuildOptimizerPanel';
 
 export type RotationItem = RotationEntryInput;
 
@@ -60,6 +64,8 @@ interface Props {
   onChangeBuild: (patch: Partial<BuildConfig>) => void;
   selectedMotive: MotiveDef | null;
   selectedEpiphany: EpiphanyDef | null;
+  motives: MotiveDef[];
+  epiphanies: EpiphanyDef[];
   enchants: EnchantDef[];
   suits: SubSuitDef[];
   catalysts: CatalystDef[];
@@ -81,7 +87,7 @@ interface Props {
   onClearRotation: () => void;
 }
 
-type ViewTab = 'skills' | 'raw' | 'rotation';
+type ViewTab = 'skills' | 'raw' | 'rotation' | 'optimizer';
 
 const fmtNum = (n: number) => Math.round(n).toLocaleString();
 const fmtDmg = (n: number) => Math.ceil(n).toLocaleString();
@@ -108,6 +114,8 @@ export const SkillsDamageView: React.FC<Props> = ({
   onChangeBuild,
   selectedMotive,
   selectedEpiphany,
+  motives,
+  epiphanies,
   enchants,
   suits,
   catalysts,
@@ -625,7 +633,7 @@ export const SkillsDamageView: React.FC<Props> = ({
 
       {/* VIEW MODE BAR & GLOBAL SKILL LEVEL */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="grid grid-cols-3 sm:flex sm:items-center gap-1 bg-[#0e111a] p-1 rounded-xl border border-white/10 w-full sm:w-auto">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-1 bg-[#0e111a] p-1 rounded-xl border border-white/10 w-full sm:w-auto">
           {[
             { id: 'skills' as ViewTab, label: 'All Skills & Moves', icon: Flame },
             {
@@ -637,6 +645,11 @@ export const SkillsDamageView: React.FC<Props> = ({
               id: 'rotation' as ViewTab,
               label: `Rotation (${rotation.reduce((a, r) => a + r.count, 0)})`,
               icon: Layers,
+            },
+            {
+              id: 'optimizer' as ViewTab,
+              label: 'Ranker & Compare (WIP)',
+              icon: Trophy,
             },
           ].map(({ id, label, icon: Icon }) => {
             const active = viewTab === id;
@@ -757,6 +770,7 @@ export const SkillsDamageView: React.FC<Props> = ({
               method: m,
               res: calculateHitDamage(m, lv, stats, enemy, enemyState, meta, formula),
               subHits: computeMethodSubHits(m, skill, lv, stats, enemy, enemyState, meta, formula),
+              timing: getMoveFrameTiming(character.id, m.id),
             }));
 
             // Check if this skill has the numbered Basic Combo (1-N)
@@ -773,8 +787,9 @@ export const SkillsDamageView: React.FC<Props> = ({
                       crit: acc.crit + row.res.crit,
                       avg: acc.avg + row.res.avg,
                       stun: acc.stun + row.method.stunHit,
+                      durationSec: acc.durationSec + (row.timing?.comboSec ?? 0),
                     }),
-                    { mv: 0, hits: 0, nonCrit: 0, crit: 0, avg: 0, stun: 0 }
+                    { mv: 0, hits: 0, nonCrit: 0, crit: 0, avg: 0, stun: 0, durationSec: 0 }
                   )
               : null;
 
@@ -922,9 +937,17 @@ export const SkillsDamageView: React.FC<Props> = ({
                                   <div className="font-bold text-[#f3d99d]">
                                     {skillBasicCombo.label}
                                   </div>
-                                  <div className="text-[10px] text-amber-200/75 font-mono-num mt-0.5">
-                                    Full {skillBasicCombo.methodIds.length}-strike chain ·{' '}
-                                    {basicComboSummary.hits} total hits
+                                  <div className="text-[10px] text-amber-200/75 font-mono-num mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                    <span>
+                                      Full {skillBasicCombo.methodIds.length}-strike chain ·{' '}
+                                      {basicComboSummary.hits} total hits
+                                    </span>
+                                    {basicComboSummary.durationSec > 0 && (
+                                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-200 border border-sky-400/35">
+                                        <Clock className="w-2.5 h-2.5" />
+                                        {basicComboSummary.durationSec.toFixed(2)}s
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -939,7 +962,12 @@ export const SkillsDamageView: React.FC<Props> = ({
                               {fmtDmg(basicComboSummary.crit)}
                             </td>
                             <td className="py-2.5 px-2 text-right font-mono-num font-bold text-sky-300">
-                              {fmtDmg(basicComboSummary.avg)}
+                              <div>{fmtDmg(basicComboSummary.avg)}</div>
+                              {basicComboSummary.durationSec > 0 && (
+                                <div className="text-[9.5px] font-semibold text-emerald-300/90">
+                                  {fmtDmg(basicComboSummary.avg / basicComboSummary.durationSec)}/s
+                                </div>
+                              )}
                             </td>
                             <td className="py-2.5 px-2 text-right font-mono-num text-amber-200/80 hidden sm:table-cell">
                               {basicComboSummary.stun > 0 ? basicComboSummary.stun.toFixed(0) : '—'}
@@ -963,7 +991,7 @@ export const SkillsDamageView: React.FC<Props> = ({
                             </td>
                           </tr>
                         )}
-                        {methodRows.map(({ method, res, subHits }) => {
+                        {methodRows.map(({ method, res, subHits, timing }) => {
                           const el = elemByKey[method.element];
                           return (
                             <tr
@@ -984,8 +1012,17 @@ export const SkillsDamageView: React.FC<Props> = ({
                                   ) : null}
                                   <div>
                                     <div className="font-medium text-slate-100">{method.name}</div>
-                                    <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-mono-num mt-0.5">
+                                    <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-mono-num mt-0.5 flex-wrap">
                                       <span>{method.attackType}</span>
+                                      {timing && timing.comboSec > 0 && (
+                                        <span
+                                          title={formatFrameTooltip(timing)}
+                                          className="inline-flex items-center gap-0.5 px-1.5 rounded bg-sky-500/15 text-sky-200 border border-sky-400/30 cursor-help"
+                                        >
+                                          <Clock className="w-2.5 h-2.5" />
+                                          {timing.comboSec.toFixed(2)}s ({timing.comboFrames}f)
+                                        </span>
+                                      )}
                                       {method.hitCount > 1 && (
                                         <span className="px-1 rounded bg-white/8 text-slate-300">
                                           {method.hitCount} hits
@@ -1057,10 +1094,20 @@ export const SkillsDamageView: React.FC<Props> = ({
                                 )}
                               </td>
                               <td className="py-2.5 px-2 text-right font-mono-num font-bold text-sky-300">
-                                {res.isHeal ? (
-                                  <span className="text-emerald-300">+{fmtDmg(res.avg)}</span>
-                                ) : (
-                                  fmtDmg(res.avg)
+                                <div>
+                                  {res.isHeal ? (
+                                    <span className="text-emerald-300">+{fmtDmg(res.avg)}</span>
+                                  ) : (
+                                    fmtDmg(res.avg)
+                                  )}
+                                </div>
+                                {!res.isHeal && timing && timing.comboSec > 0 && (
+                                  <div
+                                    title={`Average DPS based on ${timing.comboSec.toFixed(2)}s (${timing.comboFrames}f) combo/action duration`}
+                                    className="text-[9.5px] font-semibold text-emerald-300/85"
+                                  >
+                                    {fmtDmg(res.avg / timing.comboSec)}/s
+                                  </div>
                                 )}
                               </td>
                               <td className="py-2.5 px-2 text-right font-mono-num text-slate-400 hidden sm:table-cell">
@@ -1494,16 +1541,22 @@ export const SkillsDamageView: React.FC<Props> = ({
 
           {/* Rotation Totals */}
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
-            <div className="bg-[#0b0e15] rounded-xl p-3 border border-white/8">
-              <div className="text-[10.5px] uppercase text-slate-400">Total Non-Crit</div>
-              <div className="text-lg font-mono-num font-bold text-slate-100 mt-0.5">
-                {fmtNum(rotationComputed.totalNonCrit)}
+            <div className="bg-[#0b0e15] rounded-xl p-3 border border-emerald-500/35">
+              <div className="text-[10.5px] uppercase text-emerald-300 flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                Rotation DPS
               </div>
-            </div>
-            <div className="bg-[#0b0e15] rounded-xl p-3 border border-[#d4af68]/30">
-              <div className="text-[10.5px] uppercase text-[#e6c88a]">Total Crit</div>
-              <div className="text-lg font-mono-num font-bold text-[#f3d99d] mt-0.5">
-                {fmtNum(rotationComputed.totalCrit)}
+              <div className="text-lg font-mono-num font-bold text-emerald-300 mt-0.5">
+                {rotationComputed.totalDurationSec > 0
+                  ? `${fmtNum(rotationComputed.totalDps)}/s`
+                  : '—'}
+              </div>
+              <div className="text-[10px] font-mono-num text-slate-400">
+                {rotationComputed.totalDurationSec > 0
+                  ? `${rotationComputed.totalDurationSec.toFixed(2)}s (${Math.round(
+                      rotationComputed.totalDurationSec * 60
+                    )}f @ 60fps)`
+                  : 'No timed moves'}
               </div>
             </div>
             <div className="bg-[#0b0e15] rounded-xl p-3 border border-sky-500/30">
@@ -1511,6 +1564,20 @@ export const SkillsDamageView: React.FC<Props> = ({
               <div className="text-lg font-mono-num font-bold text-sky-300 mt-0.5">
                 {fmtNum(rotationComputed.totalAvg)}
               </div>
+              <div className="text-[10px] font-mono-num text-slate-500">
+                Non-Crit {fmtNum(rotationComputed.totalNonCrit)}
+              </div>
+            </div>
+            <div className="bg-[#0b0e15] rounded-xl p-3 border border-[#d4af68]/30">
+              <div className="text-[10.5px] uppercase text-[#e6c88a]">Total Crit</div>
+              <div className="text-lg font-mono-num font-bold text-[#f3d99d] mt-0.5">
+                {fmtNum(rotationComputed.totalCrit)}
+              </div>
+              {rotationComputed.totalDurationSec > 0 && (
+                <div className="text-[10px] font-mono-num text-[#e6c88a]/75">
+                  {fmtNum(rotationComputed.totalCritDps)}/s CRIT
+                </div>
+              )}
             </div>
             <div
               className="bg-[#0b0e15] rounded-xl p-3 border"
@@ -1579,6 +1646,7 @@ export const SkillsDamageView: React.FC<Props> = ({
                     subNonCrit,
                     subCrit,
                     subAvg,
+                    durationSec,
                     activeBuffs,
                     subHits,
                     resBuildupAdded,
@@ -1627,8 +1695,13 @@ export const SkillsDamageView: React.FC<Props> = ({
                               {item.skillName} · <span className="text-[#f3d99d]">{item.label}</span>
                             </div>
                             <div className="text-[10.5px] text-slate-400 font-mono-num">
-                              {item.isResonance ? 'Manual Resonance Proc' : `Lv.${lv}`} · Share:{' '}
-                              {share.toFixed(1)}%
+                              {item.isResonance ? 'Manual Resonance Proc' : `Lv.${lv}`}
+                              {durationSec > 0 && (
+                                <span className="ml-1.5 text-sky-300">
+                                  · {durationSec.toFixed(2)}s ({Math.round(durationSec * 60)}f)
+                                </span>
+                              )}
+                              {' · '}Share: {share.toFixed(1)}%
                               {resBuildupAdded > 0 && (
                                 <span className="ml-2 text-slate-500">
                                   · Gauge +{Math.round(resBuildupAdded)} → {resGaugeAfterPct.toFixed(0)}%
@@ -1753,6 +1826,29 @@ export const SkillsDamageView: React.FC<Props> = ({
             </div>
           )}
         </section>
+      )}
+
+      {/* TAB D: AUTO GEAR RANKER & BUILD A VS B COMPARATOR */}
+      {viewTab === 'optimizer' && (
+        <BuildOptimizerPanel
+          character={character}
+          build={build}
+          onChangeBuild={onChangeBuild}
+          motives={motives}
+          epiphanies={epiphanies}
+          enchants={enchants}
+          suits={suits}
+          catalysts={catalysts}
+          activeTeamBuffs={activeTeamBuffs}
+          enemy={enemy}
+          enemyState={enemyState}
+          meta={meta}
+          formula={formula}
+          skillLevels={skillLevels}
+          rotation={rotation}
+          autoSimulateBuffs={autoSimulateBuffs}
+          autoTriggerResonance={autoTriggerResonance}
+        />
       )}
 
       {/* FORMULA INSPECTOR MODAL */}

@@ -1200,6 +1200,8 @@ export default function App() {
                     onChangeBuild={updateBuild}
                     selectedMotive={selectedMotive}
                     selectedEpiphany={selectedEpiphany}
+                    motives={motives}
+                    epiphanies={epiphanies}
                     enchants={enchants}
                     suits={suits}
                     catalysts={catalysts}

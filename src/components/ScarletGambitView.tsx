@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Download,
   Layers,
   Minus,
   Plus,
@@ -356,15 +355,6 @@ export const ScarletGambitView: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <a
-              href="https://github.com/silverpalace-tools/silverpalace-tools.github.io/releases/download/scarlet-gambit-overlay-v1.0.0/ScarletGambitOverlay.exe"
-              download="ScarletGambitOverlay.exe"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/18 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 text-xs font-semibold transition"
-              title="Standalone single-file Windows click-through overlay (no other files needed). Hotkeys: F7 Calibrate · F8 Edit/Click-Through · F9 Scan · F10 Hide."
-            >
-              <Download className="w-3.5 h-3.5 shrink-0" />
-              Download Windows Overlay (.exe)
-            </a>
             <button
               type="button"
               onClick={() => {

@@ -82,6 +82,32 @@ function formatDateFull(ms: number): string {
   });
 }
 
+const REWARD_ICON_RULES: { match: RegExp; icon: string; rarity?: 5 | 4 | 3 }[] = [
+  { match: /reactor crystal|\brc\b/i, icon: 'assets/items/icon_item_770002.webp', rarity: 5 },
+  { match: /judgement shot/i, icon: 'assets/items/t_itemlarge_currency_21100002.webp', rarity: 5 },
+  { match: /simulation shot|revelation shot|\bshots?\b/i, icon: 'assets/items/T_ItemLarge_Currency_21100001.webp', rarity: 5 },
+  { match: /crystal bookmark/i, icon: 'assets/materials/12250001.webp', rarity: 5 },
+  { match: /gold bookmark|\bbookmarks?\b/i, icon: 'assets/materials/12240001.webp', rarity: 4 },
+  { match: /vol\.\s*iv|volume iv/i, icon: 'assets/materials/11201004.webp', rarity: 5 },
+  { match: /vol\.\s*iii|volume iii|exp volumes?/i, icon: 'assets/materials/11201003.webp', rarity: 4 },
+  { match: /threads of the narrative/i, icon: 'assets/items/t_itemlarge_general_14300002.webp', rarity: 4 },
+  { match: /\bounce\b/i, icon: 'assets/materials/1.webp', rarity: 3 },
+];
+
+function resolveRewardVisual(label: string): { icon?: string; pillClass: string } {
+  const hit = REWARD_ICON_RULES.find((r) => r.match.test(label));
+  if (!hit) {
+    return { pillClass: 'bg-amber-400/12 text-amber-200 border-amber-400/35' };
+  }
+  const pillClass =
+    hit.rarity === 5
+      ? 'bg-[#d4af68]/15 text-[#f3d99d] border-[#d4af68]/40'
+      : hit.rarity === 4
+      ? 'bg-purple-500/15 text-purple-200 border-purple-400/40'
+      : 'bg-sky-500/15 text-sky-200 border-sky-400/40';
+  return { icon: hit.icon, pillClass };
+}
+
 /** Packs overlapping items in a single track into non-overlapping horizontal lanes */
 function packEntriesIntoLanes(entries: CalendarEntryDef[]): {
   laneCount: number;
@@ -500,6 +526,9 @@ export const VersionCalendarView: React.FC<Props> = ({
               const vStart = Date.parse(v.start);
               const vEnd = Date.parse(v.end);
               const isLive = nowMs >= vStart && nowMs < vEnd;
+              const vEntries = CALENDAR_ENTRIES.filter((e) => e.versionId === v.id);
+              const vCrystals = vEntries.reduce((acc, e) => acc + (e.reactorCrystals ?? 0), 0);
+              const vPulls = vEntries.reduce((acc, e) => acc + (e.pulls ?? 0), 0);
               return (
                 <button
                   key={v.id}
@@ -513,6 +542,31 @@ export const VersionCalendarView: React.FC<Props> = ({
                   />
                   <span className="font-mono-num text-[#f3d99d] font-bold">v{v.version}</span>
                   <span className="hidden sm:inline text-slate-300">{v.name}</span>
+                  {(vCrystals > 0 || vPulls > 0) && (
+                    <span className="inline-flex items-center gap-1 font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-200 border border-amber-400/35">
+                      {vCrystals > 0 && (
+                        <span className="inline-flex items-center gap-0.5">
+                          <img
+                            src="./assets/items/icon_item_770002.webp"
+                            alt="Reactor Crystal"
+                            className="w-3.5 h-3.5 object-contain"
+                          />
+                          {vCrystals.toLocaleString()}
+                        </span>
+                      )}
+                      {vCrystals > 0 && vPulls > 0 && <span className="opacity-60">+</span>}
+                      {vPulls > 0 && (
+                        <span className="inline-flex items-center gap-0.5">
+                          <img
+                            src="./assets/items/t_itemlarge_currency_21100002.webp"
+                            alt="Judgement Shot"
+                            className="w-3.5 h-3.5 object-contain"
+                          />
+                          {vPulls}
+                        </span>
+                      )}
+                    </span>
+                  )}
                   {isLive && (
                     <span className="text-[9.5px] uppercase font-bold px-1 rounded bg-emerald-500/20 text-emerald-300">
                       Now
@@ -795,6 +849,31 @@ export const VersionCalendarView: React.FC<Props> = ({
                             >
                               {timeBadge}
                             </span>
+                            {(entry.reactorCrystals || entry.pulls) && (
+                              <span className="inline-flex items-center gap-1 font-mono-num font-semibold px-1.5 py-0.2 rounded shrink-0 bg-amber-400/18 text-amber-200 border border-amber-400/40">
+                                {entry.reactorCrystals && (
+                                  <span className="inline-flex items-center gap-0.5">
+                                    <img
+                                      src="./assets/items/icon_item_770002.webp"
+                                      alt="Reactor Crystal"
+                                      className="w-3 h-3 object-contain"
+                                    />
+                                    {entry.reactorCrystals}
+                                  </span>
+                                )}
+                                {entry.reactorCrystals && entry.pulls && <span className="opacity-60">+</span>}
+                                {entry.pulls && (
+                                  <span className="inline-flex items-center gap-0.5">
+                                    <img
+                                      src="./assets/items/t_itemlarge_currency_21100002.webp"
+                                      alt="Judgement Shot"
+                                      className="w-3 h-3 object-contain"
+                                    />
+                                    {entry.pulls}
+                                  </span>
+                                )}
+                              </span>
+                            )}
                             {!compactBar && entry.subtitle && (
                               <span className="text-slate-300/85 truncate hidden sm:inline">
                                 {entry.subtitle}
@@ -927,14 +1006,24 @@ export const VersionCalendarView: React.FC<Props> = ({
           {selectedEntry.rewards && selectedEntry.rewards.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <span className="text-slate-400 font-medium">Rewards:</span>
-              {selectedEntry.rewards.map((rw) => (
-                <span
-                  key={rw}
-                  className="px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-200 border border-amber-400/35 text-[11px]"
-                >
-                  {rw}
-                </span>
-              ))}
+              {selectedEntry.rewards.map((rw) => {
+                const vis = resolveRewardVisual(rw);
+                return (
+                  <span
+                    key={rw}
+                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[11px] font-medium ${vis.pillClass}`}
+                  >
+                    {vis.icon && (
+                      <img
+                        src={`./${vis.icon}`}
+                        alt=""
+                        className="w-4 h-4 object-contain shrink-0"
+                      />
+                    )}
+                    <span>{rw}</span>
+                  </span>
+                );
+              })}
             </div>
           )}
 
@@ -1024,15 +1113,25 @@ export const VersionCalendarView: React.FC<Props> = ({
                   </span>
                 </div>
                 <div className="text-[11px] text-slate-400">{pe.subtitle}</div>
-                <div className="flex flex-wrap gap-1 pt-0.5">
-                  {pe.rewards.map((rw) => (
-                    <span
-                      key={rw}
-                      className="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/12 text-amber-200 border border-amber-400/30"
-                    >
-                      {rw}
-                    </span>
-                  ))}
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {pe.rewards.map((rw) => {
+                    const vis = resolveRewardVisual(rw);
+                    return (
+                      <span
+                        key={rw}
+                        className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md border font-medium ${vis.pillClass}`}
+                      >
+                        {vis.icon && (
+                          <img
+                            src={`./${vis.icon}`}
+                            alt=""
+                            className="w-3.5 h-3.5 object-contain shrink-0"
+                          />
+                        )}
+                        <span>{rw}</span>
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
             ))}
