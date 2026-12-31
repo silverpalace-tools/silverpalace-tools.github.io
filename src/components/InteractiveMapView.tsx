@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Box,
   Building2,
   Check,
   CheckCircle2,
@@ -54,6 +55,8 @@ const MAP_DATA = rawMapData as unknown as MapDataset;
 const MAP_CFG = MAP_DATA.map;
 const SEWERS = MAP_DATA.sewers || [];
 const INDOORS = MAP_DATA.indoors || [];
+
+const InteractiveMap3D = React.lazy(() => import('./InteractiveMap3D'));
 
 type MapLayerMode = 'surface' | 'sewers' | 'all';
 
@@ -119,6 +122,34 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
   const [showLabels, setShowLabels] = useState(true);
   const [showZones, setShowZones] = useState(false);
   const [layerMode, setLayerMode] = useState<MapLayerMode>('surface');
+  const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
+  const [show3DMobileWarning, setShow3DMobileWarning] = useState(false);
+  const [prefer3DLite, setPrefer3DLite] = useState(false);
+  const [focusPin3D, setFocusPin3D] = useState<MapPin | null>(null);
+  const [focusWorld3D, setFocusWorld3D] = useState<{ wx: number; wy: number; nonce: number } | null>(null);
+
+  const isLowRamOrMobileDevice = useCallback(() => {
+    if (typeof window === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    const isMobileUa = /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua);
+    const isNarrowTouch =
+      window.innerWidth < 900 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+    const devMem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    return isMobileUa || isNarrowTouch || (typeof devMem === 'number' && devMem <= 4);
+  }, []);
+
+  const handleToggle3D = useCallback(() => {
+    if (viewMode === '3d') {
+      setViewMode('2d');
+      return;
+    }
+    if (isLowRamOrMobileDevice()) {
+      setShow3DMobileWarning(true);
+    } else {
+      setPrefer3DLite(false);
+      setViewMode('3d');
+    }
+  }, [viewMode, isLowRamOrMobileDevice]);
   const [sewerLevel, setSewerLevel] = useState<number>(1);
   const [showIndoors, setShowIndoors] = useState<boolean>(false);
   const [activeBuildingId, setActiveBuildingId] = useState<number | null>(null);
@@ -1403,12 +1434,20 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
       const rName = val.slice('REGION:'.length);
       const rg = MAP_DATA.regions.find((r) => r.name === rName);
       if (layerMode === 'sewers') setLayerMode('surface');
-      if (rg) flyTo(rg.x, rg.y, 0.44);
+      if (rg) {
+        flyTo(rg.x, rg.y, 0.44);
+        const w = mapToWorld(rg.x, rg.y, MAP_CFG);
+        setFocusWorld3D({ wx: w.wx, wy: w.wy, nonce: Date.now() });
+      }
       return;
     }
     const sr = MAP_DATA.subregions.find((s) => s.name === val);
     if (layerMode === 'sewers') setLayerMode('surface');
-    if (sr) flyTo(sr.x, sr.y, 0.72);
+    if (sr) {
+      flyTo(sr.x, sr.y, 0.72);
+      const w = mapToWorld(sr.x, sr.y, MAP_CFG);
+      setFocusWorld3D({ wx: w.wx, wy: w.wy, nonce: Date.now() });
+    }
   };
 
   const handleExportProgress = () => {
@@ -1596,7 +1635,9 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
                       }
                       setSelectedPin(res.pin);
                       setRevealCodePinId(null);
-                      if (res.pin.bldgId) {
+                      if (viewMode === '3d') {
+                        setFocusPin3D(res.pin);
+                      } else if (res.pin.bldgId) {
                         openBuildingFloorplan(res.pin.bldgId, res.pin.floor, {
                           x: res.x,
                           y: res.y,
@@ -1989,8 +2030,89 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
             touchAction: 'none',
             cursor: hoveredPinId ? 'pointer' : dragRef.current.active ? 'grabbing' : 'grab',
           }}
-          className="block w-full h-full"
+          className={viewMode === '3d' ? 'hidden' : 'block w-full h-full'}
         />
+
+        {viewMode === '3d' && (
+          <Suspense
+            fallback={
+              <div className="w-full h-full flex items-center justify-center bg-[#0c101a] text-xs text-[#f3d99d]">
+                Initializing 3D WebGL viewer...
+              </div>
+            }
+          >
+            <InteractiveMap3D
+              mapCfg={MAP_CFG}
+              pins={visiblePins}
+              categoryById={categoryById}
+              foundPins={foundPins}
+              selectedPin={selectedPin}
+              onSelectPin={setSelectedPin}
+              focusPin={focusPin3D}
+              focusWorld={focusWorld3D}
+              initialLiteMode={prefer3DLite}
+            />
+          </Suspense>
+        )}
+
+        {/* Mobile / Low-RAM 3D Warning Modal (shown BEFORE downloading/mounting WebGL assets) */}
+        {show3DMobileWarning && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+            <div className="w-full max-w-md rounded-2xl bg-[#0e1320] border border-amber-400/45 shadow-2xl p-5 text-slate-200">
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-[#f3d99d]">
+                    3D Mode Uses High Memory (Desktop Recommended)
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                    The 3D Silvernia map streams 49 city blocks, HD close-up textures, and 6,660
+                    instanced lanterns. On phones, tablets, or devices with limited RAM, Full 3D
+                    can use <strong className="text-amber-200">1.5–4 GB of RAM</strong> and may
+                    reload or crash mobile browsers (and download ~46–120 MB of data).
+                  </p>
+                  <p className="mt-1.5 text-[11px] text-slate-400">
+                    Tip: <strong className="text-slate-200">3D Lite</strong> keeps the full 3D
+                    city overview without HD close-up streaming for much lower memory usage.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShow3DMobileWarning(false)}
+                  className="px-3.5 py-2 rounded-xl bg-[#d4af68]/20 hover:bg-[#d4af68]/30 border border-[#d4af68]/50 text-xs font-semibold text-[#f3d99d] transition"
+                >
+                  Stay in 2D (Recommended)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShow3DMobileWarning(false);
+                    setPrefer3DLite(true);
+                    setViewMode('3d');
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-xs font-semibold text-sky-200 transition"
+                >
+                  Open 3D Lite
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShow3DMobileWarning(false);
+                    setPrefer3DLite(false);
+                    setViewMode('3d');
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-medium text-slate-300 transition"
+                >
+                  Full 3D Anyway
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Top-center Material Source Focus Banner (from Ascension Planner) */}
         {activeFocusLabel && (
@@ -2089,9 +2211,23 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
                 </button>
               </>
             )}
+            <span className="w-px h-4 bg-white/12 mx-0.5 shrink-0" />
+            <button
+              type="button"
+              onClick={handleToggle3D}
+              title="Toggle between 2D Interactive Map and 3D Silvernia (Desktop recommended — high RAM usage)"
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition whitespace-nowrap ${
+                viewMode === '3d'
+                  ? 'bg-amber-400/25 text-amber-200 border border-amber-400/55 shadow'
+                  : 'text-slate-300 hover:text-[#f3d99d] border border-transparent hover:bg-white/[0.06]'
+              }`}
+            >
+              <Box className="w-3.5 h-3.5 shrink-0" />
+              <span>{viewMode === '3d' ? '3D Mode' : '3D'}</span>
+            </button>
           </div>
 
-          {showIndoors && layerMode !== 'sewers' && INDOORS.length > 0 && (() => {
+          {viewMode === '2d' && showIndoors && layerMode !== 'sewers' && INDOORS.length > 0 && (() => {
             const activeBldg =
               activeBuildingId !== null
                 ? INDOORS.find((b) => b.id === activeBuildingId) ?? null
@@ -2192,7 +2328,7 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
             );
           })()}
 
-          {(layerMode === 'sewers' || layerMode === 'all') && SEWERS.length > 0 && (
+          {viewMode === '2d' && (layerMode === 'sewers' || layerMode === 'all') && SEWERS.length > 0 && (
             <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 px-2 py-1 rounded-xl bg-[#0d111a]/90 backdrop-blur-md border border-purple-400/30 shadow-lg text-[10px]">
               <span className="text-purple-300 font-semibold px-1">Sewer Floor:</span>
               {[1, 2, 3, 4].map((lvl) => (
@@ -2225,36 +2361,38 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
           )}
         </div>
 
-        {/* Top-right Zoom & Fit Controls */}
-        <div className="absolute top-3 right-3 z-20 flex flex-col gap-1.5">
-          <button
-            type="button"
-            onClick={() => handleZoomButton(1.45)}
-            title="Zoom in (+)"
-            className="w-9 h-9 rounded-xl bg-[#0d111a]/90 backdrop-blur-md border border-white/15 hover:border-[#d4af68]/50 text-slate-200 hover:text-[#f3d99d] flex items-center justify-center shadow-lg transition"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleZoomButton(1 / 1.45)}
-            title="Zoom out (-)"
-            className="w-9 h-9 rounded-xl bg-[#0d111a]/90 backdrop-blur-md border border-white/15 hover:border-[#d4af68]/50 text-slate-200 hover:text-[#f3d99d] flex items-center justify-center shadow-lg transition"
-          >
-            <Minus className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => fitMapToViewport(true)}
-            title="Reset view (0)"
-            className="w-9 h-9 rounded-xl bg-[#0d111a]/90 backdrop-blur-md border border-white/15 hover:border-[#d4af68]/50 text-slate-200 hover:text-[#f3d99d] flex items-center justify-center shadow-lg transition"
-          >
-            <Maximize2 className="w-4 h-4" />
-          </button>
-        </div>
+        {/* Top-right Zoom & Fit Controls (2D mode) */}
+        {viewMode === '2d' && (
+          <div className="absolute top-3 right-3 z-20 flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleZoomButton(1.45)}
+              title="Zoom in (+)"
+              className="w-9 h-9 rounded-xl bg-[#0d111a]/90 backdrop-blur-md border border-white/15 hover:border-[#d4af68]/50 text-slate-200 hover:text-[#f3d99d] flex items-center justify-center shadow-lg transition"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleZoomButton(1 / 1.45)}
+              title="Zoom out (-)"
+              className="w-9 h-9 rounded-xl bg-[#0d111a]/90 backdrop-blur-md border border-white/15 hover:border-[#d4af68]/50 text-slate-200 hover:text-[#f3d99d] flex items-center justify-center shadow-lg transition"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => fitMapToViewport(true)}
+              title="Reset view (0)"
+              className="w-9 h-9 rounded-xl bg-[#0d111a]/90 backdrop-blur-md border border-white/15 hover:border-[#d4af68]/50 text-slate-200 hover:text-[#f3d99d] flex items-center justify-center shadow-lg transition"
+            >
+              <Maximize2 className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
-        {/* Bottom-right live Silvernia world coordinate pill */}
-        {cursorWorld && (
+        {/* Bottom-right live Silvernia world coordinate pill (2D mode) */}
+        {viewMode === '2d' && cursorWorld && (
           <div className="hidden sm:flex absolute bottom-3 right-3 z-10 items-center gap-2 px-2.5 py-1 rounded-lg bg-[#0d111a]/85 backdrop-blur-md border border-white/10 text-[11px] font-mono text-slate-400 pointer-events-none">
             <span className="text-[#d4af68] font-semibold">Silvernia</span>
             <span>X: {cursorWorld.wx}</span>

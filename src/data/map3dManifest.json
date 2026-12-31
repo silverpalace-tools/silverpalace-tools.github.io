@@ -1,0 +1,2656 @@
+{
+  "origin": {
+    "wx": 95852.190247,
+    "wy": 75424.949745,
+    "wz": 31000.0
+  },
+  "scale": 0.01,
+  "chunks": [
+    {
+      "id": "09Z88Q8HT184E43U3JWP9V168",
+      "file": "assets/map3d/09Z88Q8HT184E43U3JWP9V168.glb",
+      "sizeBytes": 385496,
+      "meshes": 15,
+      "triangles": 28324,
+      "vertices": 24980,
+      "bounds3d": {
+        "min": [
+          -874.92,
+          -29.01,
+          345.14
+        ],
+        "max": [
+          -564.47,
+          81.21,
+          688.87
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          8359.9,
+          39405.2
+        ],
+        "wy": [
+          109938.5,
+          144312.2
+        ],
+        "wz": [
+          28098.7,
+          39121.1
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/09Z88Q8HT184E43U3JWP9V168.glb",
+        "sizeBytes": 574692,
+        "meshes": 17,
+        "cells": 8,
+        "triangles": 35198,
+        "emissiveMeshes": 1,
+        "bounds3d": {
+          "min": [
+            -889.54,
+            -28.83,
+            397.69
+          ],
+          "max": [
+            -564.62,
+            67.76,
+            688.66
+          ]
+        }
+      }
+    },
+    {
+      "id": "0AGAW3QE0NVWACSG26M0ICXUC",
+      "file": "assets/map3d/0AGAW3QE0NVWACSG26M0ICXUC.glb",
+      "sizeBytes": 407084,
+      "meshes": 12,
+      "triangles": 12225,
+      "vertices": 19225,
+      "bounds3d": {
+        "min": [
+          937.42,
+          -29.08,
+          -416.84
+        ],
+        "max": [
+          1101.09,
+          60.23,
+          -127.89
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          189593.8,
+          205961.4
+        ],
+        "wy": [
+          33740.6,
+          62635.6
+        ],
+        "wz": [
+          28091.7,
+          37022.7
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/0AGAW3QE0NVWACSG26M0ICXUC.glb",
+        "sizeBytes": 1518984,
+        "meshes": 33,
+        "cells": 13,
+        "triangles": 35064,
+        "emissiveMeshes": 26,
+        "bounds3d": {
+          "min": [
+            881.35,
+            -28.91,
+            -372.21
+          ],
+          "max": [
+            1097.54,
+            66.7,
+            -128.59
+          ]
+        }
+      }
+    },
+    {
+      "id": "1GI4NSFWBP0C6IXVFGMTH6J8I",
+      "file": "assets/map3d/1GI4NSFWBP0C6IXVFGMTH6J8I.glb",
+      "sizeBytes": 1645892,
+      "meshes": 30,
+      "triangles": 73682,
+      "vertices": 102702,
+      "bounds3d": {
+        "min": [
+          -360.66,
+          7.5,
+          -161.14
+        ],
+        "max": [
+          -24.44,
+          120.78,
+          190.54
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          59786.6,
+          93408.5
+        ],
+        "wy": [
+          59311.1,
+          94478.7
+        ],
+        "wz": [
+          31750.5,
+          43078.4
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/1GI4NSFWBP0C6IXVFGMTH6J8I.glb",
+        "sizeBytes": 5480780,
+        "meshes": 79,
+        "cells": 30,
+        "triangles": 101342,
+        "emissiveMeshes": 77,
+        "bounds3d": {
+          "min": [
+            -360.35,
+            7.67,
+            -150.08
+          ],
+          "max": [
+            -24.56,
+            128.57,
+            190.52
+          ]
+        }
+      }
+    },
+    {
+      "id": "254UDPQAGOX0QWZPV4QSXZV96",
+      "file": "assets/map3d/254UDPQAGOX0QWZPV4QSXZV96.glb",
+      "sizeBytes": 1414136,
+      "meshes": 30,
+      "triangles": 63571,
+      "vertices": 86564,
+      "bounds3d": {
+        "min": [
+          -356.57,
+          -20.73,
+          -663.45
+        ],
+        "max": [
+          -19.97,
+          98.17,
+          -313.85
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          60195.2,
+          93855.7
+        ],
+        "wy": [
+          9079.6,
+          44039.9
+        ],
+        "wz": [
+          28926.6,
+          40817.3
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/254UDPQAGOX0QWZPV4QSXZV96.glb",
+        "sizeBytes": 3769400,
+        "meshes": 63,
+        "cells": 27,
+        "triangles": 87776,
+        "emissiveMeshes": 58,
+        "bounds3d": {
+          "min": [
+            -352.7,
+            14.95,
+            -627.07
+          ],
+          "max": [
+            -20.8,
+            115.83,
+            -324.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "2AOZ08NJVKVJE76IRNMFUTS78",
+      "file": "assets/map3d/2AOZ08NJVKVJE76IRNMFUTS78.glb",
+      "sizeBytes": 506508,
+      "meshes": 13,
+      "triangles": 19383,
+      "vertices": 30202,
+      "bounds3d": {
+        "min": [
+          667.85,
+          -28.5,
+          -161.6
+        ],
+        "max": [
+          965.1,
+          70.94,
+          110.71
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          162637.3,
+          192361.9
+        ],
+        "wy": [
+          59264.9,
+          86495.5
+        ],
+        "wz": [
+          28149.6,
+          38094.2
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/2AOZ08NJVKVJE76IRNMFUTS78.glb",
+        "sizeBytes": 2512820,
+        "meshes": 46,
+        "cells": 20,
+        "triangles": 64903,
+        "emissiveMeshes": 36,
+        "bounds3d": {
+          "min": [
+            662.47,
+            -28.33,
+            -160.95
+          ],
+          "max": [
+            953.66,
+            111.13,
+            111.41
+          ]
+        }
+      }
+    },
+    {
+      "id": "2BI1HRY4ASXR9F3OGO8O9ECVE",
+      "file": "assets/map3d/2BI1HRY4ASXR9F3OGO8O9ECVE.glb",
+      "sizeBytes": 11380,
+      "meshes": 1,
+      "triangles": 76,
+      "vertices": 80,
+      "bounds3d": {
+        "min": [
+          126.55,
+          8.57,
+          -672.8
+        ],
+        "max": [
+          202.87,
+          14.67,
+          -593.62
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          108507.7,
+          116139.0
+        ],
+        "wy": [
+          8145.3,
+          16063.0
+        ],
+        "wz": [
+          31856.8,
+          32467.1
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/2BI1HRY4ASXR9F3OGO8O9ECVE.glb",
+        "sizeBytes": 150484,
+        "meshes": 6,
+        "cells": 4,
+        "triangles": 2864,
+        "emissiveMeshes": 5,
+        "bounds3d": {
+          "min": [
+            -11.46,
+            -13.94,
+            -1169.87
+          ],
+          "max": [
+            234.32,
+            41.62,
+            -567.68
+          ]
+        }
+      }
+    },
+    {
+      "id": "2DF7SUNF39VJXFY73TKJE3R41",
+      "file": "assets/map3d/2DF7SUNF39VJXFY73TKJE3R41.glb",
+      "sizeBytes": 1626500,
+      "meshes": 31,
+      "triangles": 81201,
+      "vertices": 110166,
+      "bounds3d": {
+        "min": [
+          406.34,
+          -0.42,
+          -159.41
+        ],
+        "max": [
+          746.37,
+          111.13,
+          187.44
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          136485.8,
+          170489.2
+        ],
+        "wy": [
+          59483.7,
+          94169.4
+        ],
+        "wz": [
+          30958.5,
+          42112.6
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/2DF7SUNF39VJXFY73TKJE3R41.glb",
+        "sizeBytes": 4013392,
+        "meshes": 70,
+        "cells": 25,
+        "triangles": 89521,
+        "emissiveMeshes": 66,
+        "bounds3d": {
+          "min": [
+            409.79,
+            2.15,
+            -133.26
+          ],
+          "max": [
+            733.47,
+            104.39,
+            187.05
+          ]
+        }
+      }
+    },
+    {
+      "id": "2KCSY889K4C1X1AXVPF89VQ47",
+      "file": "assets/map3d/2KCSY889K4C1X1AXVPF89VQ47.glb",
+      "sizeBytes": 1585884,
+      "meshes": 27,
+      "triangles": 70379,
+      "vertices": 98462,
+      "bounds3d": {
+        "min": [
+          -111.78,
+          6.22,
+          -410.57
+        ],
+        "max": [
+          240.27,
+          100.69,
+          -68.06
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          84674.6,
+          119879.4
+        ],
+        "wy": [
+          34368.4,
+          68618.6
+        ],
+        "wz": [
+          31621.8,
+          41068.9
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/2KCSY889K4C1X1AXVPF89VQ47.glb",
+        "sizeBytes": 4240572,
+        "meshes": 65,
+        "cells": 28,
+        "triangles": 92242,
+        "emissiveMeshes": 64,
+        "bounds3d": {
+          "min": [
+            -111.37,
+            6.55,
+            -375.71
+          ],
+          "max": [
+            194.53,
+            100.69,
+            -68.83
+          ]
+        }
+      }
+    },
+    {
+      "id": "2RCIDTEXVYX8868ZBH5IOVWHX",
+      "file": "assets/map3d/2RCIDTEXVYX8868ZBH5IOVWHX.glb",
+      "sizeBytes": 1702820,
+      "meshes": 29,
+      "triangles": 101252,
+      "vertices": 170726,
+      "bounds3d": {
+        "min": [
+          660.28,
+          -35.37,
+          -656.4
+        ],
+        "max": [
+          1000.56,
+          124.35,
+          -333.23
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          161879.8,
+          195907.9
+        ],
+        "wy": [
+          9785.4,
+          42101.7
+        ],
+        "wz": [
+          27463.3,
+          43434.9
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/2RCIDTEXVYX8868ZBH5IOVWHX.glb",
+        "sizeBytes": 3124956,
+        "meshes": 57,
+        "cells": 22,
+        "triangles": 93126,
+        "emissiveMeshes": 55,
+        "bounds3d": {
+          "min": [
+            675.0,
+            -35.18,
+            -656.15
+          ],
+          "max": [
+            959.1,
+            99.32,
+            -334.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "3HSSEJPZWX80475CKWPH70X1X",
+      "file": "assets/map3d/3HSSEJPZWX80475CKWPH70X1X.glb",
+      "sizeBytes": 1614008,
+      "meshes": 28,
+      "triangles": 69570,
+      "vertices": 95923,
+      "bounds3d": {
+        "min": [
+          157.58,
+          8.95,
+          -143.02
+        ],
+        "max": [
+          497.98,
+          82.01,
+          181.32
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          111610.2,
+          145649.8
+        ],
+        "wy": [
+          61122.9,
+          93557.4
+        ],
+        "wz": [
+          31894.8,
+          39200.6
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/3HSSEJPZWX80475CKWPH70X1X.glb",
+        "sizeBytes": 5388744,
+        "meshes": 74,
+        "cells": 31,
+        "triangles": 120051,
+        "emissiveMeshes": 73,
+        "bounds3d": {
+          "min": [
+            158.2,
+            9.38,
+            -122.62
+          ],
+          "max": [
+            499.32,
+            82.01,
+            181.29
+          ]
+        }
+      }
+    },
+    {
+      "id": "3XWN2MH5969LD9W5G64F7GEA3",
+      "file": "assets/map3d/3XWN2MH5969LD9W5G64F7GEA3.glb",
+      "sizeBytes": 1541380,
+      "meshes": 29,
+      "triangles": 61728,
+      "vertices": 89732,
+      "bounds3d": {
+        "min": [
+          -359.44,
+          -3.85,
+          91.16
+        ],
+        "max": [
+          -27.64,
+          246.26,
+          434.72
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          59908.1,
+          93088.1
+        ],
+        "wy": [
+          84540.8,
+          118896.9
+        ],
+        "wz": [
+          30615.4,
+          55625.6
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/3XWN2MH5969LD9W5G64F7GEA3.glb",
+        "sizeBytes": 5192000,
+        "meshes": 70,
+        "cells": 28,
+        "triangles": 85612,
+        "emissiveMeshes": 66,
+        "bounds3d": {
+          "min": [
+            -360.92,
+            -3.05,
+            107.07
+          ],
+          "max": [
+            -27.8,
+            246.26,
+            406.89
+          ]
+        }
+      }
+    },
+    {
+      "id": "42PGLAMW24GC45ACWSGN9KO6Y",
+      "file": "assets/map3d/42PGLAMW24GC45ACWSGN9KO6Y.glb",
+      "sizeBytes": 1420204,
+      "meshes": 30,
+      "triangles": 55388,
+      "vertices": 63004,
+      "bounds3d": {
+        "min": [
+          -95.01,
+          0.58,
+          636.71
+        ],
+        "max": [
+          251.74,
+          88.89,
+          955.5
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          86350.9,
+          121026.3
+        ],
+        "wy": [
+          139096.0,
+          170975.2
+        ],
+        "wz": [
+          31057.9,
+          39889.5
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/42PGLAMW24GC45ACWSGN9KO6Y.glb",
+        "sizeBytes": 1837880,
+        "meshes": 39,
+        "cells": 7,
+        "triangles": 54826,
+        "emissiveMeshes": 26,
+        "bounds3d": {
+          "min": [
+            -94.35,
+            0.75,
+            636.88
+          ],
+          "max": [
+            251.31,
+            88.89,
+            996.54
+          ]
+        }
+      }
+    },
+    {
+      "id": "45GIH8UJ2L7F7FJ9208QGAQ6B",
+      "file": "assets/map3d/45GIH8UJ2L7F7FJ9208QGAQ6B.glb",
+      "sizeBytes": 1267164,
+      "meshes": 36,
+      "triangles": 31384,
+      "vertices": 45042,
+      "bounds3d": {
+        "min": [
+          -864.84,
+          39.02,
+          -412.28
+        ],
+        "max": [
+          -530.59,
+          115.75,
+          -74.06
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          9368.4,
+          42793.6
+        ],
+        "wy": [
+          34197.1,
+          68019.1
+        ],
+        "wz": [
+          34901.8,
+          42574.7
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/45GIH8UJ2L7F7FJ9208QGAQ6B.glb",
+        "sizeBytes": 2677072,
+        "meshes": 51,
+        "cells": 24,
+        "triangles": 41684,
+        "emissiveMeshes": 49,
+        "bounds3d": {
+          "min": [
+            -810.64,
+            39.12,
+            -417.68
+          ],
+          "max": [
+            -531.2,
+            117.91,
+            -74.67
+          ]
+        }
+      }
+    },
+    {
+      "id": "4P8SRHM3O855TO2NXB691VBJ6",
+      "file": "assets/map3d/4P8SRHM3O855TO2NXB691VBJ6.glb",
+      "sizeBytes": 57648,
+      "meshes": 2,
+      "triangles": 464,
+      "vertices": 703,
+      "bounds3d": {
+        "min": [
+          704.03,
+          -14.11,
+          -657.57
+        ],
+        "max": [
+          820.84,
+          18.19,
+          -591.64
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          166254.8,
+          177935.8
+        ],
+        "wy": [
+          9668.2,
+          16260.9
+        ],
+        "wz": [
+          29589.4,
+          32819.4
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/4P8SRHM3O855TO2NXB691VBJ6.glb",
+        "sizeBytes": 529688,
+        "meshes": 10,
+        "cells": 5,
+        "triangles": 10712,
+        "emissiveMeshes": 10,
+        "bounds3d": {
+          "min": [
+            670.14,
+            -20.09,
+            -667.48
+          ],
+          "max": [
+            866.35,
+            70.92,
+            -590.67
+          ]
+        }
+      }
+    },
+    {
+      "id": "4W5GHUHSQK74BUY6C1S96WLEB",
+      "file": "assets/map3d/4W5GHUHSQK74BUY6C1S96WLEB.glb",
+      "sizeBytes": 7512,
+      "meshes": 1,
+      "triangles": 424,
+      "vertices": 403,
+      "bounds3d": {
+        "min": [
+          -944.6,
+          14.29,
+          -102.62
+        ],
+        "max": [
+          -579.59,
+          67.36,
+          374.73
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          1391.9,
+          37893.5
+        ],
+        "wy": [
+          65163.1,
+          112897.8
+        ],
+        "wz": [
+          32428.9,
+          37735.8
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/4W5GHUHSQK74BUY6C1S96WLEB.glb",
+        "sizeBytes": 233500,
+        "meshes": 6,
+        "cells": 4,
+        "triangles": 5335,
+        "emissiveMeshes": 5,
+        "bounds3d": {
+          "min": [
+            -944.38,
+            10.1,
+            -101.86
+          ],
+          "max": [
+            -579.31,
+            66.76,
+            374.25
+          ]
+        }
+      }
+    },
+    {
+      "id": "5E32CDMVI99ZAWC5NB7YM66GN",
+      "file": "assets/map3d/5E32CDMVI99ZAWC5NB7YM66GN.glb",
+      "sizeBytes": 1126912,
+      "meshes": 23,
+      "triangles": 52615,
+      "vertices": 58467,
+      "bounds3d": {
+        "min": [
+          -385.14,
+          6.15,
+          619.25
+        ],
+        "max": [
+          -22.88,
+          94.78,
+          954.62
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          57338.2,
+          93563.8
+        ],
+        "wy": [
+          137350.4,
+          170886.9
+        ],
+        "wz": [
+          31615.1,
+          40477.5
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/5E32CDMVI99ZAWC5NB7YM66GN.glb",
+        "sizeBytes": 989664,
+        "meshes": 24,
+        "cells": 7,
+        "triangles": 26918,
+        "emissiveMeshes": 19,
+        "bounds3d": {
+          "min": [
+            -338.57,
+            6.15,
+            636.27
+          ],
+          "max": [
+            -23.58,
+            65.98,
+            1012.58
+          ]
+        }
+      }
+    },
+    {
+      "id": "63T0KL0E5PR5YE550B1DL5B57",
+      "file": "assets/map3d/63T0KL0E5PR5YE550B1DL5B57.glb",
+      "sizeBytes": 1410712,
+      "meshes": 25,
+      "triangles": 68568,
+      "vertices": 97302,
+      "bounds3d": {
+        "min": [
+          -360.38,
+          9.63,
+          -410.6
+        ],
+        "max": [
+          -20.31,
+          128.57,
+          -75.27
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          59814.5,
+          93821.6
+        ],
+        "wy": [
+          34364.5,
+          67897.8
+        ],
+        "wz": [
+          31962.8,
+          43857.0
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/63T0KL0E5PR5YE550B1DL5B57.glb",
+        "sizeBytes": 4548056,
+        "meshes": 73,
+        "cells": 30,
+        "triangles": 109587,
+        "emissiveMeshes": 70,
+        "bounds3d": {
+          "min": [
+            -359.86,
+            8.84,
+            -414.3
+          ],
+          "max": [
+            -23.63,
+            128.57,
+            -69.22
+          ]
+        }
+      }
+    },
+    {
+      "id": "64W19X76AJBOHNPFDT1BWJ30X",
+      "file": "assets/map3d/64W19X76AJBOHNPFDT1BWJ30X.glb",
+      "sizeBytes": 105268,
+      "meshes": 4,
+      "triangles": 7556,
+      "vertices": 6775,
+      "bounds3d": {
+        "min": [
+          -310.45,
+          -29.15,
+          -669.51
+        ],
+        "max": [
+          -85.31,
+          51.09,
+          -596.61
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          64807.5,
+          87321.6
+        ],
+        "wy": [
+          8474.2,
+          15763.7
+        ],
+        "wz": [
+          28085.0,
+          36109.2
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/64W19X76AJBOHNPFDT1BWJ30X.glb",
+        "sizeBytes": 668660,
+        "meshes": 18,
+        "cells": 6,
+        "triangles": 17945,
+        "emissiveMeshes": 13,
+        "bounds3d": {
+          "min": [
+            -356.44,
+            -29.01,
+            -669.36
+          ],
+          "max": [
+            -39.9,
+            63.78,
+            -573.75
+          ]
+        }
+      }
+    },
+    {
+      "id": "6GHODR0XBBI3T57K6K0ZD1BE9",
+      "file": "assets/map3d/6GHODR0XBBI3T57K6K0ZD1BE9.glb",
+      "sizeBytes": 779028,
+      "meshes": 22,
+      "triangles": 30626,
+      "vertices": 37771,
+      "bounds3d": {
+        "min": [
+          -850.73,
+          9.93,
+          -150.11
+        ],
+        "max": [
+          -528.99,
+          94.64,
+          183.45
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          10779.4,
+          42953.6
+        ],
+        "wy": [
+          60414.3,
+          93770.1
+        ],
+        "wz": [
+          31993.1,
+          40464.4
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/6GHODR0XBBI3T57K6K0ZD1BE9.glb",
+        "sizeBytes": 1897528,
+        "meshes": 38,
+        "cells": 17,
+        "triangles": 40321,
+        "emissiveMeshes": 27,
+        "bounds3d": {
+          "min": [
+            -810.45,
+            10.72,
+            -149.41
+          ],
+          "max": [
+            -529.16,
+            94.67,
+            159.26
+          ]
+        }
+      }
+    },
+    {
+      "id": "718K2YM5H1REOBDX7ZAQUGET2",
+      "file": "assets/map3d/718K2YM5H1REOBDX7ZAQUGET2.glb",
+      "sizeBytes": 560576,
+      "meshes": 16,
+      "triangles": 11965,
+      "vertices": 16190,
+      "bounds3d": {
+        "min": [
+          415.41,
+          -310.34,
+          -914.27
+        ],
+        "max": [
+          739.0,
+          40.94,
+          -586.85
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          137393.1,
+          169751.8
+        ],
+        "wy": [
+          -16001.6,
+          16740.4
+        ],
+        "wz": [
+          -34.1,
+          35093.6
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/718K2YM5H1REOBDX7ZAQUGET2.glb",
+        "sizeBytes": 803716,
+        "meshes": 19,
+        "cells": 10,
+        "triangles": 12097,
+        "emissiveMeshes": 14,
+        "bounds3d": {
+          "min": [
+            415.58,
+            -19.43,
+            -805.88
+          ],
+          "max": [
+            702.44,
+            40.84,
+            -588.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "75AHH4G2Y6CT4T1GLMNI13OO5",
+      "file": "assets/map3d/75AHH4G2Y6CT4T1GLMNI13OO5.glb",
+      "sizeBytes": 1586152,
+      "meshes": 31,
+      "triangles": 59962,
+      "vertices": 83879,
+      "bounds3d": {
+        "min": [
+          -100.35,
+          -7.91,
+          98.74
+        ],
+        "max": [
+          242.95,
+          96.45,
+          442.79
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          85817.1,
+          120147.6
+        ],
+        "wy": [
+          85299.3,
+          119704.4
+        ],
+        "wz": [
+          30208.9,
+          40644.8
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/75AHH4G2Y6CT4T1GLMNI13OO5.glb",
+        "sizeBytes": 4450640,
+        "meshes": 69,
+        "cells": 27,
+        "triangles": 90713,
+        "emissiveMeshes": 68,
+        "bounds3d": {
+          "min": [
+            -95.23,
+            -7.71,
+            103.57
+          ],
+          "max": [
+            233.17,
+            96.45,
+            412.45
+          ]
+        }
+      }
+    },
+    {
+      "id": "77ECU6OTS4F3HSVP56UBCDPD3",
+      "file": "assets/map3d/77ECU6OTS4F3HSVP56UBCDPD3.glb",
+      "sizeBytes": 1835744,
+      "meshes": 31,
+      "triangles": 80928,
+      "vertices": 109701,
+      "bounds3d": {
+        "min": [
+          132.91,
+          0.73,
+          -412.61
+        ],
+        "max": [
+          485.05,
+          78.68,
+          -69.09
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          109143.4,
+          144357.3
+        ],
+        "wy": [
+          34164.0,
+          68516.0
+        ],
+        "wz": [
+          31073.5,
+          38868.2
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/77ECU6OTS4F3HSVP56UBCDPD3.glb",
+        "sizeBytes": 5068472,
+        "meshes": 69,
+        "cells": 30,
+        "triangles": 114501,
+        "emissiveMeshes": 67,
+        "bounds3d": {
+          "min": [
+            137.58,
+            5.2,
+            -403.9
+          ],
+          "max": [
+            454.97,
+            78.68,
+            -69.87
+          ]
+        }
+      }
+    },
+    {
+      "id": "7GJ4II37LYVHS9C0K5F0WWOY4",
+      "file": "assets/map3d/7GJ4II37LYVHS9C0K5F0WWOY4.glb",
+      "sizeBytes": 854776,
+      "meshes": 24,
+      "triangles": 28954,
+      "vertices": 44237,
+      "bounds3d": {
+        "min": [
+          -603.19,
+          3.05,
+          359.18
+        ],
+        "max": [
+          -276.53,
+          91.11,
+          672.09
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          35533.1,
+          68198.9
+        ],
+        "wy": [
+          111342.6,
+          142633.5
+        ],
+        "wz": [
+          31305.0,
+          40111.1
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/7GJ4II37LYVHS9C0K5F0WWOY4.glb",
+        "sizeBytes": 3488856,
+        "meshes": 62,
+        "cells": 26,
+        "triangles": 54525,
+        "emissiveMeshes": 58,
+        "bounds3d": {
+          "min": [
+            -598.5,
+            3.23,
+            337.6
+          ],
+          "max": [
+            -277.14,
+            91.11,
+            667.35
+          ]
+        }
+      }
+    },
+    {
+      "id": "7JQ9ZCJD4YMOFRM7QKUS1YOGV",
+      "file": "assets/map3d/7JQ9ZCJD4YMOFRM7QKUS1YOGV.glb",
+      "sizeBytes": 26028,
+      "meshes": 1,
+      "triangles": 498,
+      "vertices": 686,
+      "bounds3d": {
+        "min": [
+          923.52,
+          0.77,
+          -154.98
+        ],
+        "max": [
+          993.6,
+          18.93,
+          -69.26
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          188204.7,
+          195212.2
+        ],
+        "wy": [
+          59926.8,
+          68499.0
+        ],
+        "wz": [
+          31077.4,
+          32892.9
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/7JQ9ZCJD4YMOFRM7QKUS1YOGV.glb",
+        "sizeBytes": 191480,
+        "meshes": 5,
+        "cells": 3,
+        "triangles": 2985,
+        "emissiveMeshes": 3,
+        "bounds3d": {
+          "min": [
+            905.53,
+            -28.33,
+            -169.15
+          ],
+          "max": [
+            993.44,
+            49.0,
+            -61.86
+          ]
+        }
+      }
+    },
+    {
+      "id": "7L71J6C2LVF1OZWOKI546AFK4",
+      "file": "assets/map3d/7L71J6C2LVF1OZWOKI546AFK4.glb",
+      "sizeBytes": 1826204,
+      "meshes": 29,
+      "triangles": 79377,
+      "vertices": 113228,
+      "bounds3d": {
+        "min": [
+          -104.41,
+          5.08,
+          -152.79
+        ],
+        "max": [
+          238.33,
+          68.35,
+          191.84
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          85411.6,
+          119685.1
+        ],
+        "wy": [
+          60146.3,
+          94609.1
+        ],
+        "wz": [
+          31508.2,
+          37835.1
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/7L71J6C2LVF1OZWOKI546AFK4.glb",
+        "sizeBytes": 5865564,
+        "meshes": 79,
+        "cells": 32,
+        "triangles": 132871,
+        "emissiveMeshes": 79,
+        "bounds3d": {
+          "min": [
+            -103.82,
+            5.24,
+            -121.24
+          ],
+          "max": [
+            235.87,
+            68.23,
+            186.13
+          ]
+        }
+      }
+    },
+    {
+      "id": "8PYY02I3437RUG10OXQEUGC18",
+      "file": "assets/map3d/8PYY02I3437RUG10OXQEUGC18.glb",
+      "sizeBytes": 280140,
+      "meshes": 10,
+      "triangles": 7525,
+      "vertices": 10631,
+      "bounds3d": {
+        "min": [
+          158.79,
+          -12.3,
+          -721.83
+        ],
+        "max": [
+          443.12,
+          95.31,
+          -582.52
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          111731.4,
+          140164.4
+        ],
+        "wy": [
+          3242.0,
+          17172.9
+        ],
+        "wz": [
+          29770.2,
+          40530.5
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/8PYY02I3437RUG10OXQEUGC18.glb",
+        "sizeBytes": 1216396,
+        "meshes": 30,
+        "cells": 16,
+        "triangles": 18182,
+        "emissiveMeshes": 29,
+        "bounds3d": {
+          "min": [
+            190.16,
+            -12.16,
+            -721.44
+          ],
+          "max": [
+            442.52,
+            95.23,
+            -563.1
+          ]
+        }
+      }
+    },
+    {
+      "id": "8TITHQXLF19FS6JSD6S5P6QMX",
+      "file": "assets/map3d/8TITHQXLF19FS6JSD6S5P6QMX.glb",
+      "sizeBytes": 1299120,
+      "meshes": 24,
+      "triangles": 58364,
+      "vertices": 78015,
+      "bounds3d": {
+        "min": [
+          153.57,
+          9.91,
+          87.82
+        ],
+        "max": [
+          495.19,
+          80.67,
+          446.28
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          111209.1,
+          145371.2
+        ],
+        "wy": [
+          84207.4,
+          120052.8
+        ],
+        "wz": [
+          31991.0,
+          39067.4
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/8TITHQXLF19FS6JSD6S5P6QMX.glb",
+        "sizeBytes": 3386544,
+        "meshes": 57,
+        "cells": 19,
+        "triangles": 60100,
+        "emissiveMeshes": 55,
+        "bounds3d": {
+          "min": [
+            189.92,
+            11.21,
+            136.46
+          ],
+          "max": [
+            456.41,
+            58.7,
+            384.92
+          ]
+        }
+      }
+    },
+    {
+      "id": "9HSEOO0WC4A29IPKCUZ88XNFY",
+      "file": "assets/map3d/9HSEOO0WC4A29IPKCUZ88XNFY.glb",
+      "sizeBytes": 1068648,
+      "meshes": 22,
+      "triangles": 46405,
+      "vertices": 53634,
+      "bounds3d": {
+        "min": [
+          -544.03,
+          -1.14,
+          620.05
+        ],
+        "max": [
+          -246.6,
+          82.93,
+          957.08
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          41449.3,
+          71192.1
+        ],
+        "wy": [
+          137430.3,
+          171133.3
+        ],
+        "wz": [
+          30885.6,
+          39293.2
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/9HSEOO0WC4A29IPKCUZ88XNFY.glb",
+        "sizeBytes": 1781172,
+        "meshes": 32,
+        "cells": 9,
+        "triangles": 53727,
+        "emissiveMeshes": 29,
+        "bounds3d": {
+          "min": [
+            -543.96,
+            -0.98,
+            619.41
+          ],
+          "max": [
+            -247.01,
+            82.74,
+            956.86
+          ]
+        }
+      }
+    },
+    {
+      "id": "9TIDEQHJ3EX5IRZNE8VRDRMDY",
+      "file": "assets/map3d/9TIDEQHJ3EX5IRZNE8VRDRMDY.glb",
+      "sizeBytes": 552508,
+      "meshes": 19,
+      "triangles": 17455,
+      "vertices": 21667,
+      "bounds3d": {
+        "min": [
+          -827.63,
+          -3.96,
+          104.82
+        ],
+        "max": [
+          -537.53,
+          71.95,
+          428.98
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          13089.4,
+          42099.4
+        ],
+        "wy": [
+          85906.8,
+          118323.0
+        ],
+        "wz": [
+          30604.2,
+          38194.6
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/9TIDEQHJ3EX5IRZNE8VRDRMDY.glb",
+        "sizeBytes": 2052528,
+        "meshes": 38,
+        "cells": 16,
+        "triangles": 39103,
+        "emissiveMeshes": 32,
+        "bounds3d": {
+          "min": [
+            -827.14,
+            1.05,
+            104.98
+          ],
+          "max": [
+            -529.43,
+            102.54,
+            436.64
+          ]
+        }
+      }
+    },
+    {
+      "id": "A447FSKM26N3KKOUFHTMNC0KQ",
+      "file": "assets/map3d/A447FSKM26N3KKOUFHTMNC0KQ.glb",
+      "sizeBytes": 35060,
+      "meshes": 6,
+      "triangles": 1504,
+      "vertices": 1507,
+      "bounds3d": {
+        "min": [
+          -1519.48,
+          -3.26,
+          -1499.92
+        ],
+        "max": [
+          -17.51,
+          145.28,
+          100.63
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          -56096.1,
+          94100.9
+        ],
+        "wy": [
+          -74567.1,
+          85487.8
+        ],
+        "wz": [
+          30673.9,
+          45528.1
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/A447FSKM26N3KKOUFHTMNC0KQ.glb",
+        "sizeBytes": 325696,
+        "meshes": 16,
+        "cells": 2,
+        "triangles": 10068,
+        "emissiveMeshes": 1,
+        "bounds3d": {
+          "min": [
+            -1519.21,
+            -56.5,
+            -1499.29
+          ],
+          "max": [
+            -18.16,
+            144.6,
+            100.08
+          ]
+        }
+      }
+    },
+    {
+      "id": "AEDORAPP5QLYA0G0G1VO6NNNI",
+      "file": "assets/map3d/AEDORAPP5QLYA0G0G1VO6NNNI.glb",
+      "sizeBytes": 1686880,
+      "meshes": 33,
+      "triangles": 92347,
+      "vertices": 156834,
+      "bounds3d": {
+        "min": [
+          665.07,
+          4.55,
+          -400.09
+        ],
+        "max": [
+          1007.9,
+          104.87,
+          -76.06
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          162359.6,
+          196641.8
+        ],
+        "wy": [
+          35416.4,
+          67819.2
+        ],
+        "wz": [
+          31455.5,
+          41486.6
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/AEDORAPP5QLYA0G0G1VO6NNNI.glb",
+        "sizeBytes": 2623872,
+        "meshes": 51,
+        "cells": 25,
+        "triangles": 74055,
+        "emissiveMeshes": 46,
+        "bounds3d": {
+          "min": [
+            665.91,
+            4.64,
+            -378.16
+          ],
+          "max": [
+            962.45,
+            89.04,
+            -100.83
+          ]
+        }
+      }
+    },
+    {
+      "id": "AEUX7NF8VORYXIPLCPT58H31Q",
+      "file": "assets/map3d/AEUX7NF8VORYXIPLCPT58H31Q.glb",
+      "sizeBytes": 473036,
+      "meshes": 11,
+      "triangles": 13010,
+      "vertices": 15557,
+      "bounds3d": {
+        "min": [
+          -720.9,
+          -22.77,
+          -918.77
+        ],
+        "max": [
+          -585.81,
+          101.46,
+          -599.47
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          23762.4,
+          37271.1
+        ],
+        "wy": [
+          -16452.3,
+          15477.7
+        ],
+        "wz": [
+          28722.9,
+          41146.0
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/AEUX7NF8VORYXIPLCPT58H31Q.glb",
+        "sizeBytes": 665704,
+        "meshes": 13,
+        "cells": 8,
+        "triangles": 12579,
+        "emissiveMeshes": 7,
+        "bounds3d": {
+          "min": [
+            -700.09,
+            -22.57,
+            -799.52
+          ],
+          "max": [
+            -584.56,
+            101.51,
+            -588.24
+          ]
+        }
+      }
+    },
+    {
+      "id": "AGYHKO4DZN4UAZOMOHYHCS4LF",
+      "file": "assets/map3d/AGYHKO4DZN4UAZOMOHYHCS4LF.glb",
+      "sizeBytes": 1408188,
+      "meshes": 28,
+      "triangles": 67441,
+      "vertices": 94282,
+      "bounds3d": {
+        "min": [
+          -362.27,
+          0.96,
+          354.62
+        ],
+        "max": [
+          -1.5,
+          115.01,
+          678.03
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          59625.6,
+          95702.2
+        ],
+        "wy": [
+          110886.6,
+          143227.9
+        ],
+        "wz": [
+          31096.4,
+          42500.6
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/AGYHKO4DZN4UAZOMOHYHCS4LF.glb",
+        "sizeBytes": 4120680,
+        "meshes": 75,
+        "cells": 27,
+        "triangles": 79316,
+        "emissiveMeshes": 70,
+        "bounds3d": {
+          "min": [
+            -362.09,
+            1.75,
+            348.66
+          ],
+          "max": [
+            -5.71,
+            115.01,
+            677.39
+          ]
+        }
+      }
+    },
+    {
+      "id": "AQ64IRPR1C0NAD6MXUKJ0UM7I",
+      "file": "assets/map3d/AQ64IRPR1C0NAD6MXUKJ0UM7I.glb",
+      "sizeBytes": 808676,
+      "meshes": 23,
+      "triangles": 28833,
+      "vertices": 30779,
+      "bounds3d": {
+        "min": [
+          148.45,
+          -11.08,
+          636.52
+        ],
+        "max": [
+          452.71,
+          67.26,
+          943.52
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          110696.9,
+          141123.2
+        ],
+        "wy": [
+          139077.0,
+          169777.0
+        ],
+        "wz": [
+          29892.2,
+          37726.4
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/AQ64IRPR1C0NAD6MXUKJ0UM7I.glb",
+        "sizeBytes": 568564,
+        "meshes": 16,
+        "cells": 4,
+        "triangles": 17195,
+        "emissiveMeshes": 5,
+        "bounds3d": {
+          "min": [
+            148.91,
+            8.85,
+            636.59
+          ],
+          "max": [
+            427.11,
+            60.29,
+            1012.31
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2UCTBG9KWM7MLN0M0HRGSAQU",
+      "file": "assets/map3d/B2UCTBG9KWM7MLN0M0HRGSAQU.glb",
+      "sizeBytes": 1570912,
+      "meshes": 32,
+      "triangles": 85015,
+      "vertices": 110524,
+      "bounds3d": {
+        "min": [
+          -614.59,
+          -38.5,
+          -667.15
+        ],
+        "max": [
+          -269.78,
+          161.9,
+          -314.03
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          34392.9,
+          68874.1
+        ],
+        "wy": [
+          8710.3,
+          44021.9
+        ],
+        "wz": [
+          27149.6,
+          47190.4
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/B2UCTBG9KWM7MLN0M0HRGSAQU.glb",
+        "sizeBytes": 4866908,
+        "meshes": 85,
+        "cells": 32,
+        "triangles": 130026,
+        "emissiveMeshes": 81,
+        "bounds3d": {
+          "min": [
+            -633.11,
+            -38.3,
+            -650.9
+          ],
+          "max": [
+            -270.37,
+            161.9,
+            -314.67
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5JT2DBWT0YHA87VV9HF9Z3RQ",
+      "file": "assets/map3d/B5JT2DBWT0YHA87VV9HF9Z3RQ.glb",
+      "sizeBytes": 767480,
+      "meshes": 21,
+      "triangles": 38834,
+      "vertices": 43396,
+      "bounds3d": {
+        "min": [
+          -907.94,
+          -65.02,
+          -665.88
+        ],
+        "max": [
+          -517.41,
+          117.16,
+          -324.48
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          5058.1,
+          44111.5
+        ],
+        "wy": [
+          8837.1,
+          42977.1
+        ],
+        "wz": [
+          24497.8,
+          42715.6
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/B5JT2DBWT0YHA87VV9HF9Z3RQ.glb",
+        "sizeBytes": 957700,
+        "meshes": 27,
+        "cells": 10,
+        "triangles": 23328,
+        "emissiveMeshes": 13,
+        "bounds3d": {
+          "min": [
+            -907.4,
+            -25.82,
+            -628.51
+          ],
+          "max": [
+            -538.5,
+            95.77,
+            -382.78
+          ]
+        }
+      }
+    },
+    {
+      "id": "BJNE91GNUSQWX6TC83FMJXD24",
+      "file": "assets/map3d/BJNE91GNUSQWX6TC83FMJXD24.glb",
+      "sizeBytes": 1586188,
+      "meshes": 26,
+      "triangles": 76776,
+      "vertices": 108693,
+      "bounds3d": {
+        "min": [
+          -615.33,
+          -5.91,
+          95.82
+        ],
+        "max": [
+          -282.39,
+          102.54,
+          447.92
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          34318.8,
+          67613.2
+        ],
+        "wy": [
+          85006.7,
+          120217.3
+        ],
+        "wz": [
+          30408.7,
+          41254.1
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/BJNE91GNUSQWX6TC83FMJXD24.glb",
+        "sizeBytes": 4817964,
+        "meshes": 70,
+        "cells": 24,
+        "triangles": 84586,
+        "emissiveMeshes": 69,
+        "bounds3d": {
+          "min": [
+            -578.54,
+            -5.14,
+            96.4
+          ],
+          "max": [
+            -297.64,
+            84.16,
+            434.85
+          ]
+        }
+      }
+    },
+    {
+      "id": "BQV61ZFWLMMK99A8SUTH97G6D",
+      "file": "assets/map3d/BQV61ZFWLMMK99A8SUTH97G6D.glb",
+      "sizeBytes": 692756,
+      "meshes": 15,
+      "triangles": 33321,
+      "vertices": 44036,
+      "bounds3d": {
+        "min": [
+          156.71,
+          8.42,
+          326.54
+        ],
+        "max": [
+          458.72,
+          59.84,
+          568.03
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          111523.0,
+          141724.7
+        ],
+        "wy": [
+          108079.2,
+          132228.1
+        ],
+        "wz": [
+          31842.0,
+          36983.9
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/BQV61ZFWLMMK99A8SUTH97G6D.glb",
+        "sizeBytes": 3053284,
+        "meshes": 54,
+        "cells": 22,
+        "triangles": 73890,
+        "emissiveMeshes": 47,
+        "bounds3d": {
+          "min": [
+            145.75,
+            8.7,
+            326.54
+          ],
+          "max": [
+            458.74,
+            64.32,
+            567.33
+          ]
+        }
+      }
+    },
+    {
+      "id": "C1S39W8C3RIAKXOPUOZV7G9BW",
+      "file": "assets/map3d/C1S39W8C3RIAKXOPUOZV7G9BW.glb",
+      "sizeBytes": 1506744,
+      "meshes": 26,
+      "triangles": 71573,
+      "vertices": 103259,
+      "bounds3d": {
+        "min": [
+          409.13,
+          -17.07,
+          -663.98
+        ],
+        "max": [
+          763.27,
+          74.13,
+          -319.83
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          136765.4,
+          172179.2
+        ],
+        "wy": [
+          9026.8,
+          43441.7
+        ],
+        "wz": [
+          29293.3,
+          38413.0
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/C1S39W8C3RIAKXOPUOZV7G9BW.glb",
+        "sizeBytes": 4449476,
+        "meshes": 70,
+        "cells": 28,
+        "triangles": 116757,
+        "emissiveMeshes": 65,
+        "bounds3d": {
+          "min": [
+            409.87,
+            -17.2,
+            -653.52
+          ],
+          "max": [
+            763.18,
+            74.13,
+            -320.59
+          ]
+        }
+      }
+    },
+    {
+      "id": "CFGIP9KG8ITLBJBG5PHLBOEQJ",
+      "file": "assets/map3d/CFGIP9KG8ITLBJBG5PHLBOEQJ.glb",
+      "sizeBytes": 1557992,
+      "meshes": 31,
+      "triangles": 65760,
+      "vertices": 89986,
+      "bounds3d": {
+        "min": [
+          -612.56,
+          10.44,
+          -159.35
+        ],
+        "max": [
+          -278.88,
+          102.04,
+          181.7
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          34596.6,
+          67964.2
+        ],
+        "wy": [
+          59489.7,
+          93594.7
+        ],
+        "wz": [
+          32044.1,
+          41203.8
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/CFGIP9KG8ITLBJBG5PHLBOEQJ.glb",
+        "sizeBytes": 4968672,
+        "meshes": 75,
+        "cells": 29,
+        "triangles": 84187,
+        "emissiveMeshes": 72,
+        "bounds3d": {
+          "min": [
+            -596.99,
+            10.59,
+            -147.27
+          ],
+          "max": [
+            -279.83,
+            102.04,
+            181.74
+          ]
+        }
+      }
+    },
+    {
+      "id": "CSZC9AUCA0T3HR5IWQEIQ6HZN",
+      "file": "assets/map3d/CSZC9AUCA0T3HR5IWQEIQ6HZN.glb",
+      "sizeBytes": 512756,
+      "meshes": 13,
+      "triangles": 23082,
+      "vertices": 35744,
+      "bounds3d": {
+        "min": [
+          923.4,
+          -14.78,
+          -631.0
+        ],
+        "max": [
+          1101.07,
+          77.96,
+          -324.04
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          188192.2,
+          205958.8
+        ],
+        "wy": [
+          12324.9,
+          43021.3
+        ],
+        "wz": [
+          29521.7,
+          38796.3
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/CSZC9AUCA0T3HR5IWQEIQ6HZN.glb",
+        "sizeBytes": 2305884,
+        "meshes": 49,
+        "cells": 17,
+        "triangles": 51385,
+        "emissiveMeshes": 43,
+        "bounds3d": {
+          "min": [
+            852.17,
+            -14.6,
+            -639.17
+          ],
+          "max": [
+            1100.98,
+            124.35,
+            -324.46
+          ]
+        }
+      }
+    },
+    {
+      "id": "CWMG1ACAU7O1SQUIS2N0X3MZG",
+      "file": "assets/map3d/CWMG1ACAU7O1SQUIS2N0X3MZG.glb",
+      "sizeBytes": 1605172,
+      "meshes": 30,
+      "triangles": 81108,
+      "vertices": 110682,
+      "bounds3d": {
+        "min": [
+          404.55,
+          -9.87,
+          -405.94
+        ],
+        "max": [
+          747.26,
+          82.36,
+          -69.44
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          136307.6,
+          170578.6
+        ],
+        "wy": [
+          34830.9,
+          68480.9
+        ],
+        "wz": [
+          30012.9,
+          39236.4
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/CWMG1ACAU7O1SQUIS2N0X3MZG.glb",
+        "sizeBytes": 4501304,
+        "meshes": 73,
+        "cells": 28,
+        "triangles": 115093,
+        "emissiveMeshes": 69,
+        "bounds3d": {
+          "min": [
+            405.22,
+            -9.1,
+            -373.95
+          ],
+          "max": [
+            739.85,
+            82.36,
+            -69.57
+          ]
+        }
+      }
+    },
+    {
+      "id": "CXG0TS9HAWEHK5OMU4P3INV6A",
+      "file": "assets/map3d/CXG0TS9HAWEHK5OMU4P3INV6A.glb",
+      "sizeBytes": 1318228,
+      "meshes": 22,
+      "triangles": 66460,
+      "vertices": 93255,
+      "bounds3d": {
+        "min": [
+          154.07,
+          -0.38,
+          -663.66
+        ],
+        "max": [
+          483.18,
+          86.61,
+          -328.22
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          111259.0,
+          144170.5
+        ],
+        "wy": [
+          9059.2,
+          42602.9
+        ],
+        "wz": [
+          30962.3,
+          39661.2
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/CXG0TS9HAWEHK5OMU4P3INV6A.glb",
+        "sizeBytes": 4467300,
+        "meshes": 64,
+        "cells": 29,
+        "triangles": 131877,
+        "emissiveMeshes": 64,
+        "bounds3d": {
+          "min": [
+            148.22,
+            -0.79,
+            -654.9
+          ],
+          "max": [
+            493.5,
+            86.61,
+            -327.2
+          ]
+        }
+      }
+    },
+    {
+      "id": "DB6YNUNHHZ47DJHCYLGL8RMRI",
+      "file": "assets/map3d/DB6YNUNHHZ47DJHCYLGL8RMRI.glb",
+      "sizeBytes": 1242144,
+      "meshes": 28,
+      "triangles": 53496,
+      "vertices": 71409,
+      "bounds3d": {
+        "min": [
+          -112.22,
+          -30.07,
+          -644.34
+        ],
+        "max": [
+          230.41,
+          101.64,
+          -330.29
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          84630.4,
+          118893.1
+        ],
+        "wy": [
+          10991.1,
+          42395.7
+        ],
+        "wz": [
+          27992.8,
+          41163.5
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/DB6YNUNHHZ47DJHCYLGL8RMRI.glb",
+        "sizeBytes": 3489844,
+        "meshes": 65,
+        "cells": 25,
+        "triangles": 79744,
+        "emissiveMeshes": 55,
+        "bounds3d": {
+          "min": [
+            -111.58,
+            -29.89,
+            -637.21
+          ],
+          "max": [
+            207.63,
+            101.64,
+            -322.26
+          ]
+        }
+      }
+    },
+    {
+      "id": "DFUTOYFU40ABA66KGLO5FWBMW",
+      "file": "assets/map3d/DFUTOYFU40ABA66KGLO5FWBMW.glb",
+      "sizeBytes": 940344,
+      "meshes": 24,
+      "triangles": 41189,
+      "vertices": 55829,
+      "bounds3d": {
+        "min": [
+          386.74,
+          8.09,
+          135.41
+        ],
+        "max": [
+          725.02,
+          99.52,
+          438.44
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          134526.2,
+          168354.7
+        ],
+        "wy": [
+          88966.0,
+          119269.1
+        ],
+        "wz": [
+          31809.1,
+          40952.4
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/DFUTOYFU40ABA66KGLO5FWBMW.glb",
+        "sizeBytes": 3339068,
+        "meshes": 69,
+        "cells": 23,
+        "triangles": 79292,
+        "emissiveMeshes": 58,
+        "bounds3d": {
+          "min": [
+            400.43,
+            9.9,
+            127.61
+          ],
+          "max": [
+            724.34,
+            99.52,
+            438.08
+          ]
+        }
+      }
+    },
+    {
+      "id": "DJ7LQBLKZMOKPX985FXHE3LUM",
+      "file": "assets/map3d/DJ7LQBLKZMOKPX985FXHE3LUM.glb",
+      "sizeBytes": 1203308,
+      "meshes": 24,
+      "triangles": 63515,
+      "vertices": 82736,
+      "bounds3d": {
+        "min": [
+          -621.59,
+          17.98,
+          -408.38
+        ],
+        "max": [
+          -277.76,
+          118.08,
+          -64.82
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          33693.4,
+          68076.3
+        ],
+        "wy": [
+          34587.3,
+          68943.2
+        ],
+        "wz": [
+          32797.6,
+          42808.2
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/DJ7LQBLKZMOKPX985FXHE3LUM.glb",
+        "sizeBytes": 3204012,
+        "meshes": 69,
+        "cells": 22,
+        "triangles": 86664,
+        "emissiveMeshes": 61,
+        "bounds3d": {
+          "min": [
+            -621.11,
+            18.7,
+            -407.79
+          ],
+          "max": [
+            -278.5,
+            99.32,
+            -65.35
+          ]
+        }
+      }
+    },
+    {
+      "id": "E71DGYTH2KJKUXH2LBOL5TUOT",
+      "file": "assets/map3d/E71DGYTH2KJKUXH2LBOL5TUOT.glb",
+      "sizeBytes": 1114216,
+      "meshes": 22,
+      "triangles": 50292,
+      "vertices": 69966,
+      "bounds3d": {
+        "min": [
+          -111.34,
+          8.58,
+          387.31
+        ],
+        "max": [
+          232.46,
+          70.05,
+          615.91
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          84717.9,
+          119097.8
+        ],
+        "wy": [
+          114155.5,
+          137016.4
+        ],
+        "wz": [
+          31857.6,
+          38005.2
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/E71DGYTH2KJKUXH2LBOL5TUOT.glb",
+        "sizeBytes": 3436368,
+        "meshes": 61,
+        "cells": 23,
+        "triangles": 82687,
+        "emissiveMeshes": 56,
+        "bounds3d": {
+          "min": [
+            -102.18,
+            8.74,
+            351.73
+          ],
+          "max": [
+            232.37,
+            78.38,
+            615.26
+          ]
+        }
+      }
+    },
+    {
+      "id": "EPUO4RQR39U0B8YGI9XSTHMY0",
+      "file": "assets/map3d/EPUO4RQR39U0B8YGI9XSTHMY0.glb",
+      "sizeBytes": 30968,
+      "meshes": 1,
+      "triangles": 34,
+      "vertices": 44,
+      "bounds3d": {
+        "min": [
+          457.89,
+          20.98,
+          21.7
+        ],
+        "max": [
+          468.94,
+          27.7,
+          25.26
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          141640.9,
+          142746.1
+        ],
+        "wy": [
+          77595.4,
+          77951.4
+        ],
+        "wz": [
+          33098.2,
+          33770.1
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/EPUO4RQR39U0B8YGI9XSTHMY0.glb",
+        "sizeBytes": 49884,
+        "meshes": 1,
+        "cells": 1,
+        "triangles": 66,
+        "emissiveMeshes": 1,
+        "bounds3d": {
+          "min": [
+            458.06,
+            21.15,
+            21.8
+          ],
+          "max": [
+            468.8,
+            27.51,
+            25.15
+          ]
+        }
+      }
+    },
+    {
+      "id": "EPXC8Q2N0R6V3QXYF3S4RBRHR",
+      "file": "assets/map3d/EPXC8Q2N0R6V3QXYF3S4RBRHR.glb",
+      "sizeBytes": 38452,
+      "meshes": 1,
+      "triangles": 52,
+      "vertices": 82,
+      "bounds3d": {
+        "min": [
+          771.52,
+          11.05,
+          -435.23
+        ],
+        "max": [
+          777.95,
+          16.32,
+          -429.22
+        ]
+      },
+      "boundsWorld": {
+        "wx": [
+          173003.9,
+          173647.6
+        ],
+        "wy": [
+          31901.8,
+          32503.3
+        ],
+        "wz": [
+          32104.8,
+          32632.2
+        ]
+      },
+      "hlod0": {
+        "file": "assets/map3d/hlod0/EPXC8Q2N0R6V3QXYF3S4RBRHR.glb",
+        "sizeBytes": 53008,
+        "meshes": 1,
+        "cells": 1,
+        "triangles": 64,
+        "emissiveMeshes": 1,
+        "bounds3d": {
+          "min": [
+            771.55,
+            11.13,
+            -435.24
+          ],
+          "max": [
+            777.9,
+            16.22,
+            -429.29
+          ]
+        }
+      }
+    }
+  ]
+}
