@@ -418,6 +418,9 @@ function main() {
       { tab: 'skills', label: 'Skills & Multipliers', hint: 'Full Lv.1–10 skill scaling tables, hit counts, and combat descriptions.' },
       { tab: 'methods', label: 'Character Methods', hint: 'All 5-branch Character Method stat nodes and unlock levels.' },
       { tab: 'constellations', label: 'Constellations (C1–C6)', hint: 'All 6 Constellation upgrades, passive effects, and stat bonuses.' },
+      ...(fs.existsSync(path.join(PUBLIC_DIR, 'assets', 'char3d', `${c.id}.glb`))
+        ? [{ tab: 'model3d', label: '3D Model Viewer', hint: 'Interactive 3D character model viewer with facial expressions & auto-blink.' }]
+        : []),
     ];
     for (const st of subTabs) {
       writeStub(`s/wiki/characters/${c.id}/${st.tab}`, {
