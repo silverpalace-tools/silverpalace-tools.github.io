@@ -232,7 +232,7 @@ export const QuestDialogueReader: React.FC<Props> = ({
     setLoading(true);
     setLoadError(null);
     const base = import.meta.env.BASE_URL || './';
-    fetch(`${base}data/questDialogues.json`)
+    fetch(`${base}data/questDialogues.json?v=${__BUILD_ID__}`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
