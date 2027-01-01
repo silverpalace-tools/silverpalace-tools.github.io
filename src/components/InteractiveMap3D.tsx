@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-import { Box, Compass, Cpu, Eye, Flame, Layers, Loader2, Moon, Navigation, Palette, Shield, ShieldOff, Sun, Target } from 'lucide-react';
+import { Box, Compass, Cpu, Eye, Flame, Layers, Loader2, Moon, Navigation, Package, Palette, Shield, ShieldOff, Sun, Target } from 'lucide-react';
 import rawManifest from '../data/map3dManifest.json';
 import { mapToWorld, type MapCategory, type MapConfig, type MapPin } from '../engine/mapCoords';
 
@@ -31,6 +31,19 @@ interface LanternDataset {
   /** [x, baseY, z, rotY, scale, varIdx, bulbYWorld] */
   street: [number, number, number, number, number, number, number][];
   wall: [number, number, number, number, number, number, number][];
+}
+
+interface ChestPropMeta {
+  file: string;
+  sizeBytes: number;
+  height: number;
+}
+
+interface ChestDataset {
+  categories: string[];
+  props: Record<string, ChestPropMeta>;
+  /** [pinId, catIdx, x, y, z, rotY] */
+  items: [string, number, number, number, number, number][];
 }
 
 interface Map3DChunkMeta {
@@ -215,6 +228,8 @@ export const InteractiveMap3D: React.FC<InteractiveMap3DProps> = ({
   const [liteMode, setLiteMode] = useState(initialLiteMode);
   const [showLanterns, setShowLanterns] = useState(!initialLiteMode);
   const [lanternCount, setLanternCount] = useState(0);
+  const [showChests, setShowChests] = useState(true);
+  const [chestCount, setChestCount] = useState(0);
   const [lightingMode, setLightingMode] = useState<'day' | 'dusk'>('day');
   const [renderStyle, setRenderStyle] = useState<'textured' | 'miniature'>('textured');
   const [wireframe, setWireframe] = useState(false);
@@ -229,6 +244,8 @@ export const InteractiveMap3D: React.FC<InteractiveMap3DProps> = ({
   liteModeRef.current = liteMode;
   const showLanternsRef = useRef(showLanterns);
   showLanternsRef.current = showLanterns;
+  const showChestsRef = useRef(showChests);
+  showChestsRef.current = showChests;
   const renderStyleRef = useRef(renderStyle);
   renderStyleRef.current = renderStyle;
   const wireframeRef = useRef(wireframe);
@@ -242,6 +259,14 @@ export const InteractiveMap3D: React.FC<InteractiveMap3DProps> = ({
   const controlsRef = useRef<OrbitControls | null>(null);
   const cityGroupRef = useRef<THREE.Group | null>(null);
   const lanternsGroupRef = useRef<THREE.Group | null>(null);
+  const chestsGroupRef = useRef<THREE.Group | null>(null);
+  const chestInstancesRef = useRef<
+    {
+      mesh: THREE.InstancedMesh;
+      items: [string, number, number, number, number, number][];
+    }[]
+  >([]);
+  const pinsByIdRef = useRef<Map<string, MapPin>>(new Map());
   const lanternGlowPointsRef = useRef<THREE.Points | null>(null);
   const lanternMaterialsRef = useRef<{
     body: THREE.MeshStandardMaterial[];
@@ -474,6 +499,14 @@ export const InteractiveMap3D: React.FC<InteractiveMap3DProps> = ({
     lanternGlowPointsRef.current = null;
     lanternMaterialsRef.current = { body: [], glass: [] };
     let lanternGlowTex: THREE.CanvasTexture | null = null;
+
+    // Real instanced Silver Palace 3D Treasure Chests (Common, Exquisite & Luxury — 3 draw calls total!)
+    const chestsGroup = new THREE.Group();
+    chestsGroup.position.y = CITY_Y_OFFSET;
+    chestsGroup.visible = showChestsRef.current;
+    scene.add(chestsGroup);
+    chestsGroupRef.current = chestsGroup;
+    chestInstancesRef.current = [];
 
     const pinsGroup = new THREE.Group();
     scene.add(pinsGroup);
@@ -715,7 +748,8 @@ export const InteractiveMap3D: React.FC<InteractiveMap3DProps> = ({
               if (!(obj as THREE.Mesh).isMesh) return;
               const srcMesh = obj as THREE.Mesh;
               const isGlass = srcMesh.name.includes('glass') || (srcMesh.material as THREE.MeshStandardMaterial)?.name?.includes('glass');
-              const mat = (srcMesh.material as THREE.MeshStandardMaterial).clone();
+              // Transfer geometry & material directly (do NOT call disposeObject3D on gltf.scene, which destroys shared Texture maps!)
+              const mat = srcMesh.material as THREE.MeshStandardMaterial;
               if (mat.map) mat.map.anisotropy = maxAniso;
               if (isGlass) {
                 mat.emissive = new THREE.Color('#ffbe5c');
@@ -731,8 +765,7 @@ export const InteractiveMap3D: React.FC<InteractiveMap3DProps> = ({
                 mat.metalness = 0.35;
                 lanternMaterialsRef.current.body.push(mat);
               }
-              const geo = srcMesh.geometry.clone();
-              const inst = new THREE.InstancedMesh(geo, mat, rows.length);
+              const inst = new THREE.InstancedMesh(srcMesh.geometry, mat, rows.length);
               inst.frustumCulled = false;
               for (let i = 0; i < rows.length; i++) {
                 const [x, baseY, z, rotY, sc] = rows[i];
@@ -745,12 +778,79 @@ export const InteractiveMap3D: React.FC<InteractiveMap3DProps> = ({
               inst.instanceMatrix.needsUpdate = true;
               lanternsGroup.add(inst);
             });
-            disposeObject3D(gltf.scene);
           });
         }
       })
       .catch(() => {
         // Optional lantern prop layer — ignore if missing
+      });
+
+    // Stream & instance all 481 real Silver Palace 3D Treasure Chests (Common, Exquisite & Luxury!)
+    fetch(getAssetUrl('assets/map3d/chests.json'))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((dataset: ChestDataset | null) => {
+        if (disposed || !dataset || !Array.isArray(dataset.items)) return;
+
+        // Group chests by category (0=common, 1=exquisite, 2=luxury)
+        const byCat = new Map<string, [string, number, number, number, number, number][]>();
+        for (const row of dataset.items) {
+          const cat = dataset.categories[row[1]];
+          if (!cat) continue;
+          let list = byCat.get(cat);
+          if (!list) {
+            list = [];
+            byCat.set(cat, list);
+          }
+          list.push(row);
+        }
+
+        const dummy = new THREE.Object3D();
+        const white = new THREE.Color('#ffffff');
+        let loadedChests = 0;
+
+        for (const [cat, rows] of byCat.entries()) {
+          const propMeta = dataset.props[cat];
+          if (!propMeta || rows.length === 0) continue;
+          loader.load(getAssetUrl(propMeta.file), (gltf) => {
+            if (disposed) {
+              disposeObject3D(gltf.scene);
+              return;
+            }
+            gltf.scene.traverse((obj) => {
+              if (!(obj as THREE.Mesh).isMesh) return;
+              const srcMesh = obj as THREE.Mesh;
+              // Transfer geometry & material directly so the real in-game WebP diffuse texture stays alive!
+              const mat = srcMesh.material as THREE.MeshStandardMaterial;
+              if (mat.map) {
+                mat.map.anisotropy = maxAniso;
+                mat.map.colorSpace = THREE.SRGBColorSpace;
+                mat.map.needsUpdate = true;
+              }
+              const inst = new THREE.InstancedMesh(srcMesh.geometry, mat, rows.length);
+              inst.frustumCulled = false;
+              const baseSc = cat === 'chest_postbox' ? 1.05 : 1.25;
+              for (let i = 0; i < rows.length; i++) {
+                const [, , x, y, z, rotY] = rows[i];
+                dummy.position.set(x, y, z);
+                dummy.rotation.set(0, rotY, 0);
+                dummy.scale.set(baseSc, baseSc, baseSc);
+                dummy.updateMatrix();
+                inst.setMatrixAt(i, dummy.matrix);
+                inst.setColorAt(i, white);
+              }
+              inst.instanceMatrix.needsUpdate = true;
+              if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+              inst.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 5000);
+              chestsGroup.add(inst);
+              chestInstancesRef.current.push({ mesh: inst, items: rows });
+            });
+            loadedChests += rows.length;
+            setChestCount(loadedChests);
+          });
+        }
+      })
+      .catch(() => {
+        // Optional 3D chest prop layer — ignore if missing
       });
 
     // Dynamic HLOD1 <-> HLOD0 close-up swapper (runs every ~250ms, tight LRU cache to keep browser RAM lean)
@@ -924,6 +1024,23 @@ export const InteractiveMap3D: React.FC<InteractiveMap3DProps> = ({
         if (pin) {
           onSelectPinRef.current(pin);
           return;
+        }
+      }
+
+      // Also allow clicking directly on any visible 3D Treasure Chest mesh!
+      if (showChestsRef.current && chestInstancesRef.current.length > 0) {
+        const chestMeshes = chestInstancesRef.current.map((c) => c.mesh);
+        const chestHits = raycaster.intersectObjects(chestMeshes, false);
+        for (const h of chestHits) {
+          if (h.instanceId == null) continue;
+          const entry = chestInstancesRef.current.find((c) => c.mesh === h.object);
+          const row = entry?.items[h.instanceId];
+          if (!row) continue;
+          const pin = pinsByIdRef.current.get(row[0]);
+          if (pin) {
+            onSelectPinRef.current(pin);
+            return;
+          }
         }
       }
     };
@@ -1262,6 +1379,21 @@ export const InteractiveMap3D: React.FC<InteractiveMap3DProps> = ({
           }
         }
       });
+      chestsGroup.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const m = obj as THREE.Mesh;
+          m.geometry?.dispose();
+          const mats = Array.isArray(m.material) ? m.material : [m.material];
+          for (const mt of mats) {
+            const sm = mt as THREE.MeshStandardMaterial;
+            disposeTextureFull(sm?.map);
+            disposeTextureFull(sm?.emissiveMap);
+            sm?.dispose();
+          }
+        }
+      });
+      chestInstancesRef.current = [];
+      chestsGroupRef.current = null;
       for (const child of [...pinsGroup.children]) {
         pinsGroup.remove(child);
         if ((child as THREE.Sprite).isSprite) {
@@ -1325,6 +1457,65 @@ export const InteractiveMap3D: React.FC<InteractiveMap3DProps> = ({
       lanternsGroupRef.current.visible = showLanterns;
     }
   }, [showLanterns]);
+
+  // Toggle 3D Treasure Chests visibility
+  useEffect(() => {
+    if (chestsGroupRef.current) {
+      chestsGroupRef.current.visible = showChests;
+    }
+  }, [showChests]);
+
+  // Keep 3D Treasure Chest instances synced with sidebar category/district/Hide-Found filters & selection
+  useEffect(() => {
+    const pinMap = new Map<string, MapPin>();
+    for (const p of pins) pinMap.set(p.id, p);
+    pinsByIdRef.current = pinMap;
+
+    const entries = chestInstancesRef.current;
+    if (entries.length === 0) return;
+
+    const dummy = new THREE.Object3D();
+    const colNormal = new THREE.Color('#ffffff');
+    const colFound = new THREE.Color('#6b7b92');
+    const colSelected = new THREE.Color('#fff2b8');
+
+    for (const { mesh, items } of entries) {
+      for (let i = 0; i < items.length; i++) {
+        const [pinId, , x, y, z, rotY] = items[i];
+        const visible = pinMap.has(pinId);
+        if (!visible) {
+          dummy.position.set(x, y - 500, z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(0, 0, 0);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(i, dummy.matrix);
+          continue;
+        }
+        const isFound = foundPins.has(pinId);
+        const isSelected = selectedPin?.id === pinId;
+        const isPostbox = items[i][1] === 3;
+        const sc = isPostbox
+          ? isSelected
+            ? 1.18
+            : isFound
+            ? 0.9
+            : 1.05
+          : isSelected
+          ? 1.48
+          : isFound
+          ? 0.88
+          : 1.25;
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(0, rotY, 0);
+        dummy.scale.set(sc, sc, sc);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+        mesh.setColorAt(i, isSelected ? colSelected : isFound ? colFound : colNormal);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  }, [pins, foundPins, selectedPin, chestCount]);
 
   // Toggle lighting mood (Day vs Victorian Dusk + glowing HLOD0 night windows!)
   useEffect(() => {
@@ -1617,6 +1808,22 @@ export const InteractiveMap3D: React.FC<InteractiveMap3DProps> = ({
           <Flame className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">
             {lanternCount > 0 ? `Lanterns (${lanternCount.toLocaleString()})` : 'Lanterns'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowChests((v) => !v)}
+          title="Toggle real 3D Silver Palace treasure chests placed at exact world coordinates"
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium shadow-lg backdrop-blur-md transition ${
+            showChests
+              ? 'bg-amber-400/22 border-amber-400/55 text-amber-200'
+              : 'bg-[#0d111a]/90 border-white/15 text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Package className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">
+            {chestCount > 0 ? `3D Chests (${chestCount})` : '3D Chests'}
           </span>
         </button>
 
