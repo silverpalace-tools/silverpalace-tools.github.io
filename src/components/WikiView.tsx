@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -51,6 +51,11 @@ import {
 import { IconDropdown, type IconDropdownOption } from './IconDropdown';
 import { ITEMS_DATA, WikiItemsSection } from './WikiItemsSection';
 import { QuestDialogueReader } from './QuestDialogueReader';
+import { CHAR_3D_MODELS } from '../data/char3dManifest';
+
+const CharacterModel3DViewer = lazy(() =>
+  import('./CharacterModel3DViewer').then((m) => ({ default: m.CharacterModel3DViewer }))
+);
 
 export type WikiSection =
   | 'characters'
@@ -61,7 +66,7 @@ export type WikiSection =
   | 'quests'
   | 'story'
   | 'items';
-export type WikiCharTab = 'bis' | 'skills' | 'methods' | 'constellations';
+export type WikiCharTab = 'bis' | 'skills' | 'methods' | 'constellations' | 'model3d';
 
 export interface WikiFocusTarget {
   section: WikiSection;
@@ -428,6 +433,12 @@ export const WikiView: React.FC<Props> = ({
 
   // Story & Dialogue Reader state
   const [selectedStoryQuestId, setSelectedStoryQuestId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (charDetailTab === 'model3d' && selectedCharId != null && !CHAR_3D_MODELS[selectedCharId]) {
+      setCharDetailTab('bis');
+    }
+  }, [selectedCharId, charDetailTab]);
 
   useEffect(() => {
     try {
@@ -1417,6 +1428,9 @@ export const WikiView: React.FC<Props> = ({
                     { id: 'skills', label: `Skills & Multipliers (${selectedChar.skills.length})` },
                     { id: 'methods', label: `Character Methods (${selectedChar.talentNodeCount})` },
                     { id: 'constellations', label: `Constellations (${selectedChar.constellations.length})` },
+                    ...(CHAR_3D_MODELS[selectedChar.id]
+                      ? [{ id: 'model3d' as const, label: '3D Model (Beta)' }]
+                      : []),
                   ] as const
                 ).map((t) => (
                   <button
@@ -1901,6 +1915,23 @@ export const WikiView: React.FC<Props> = ({
                   </div>
                 ))}
               </div>
+            )}
+
+            {/* 3D Model Viewer (Beta) */}
+            {charDetailTab === 'model3d' && CHAR_3D_MODELS[selectedChar.id] && (
+              <Suspense
+                fallback={
+                  <div className="sp-panel rounded-2xl p-12 text-center text-xs text-slate-400">
+                    Loading 3D Model Viewer...
+                  </div>
+                }
+              >
+                <CharacterModel3DViewer
+                  charId={selectedChar.id}
+                  charName={selectedChar.name}
+                  elementColor={selectedChar.elementColor}
+                />
+              </Suspense>
             )}
           </section>
         );

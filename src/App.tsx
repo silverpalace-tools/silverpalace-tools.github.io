@@ -226,7 +226,13 @@ const VALID_WIKI_SECTIONS = new Set<WikiSection>([
   'story',
   'items',
 ]);
-const VALID_WIKI_CHAR_TABS = new Set<WikiCharTab>(['bis', 'skills', 'methods', 'constellations']);
+const VALID_WIKI_CHAR_TABS = new Set<WikiCharTab>([
+  'bis',
+  'skills',
+  'methods',
+  'constellations',
+  'model3d',
+]);
 
 function readSharedWikiFromUrl(): WikiFocusTarget | null {
   if (typeof window === 'undefined') return null;
