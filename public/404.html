@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#d4af68" />
+    <link rel="icon" type="image/png" href="/assets/ui/Silver_palace.png" />
+    <title>404 — Page Not Found | Silver Palace Tools</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #090b10;
+        --panel-top: #141823;
+        --panel-bot: #0d1018;
+        --border: rgba(203, 213, 225, 0.11);
+        --gold: #d4af68;
+        --gold-mid: #e6c88a;
+        --gold-bright: #f3d99d;
+        --text: #e2e8f0;
+        --text-bright: #f8fafc;
+        --muted: #94a3b8;
+        --dim: #64748b;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background-color: var(--bg);
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        background-image:
+          radial-gradient(ellipse 75% 48% at 50% -6%, rgba(212, 175, 104, 0.14), transparent 65%),
+          radial-gradient(ellipse 50% 35% at 85% 95%, rgba(192, 132, 252, 0.06), transparent 60%),
+          linear-gradient(180deg, #090b10 0%, #07090d 100%);
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+      }
+
+      .stage {
+        flex: 1 0 auto;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2.5rem 1.25rem;
+      }
+
+      .wrap {
+        width: 100%;
+        max-width: 760px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        text-decoration: none;
+        color: var(--text);
+        margin-bottom: 1.5rem;
+        transition: opacity 150ms ease;
+      }
+
+      .brand:hover {
+        opacity: 0.88;
+      }
+
+      .brand img {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        border: 1px solid rgba(230, 200, 138, 0.35);
+        background: rgba(20, 24, 35, 0.85);
+        object-fit: cover;
+      }
+
+      .brand-name {
+        font-family: 'Cinzel', Georgia, serif;
+        font-weight: 700;
+        font-size: 1.05rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #e2e8f0;
+      }
+
+      .brand-name span {
+        color: var(--gold-mid);
+      }
+
+      .card {
+        position: relative;
+        background: linear-gradient(180deg, var(--panel-top) 0%, var(--panel-bot) 100%);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 2.25rem 2rem 2rem;
+        box-shadow:
+          0 24px 60px rgba(0, 0, 0, 0.55),
+          inset 0 1px 0 rgba(243, 217, 157, 0.14);
+        overflow: hidden;
+      }
+
+      .card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 12%;
+        right: 12%;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(212, 175, 104, 0.65) 50%,
+          transparent 100%
+        );
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--gold-mid);
+        background: rgba(212, 175, 104, 0.1);
+        border: 1px solid rgba(212, 175, 104, 0.28);
+        border-radius: 999px;
+        padding: 0.3rem 0.75rem;
+      }
+
+      .eyebrow-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--gold);
+        box-shadow: 0 0 8px rgba(212, 175, 104, 0.8);
+      }
+
+      .hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.75rem 1.25rem;
+        margin-top: 1.2rem;
+      }
+
+      .code-num {
+        font-family: 'Cinzel', Georgia, serif;
+        font-size: clamp(3.25rem, 9vw, 4.75rem);
+        font-weight: 700;
+        line-height: 0.95;
+        letter-spacing: 0.04em;
+        background: linear-gradient(180deg, #fff5dc 0%, #e6c88a 48%, #a6823e 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        margin: 0;
+      }
+
+      h1 {
+        font-family: 'Cinzel', Georgia, serif;
+        font-size: clamp(1.3rem, 3.4vw, 1.75rem);
+        font-weight: 600;
+        color: var(--text-bright);
+        margin: 0;
+        letter-spacing: 0.02em;
+      }
+
+      .lead {
+        margin: 0.95rem 0 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+        line-height: 1.65;
+        max-width: 58ch;
+      }
+
+      .path-well {
+        margin-top: 1.25rem;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.32);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      .path-label {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--dim);
+      }
+
+      .path-value {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-size: 0.84rem;
+        color: #fda4af;
+        word-break: break-all;
+      }
+
+      .suggestion {
+        display: none;
+        margin-top: 1rem;
+        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        background: rgba(212, 175, 104, 0.11);
+        border: 1px solid rgba(212, 175, 104, 0.36);
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        flex-wrap: wrap;
+      }
+
+      .suggestion.visible {
+        display: flex;
+      }
+
+      .suggestion-text {
+        font-size: 0.88rem;
+        color: var(--text);
+      }
+
+      .suggestion-text strong {
+        color: var(--gold-bright);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.7rem;
+        margin-top: 1.5rem;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.68rem 1.2rem;
+        border-radius: 10px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition:
+          background-color 150ms ease,
+          border-color 150ms ease,
+          transform 120ms ease,
+          color 150ms ease;
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+      .btn-primary {
+        background: linear-gradient(180deg, rgba(212, 175, 104, 0.28) 0%, rgba(212, 175, 104, 0.14) 100%);
+        border-color: rgba(212, 175, 104, 0.55);
+        color: var(--gold-bright);
+      }
+
+      .btn-primary:hover {
+        background: linear-gradient(180deg, rgba(212, 175, 104, 0.38) 0%, rgba(212, 175, 104, 0.2) 100%);
+        border-color: var(--gold);
+      }
+
+      .btn-ghost {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.12);
+        color: var(--text);
+      }
+
+      .btn-ghost:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.22);
+      }
+
+      .divider {
+        margin: 1.75rem 0 1.25rem;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .section-title {
+        font-family: 'Cinzel', Georgia, serif;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--gold-mid);
+        margin: 0 0 0.85rem;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 0.6rem;
+      }
+
+      .tile {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.68rem 0.85rem;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.26);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        text-decoration: none;
+        font-size: 0.84rem;
+        font-weight: 500;
+        transition:
+          border-color 150ms ease,
+          background-color 150ms ease,
+          color 150ms ease;
+      }
+
+      .tile:hover {
+        border-color: rgba(212, 175, 104, 0.48);
+        background: rgba(212, 175, 104, 0.09);
+        color: var(--gold-bright);
+      }
+
+      .tile svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        color: var(--gold);
+      }
+
+      .site-footer {
+        flex-shrink: 0;
+        width: 100%;
+        margin-top: auto;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(7, 9, 14, 0.9);
+        backdrop-filter: blur(4px);
+      }
+
+      .site-footer-inner {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 1rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem 1.5rem;
+      }
+
+      .site-footer-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-shrink: 0;
+        text-decoration: none;
+      }
+
+      .site-footer-brand img {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        object-fit: cover;
+        border: 1px solid rgba(230, 200, 138, 0.35);
+      }
+
+      .site-footer-brand span {
+        font-family: 'Cinzel', Georgia, serif;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: #e2e8f0;
+      }
+
+      .site-footer-brand span em {
+        font-style: normal;
+        color: var(--gold-mid);
+      }
+
+      .site-footer-copy {
+        margin: 0;
+        font-size: 0.6875rem;
+        color: var(--muted);
+        line-height: 1.6;
+        max-width: 42rem;
+      }
+
+      @media (max-width: 640px) {
+        .site-footer-inner {
+          flex-direction: column;
+          text-align: center;
+          padding: 1rem;
+        }
+      }
+
+      @media (max-width: 540px) {
+        .card {
+          padding: 1.5rem 1.25rem;
+        }
+        .grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <main class="wrap">
+        <a class="brand" href="/">
+          <img src="/assets/ui/Silver_palace.png" alt="Silver Palace Tools" />
+          <span class="brand-name">Silver Palace <span>Tools</span></span>
+        </a>
+
+      <section class="card" aria-labelledby="not-found-title">
+        <div class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          <span>Case File #404 &middot; Uncharted Address</span>
+        </div>
+
+        <div class="hero">
+          <p class="code-num" aria-hidden="true">404</p>
+          <h1 id="not-found-title">Page Not Found in Silvernia</h1>
+        </div>
+
+        <p class="lead">
+          The page or archive you are looking for doesn&rsquo;t exist, may have been moved, or the
+          link was mistyped. Pick a destination below to get back on track.
+        </p>
+
+        <div class="path-well">
+          <span class="path-label">Requested Path</span>
+          <code class="path-value" id="requested-path">/</code>
+        </div>
+
+        <div class="suggestion" id="route-suggestion">
+          <span class="suggestion-text" id="suggestion-text"></span>
+          <a class="btn btn-primary" id="suggestion-link" href="/">Open Tool &rarr;</a>
+        </div>
+
+        <div class="actions">
+          <a class="btn btn-primary" href="/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5" />
+              <path d="M5 9.5V20h14V9.5" />
+            </svg>
+            Return to Home
+          </a>
+          <button class="btn btn-ghost" type="button" id="back-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            Go Back
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <h2 class="section-title">Jump to a Tool</h2>
+        <nav class="grid" aria-label="Silver Palace Tools navigation">
+          <a class="tile" href="/#calculator">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="2" width="16" height="20" rx="2" />
+              <line x1="8" x2="16" y1="6" y2="6" />
+              <line x1="8" x2="8" y1="14" y2="14" />
+              <line x1="12" x2="12" y1="14" y2="14" />
+              <line x1="16" x2="16" y1="14" y2="14" />
+              <line x1="8" x2="8" y1="18" y2="18" />
+              <line x1="12" x2="12" y1="18" y2="18" />
+              <line x1="16" x2="16" y1="18" y2="18" />
+            </svg>
+            Damage Calculator
+          </a>
+          <a class="tile" href="/#map">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+              <line x1="9" x2="9" y1="3" y2="18" />
+              <line x1="15" x2="15" y1="6" y2="21" />
+            </svg>
+            Interactive Map
+          </a>
+          <a class="tile" href="/#wiki">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </svg>
+            Compendium Wiki
+          </a>
+          <a class="tile" href="/#pulls">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+            </svg>
+            Pull Tracker
+          </a>
+          <a class="tile" href="/#planner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9" />
+              <path d="M17.64 15 22 10.64" />
+              <path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91" />
+            </svg>
+            Ascension Planner
+          </a>
+          <a class="tile" href="/#buildcard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+            </svg>
+            Build Cards
+          </a>
+          <a class="tile" href="/#gambit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2C7 8 4 11 4 14.5A4.5 4.5 0 0 0 8.5 19c1.4 0 2.6-.6 3.5-1.6.9 1 2.1 1.6 3.5 1.6a4.5 4.5 0 0 0 4.5-4.5C20 11 17 8 12 2Z" />
+              <path d="M12 17.5V22" />
+              <path d="M9 22h6" />
+            </svg>
+            Scarlet Gambit
+          </a>
+          <a class="tile" href="/#calendar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+              <line x1="16" x2="16" y1="2" y2="6" />
+              <line x1="8" x2="8" y1="2" y2="6" />
+              <line x1="3" x2="21" y1="10" y2="10" />
+            </svg>
+            Version Calendar
+          </a>
+        </nav>
+        </section>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <a class="site-footer-brand" href="/">
+          <img src="/assets/ui/Silver_palace.png" alt="" />
+          <span>SILVER PALACE <em>TOOLS</em></span>
+        </a>
+        <p class="site-footer-copy">
+          Unofficial fan-made companion tool for Silver Palace, not affiliated with or endorsed by
+          Elementa / Silver Studio. All game assets, images, and trademarks belong to their
+          respective owners.
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        var pathEl = document.getElementById('requested-path');
+        var fullPath = window.location.pathname + window.location.search + window.location.hash;
+        if (pathEl) {
+          pathEl.textContent = fullPath || '/';
+        }
+
+        var backBtn = document.getElementById('back-btn');
+        if (backBtn) {
+          if (window.history.length > 1) {
+            backBtn.addEventListener('click', function () {
+              window.history.back();
+            });
+          } else {
+            backBtn.style.display = 'none';
+          }
+        }
+
+        var p = window.location.pathname.toLowerCase();
+        var hints = [
+          { match: /map|pin|chest/, label: 'Interactive Map', href: '/#map' },
+          { match: /wiki|compendium|char|motive|item|story|quest|enemy/, label: 'Compendium Wiki', href: '/#wiki' },
+          { match: /pull|gacha|wish|pity/, label: 'Pull Tracker', href: '/#pulls' },
+          { match: /plan|ascen|farm/, label: 'Ascension Planner', href: '/#planner' },
+          { match: /card|build/, label: 'Build Cards', href: '/#buildcard' },
+          { match: /gambit|balatro/, label: 'Scarlet Gambit', href: '/#gambit' },
+          { match: /cal|event|banner/, label: 'Version Calendar', href: '/#calendar' },
+          { match: /code|redeem/, label: 'Redeem Codes', href: '/#codes' },
+          { match: /calc|dmg|damage/, label: 'Damage Calculator', href: '/#calculator' }
+        ];
+
+        for (var i = 0; i < hints.length; i++) {
+          if (hints[i].match.test(p)) {
+            var box = document.getElementById('route-suggestion');
+            var text = document.getElementById('suggestion-text');
+            var link = document.getElementById('suggestion-link');
+            if (box && text && link) {
+              text.textContent = 'Looking for ' + hints[i].label + '? Silver Palace Tools uses hash routes like ' + hints[i].href + '.';
+              link.href = hints[i].href;
+              link.textContent = 'Open ' + hints[i].label + ' \u2192';
+              box.classList.add('visible');
+            }
+            break;
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>

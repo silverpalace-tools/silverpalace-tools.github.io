@@ -7,6 +7,7 @@ import {
   Download,
   Gift,
   Hammer,
+  Home,
   Image as ImageIcon,
   Map as MapIcon,
   RotateCcw,
@@ -65,6 +66,7 @@ import { ExportImportModal, type CalculatorExportPayload } from './components/Ex
 import { CloudSyncModal } from './components/CloudSyncModal';
 import { BuildCardModal } from './components/BuildCardModal';
 import { PullTrackerView } from './components/PullTrackerView';
+import { DetectiveBoardHome } from './components/DetectiveBoardHome';
 import { SiteFooter } from './components/SiteFooter';
 import type { MapFocusTarget } from './components/InteractiveMapView';
 import type { WikiCharTab, WikiFocusTarget, WikiSection } from './components/WikiView';
@@ -92,6 +94,7 @@ const meta = rawMeta as unknown as GameMeta;
 const gachaCatalog = rawGacha as unknown as GachaCatalog;
 
 type ToolPage =
+  | 'home'
   | 'calculator'
   | 'buildcard'
   | 'planner'
@@ -262,6 +265,7 @@ export default function App() {
       if (readSharedPinFromUrl()) return 'map';
       if (readSharedWikiFromUrl()) return 'wiki';
       const h = window.location.hash.toLowerCase();
+      if (h.includes('calc')) return 'calculator';
       if (h.includes('card')) return 'buildcard';
       if (h.includes('plan') || h.includes('ascen')) return 'planner';
       if (h.includes('pull')) return 'pulls';
@@ -271,7 +275,7 @@ export default function App() {
       if (h.includes('map')) return 'map';
       if (h.includes('wiki') || h.includes('compendium')) return 'wiki';
     }
-    return 'calculator';
+    return 'home';
   });
 
   const [mapFocusTarget, setMapFocusTarget] = useState<MapFocusTarget | null>(() => {
@@ -299,16 +303,17 @@ export default function App() {
         return;
       }
       const h = window.location.hash.toLowerCase();
-        if (h.includes('card')) setActiveTool('buildcard');
-        else if (h.includes('plan') || h.includes('ascen')) setActiveTool('planner');
-        else if (h.includes('pull')) setActiveTool('pulls');
-        else if (h.includes('gambit') || h.includes('balatro')) setActiveTool('gambit');
-        else if (h.includes('calendar')) setActiveTool('calendar');
-        else if (h.includes('code')) setActiveTool('codes');
-        else if (h.includes('map')) setActiveTool('map');
-        else if (h.includes('wiki') || h.includes('compendium')) setActiveTool('wiki');
-        else if (h.includes('calc')) setActiveTool('calculator');
-      };
+      if (!h || h === '#' || h.includes('home')) setActiveTool('home');
+      else if (h.includes('card')) setActiveTool('buildcard');
+      else if (h.includes('plan') || h.includes('ascen')) setActiveTool('planner');
+      else if (h.includes('pull')) setActiveTool('pulls');
+      else if (h.includes('gambit') || h.includes('balatro')) setActiveTool('gambit');
+      else if (h.includes('calendar')) setActiveTool('calendar');
+      else if (h.includes('code')) setActiveTool('codes');
+      else if (h.includes('map')) setActiveTool('map');
+      else if (h.includes('wiki') || h.includes('compendium')) setActiveTool('wiki');
+      else if (h.includes('calc')) setActiveTool('calculator');
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -317,7 +322,9 @@ export default function App() {
     setActiveTool(page);
     if (typeof window !== 'undefined') {
       const hash =
-        page === 'buildcard'
+        page === 'home'
+          ? ''
+          : page === 'buildcard'
           ? '#buildcard'
           : page === 'planner'
           ? '#planner'
@@ -755,16 +762,25 @@ export default function App() {
         <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 xl:py-0 xl:h-14 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 xl:gap-3">
           {/* Row 1 below xl: Brand left + Actions right; inline on xl+ via xl:contents */}
           <div className="flex items-center justify-between gap-2 xl:contents">
-            <div className="flex items-center gap-2.5 shrink-0 xl:order-1">
+            <button
+              type="button"
+              onClick={() => switchTool('home')}
+              title="Return to Detective Case Board"
+              className="flex items-center gap-2.5 shrink-0 xl:order-1 text-left group cursor-pointer"
+            >
               <img
                 src="./assets/ui/Silver_palace.png"
                 alt="Silver Palace"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-cover shadow-md border border-[#e6c88a]/40 shrink-0"
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-cover shadow-md border transition shrink-0 ${
+                  activeTool === 'home'
+                    ? 'border-[#f3d99d]/75 ring-1 ring-[#d4af68]/45'
+                    : 'border-[#e6c88a]/40 group-hover:border-[#f3d99d]/75'
+                }`}
               />
-              <div className="font-display text-sm sm:text-base font-bold tracking-wider text-white whitespace-nowrap">
+              <div className="font-display text-sm sm:text-base font-bold tracking-wider text-white whitespace-nowrap group-hover:text-[#f3d99d] transition">
                 SILVER PALACE <span className="text-[#e6c88a]">TOOLS</span>
               </div>
-            </div>
+            </button>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 xl:order-3 xl:ml-auto">
               <button
@@ -802,8 +818,18 @@ export default function App() {
             </div>
           </div>
 
-          {/* Row 2 below xl (full-width bar); centered inline tabs on xl+ */}
-          <nav className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 xl:flex xl:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full xl:w-auto xl:order-2">
+          {/* Row 2 below xl (full-width bar); centered inline tabs on xl+ — hidden on Detective Board home */}
+          {activeTool !== 'home' && (
+          <nav className="grid grid-cols-5 lg:grid-cols-10 xl:flex xl:items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/10 w-full xl:w-auto xl:order-2">
+            <button
+              type="button"
+              onClick={() => switchTool('home')}
+              title="Detective Case Board (Home)"
+              className="flex items-center justify-center gap-1 px-1.5 sm:px-2 py-1.5 xl:py-1 rounded-lg text-[10.5px] sm:text-xs font-semibold whitespace-nowrap transition text-slate-400 hover:text-slate-200 border border-transparent"
+            >
+              <Home className="w-3.5 h-3.5 shrink-0" />
+              <span className="xl:hidden">Board</span>
+            </button>
             <button
               type="button"
               onClick={() => switchTool('calculator')}
@@ -919,6 +945,7 @@ export default function App() {
               <span>Wiki</span>
             </button>
           </nav>
+          )}
         </div>
       </header>
 
@@ -940,8 +967,31 @@ export default function App() {
           </Suspense>
         </main>
       ) : (
-        <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 space-y-4">
-          {activeTool === 'buildcard' ? (
+        <main
+          className={`flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 ${
+            activeTool === 'home'
+              ? 'py-2 sm:py-3 flex flex-col justify-center'
+              : 'py-3 sm:py-4 space-y-4'
+          }`}
+        >
+          {activeTool === 'home' ? (
+            <DetectiveBoardHome
+              key={syncRevision}
+              activeCharacter={character}
+              activeBuild={currentBuild}
+              charactersCount={characters.length}
+              motivesCount={motives.length}
+              enemiesCount={enemies.length}
+              savedBuildsCount={Object.keys(buildsByChar).length}
+              meta={meta}
+              onSelectTool={(tool) => switchTool(tool)}
+              onOpenWikiSection={(section) => {
+                setWikiFocusTarget({ section, nonce: Date.now() });
+                switchTool('wiki');
+              }}
+              onOpenCloudSync={() => setShowCloudSyncModal(true)}
+            />
+          ) : activeTool === 'buildcard' ? (
             <BuildCardModal
               inline
               character={character}
