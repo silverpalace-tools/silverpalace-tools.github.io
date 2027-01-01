@@ -223,6 +223,7 @@ const VALID_WIKI_SECTIONS = new Set<WikiSection>([
   'suits',
   'enemies',
   'quests',
+  'story',
   'items',
 ]);
 const VALID_WIKI_CHAR_TABS = new Set<WikiCharTab>(['bis', 'skills', 'methods', 'constellations']);

@@ -10,6 +10,7 @@ import {
   ChevronUp,
   Layers,
   MapPin,
+  MessageSquareText,
   Package,
   ScrollText,
   Search,
@@ -49,6 +50,7 @@ import {
 } from '../data/wikiRecommendations';
 import { IconDropdown, type IconDropdownOption } from './IconDropdown';
 import { ITEMS_DATA, WikiItemsSection } from './WikiItemsSection';
+import { QuestDialogueReader } from './QuestDialogueReader';
 
 export type WikiSection =
   | 'characters'
@@ -57,6 +59,7 @@ export type WikiSection =
   | 'suits'
   | 'enemies'
   | 'quests'
+  | 'story'
   | 'items';
 export type WikiCharTab = 'bis' | 'skills' | 'methods' | 'constellations';
 
@@ -423,6 +426,9 @@ export const WikiView: React.FC<Props> = ({
   // Items state
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
 
+  // Story & Dialogue Reader state
+  const [selectedStoryQuestId, setSelectedStoryQuestId] = useState<number | null>(null);
+
   useEffect(() => {
     try {
       localStorage.setItem(QUEST_DONE_STORAGE_KEY, JSON.stringify(Array.from(completedQuests)));
@@ -506,6 +512,14 @@ export const WikiView: React.FC<Props> = ({
     }
 
     setSelectedCharId(null);
+    if (targetSec === 'story') {
+      setSelectedItemId(null);
+      setSelectedStoryQuestId(itemId ?? null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    setSelectedStoryQuestId(null);
     if (targetSec === 'items') {
       if (itemId != null && ITEMS_DATA.items.some((it) => it.id === itemId)) {
         setSelectedItemId(itemId);
@@ -767,6 +781,7 @@ export const WikiView: React.FC<Props> = ({
     setQuery('');
     if (next !== 'characters') setSelectedCharId(null);
     if (next !== 'items') setSelectedItemId(null);
+    if (next !== 'story') setSelectedStoryQuestId(null);
     if (next === 'quests') setQuestVisibleLimit(60);
   };
 
@@ -847,32 +862,34 @@ export const WikiView: React.FC<Props> = ({
                 SILVER PALACE COMPENDIUM
               </h1>
               <p className="text-xs text-slate-400">
-                Game-verified Characters, BiS Loadouts, Motives, Epiphanies, Sub-Equipment Suits, Enemies, Quests &amp; Items
+                Game-verified Characters, BiS Loadouts, Motives, Epiphanies, Sub-Equipment Suits, Enemies, Quests, Story Dialogue &amp; Items
               </p>
             </div>
           </div>
 
           {/* Search Bar + Share Current Page */}
           <div className="flex items-center gap-2 w-full md:w-auto">
-            <div className="relative flex-1 md:w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Search ${section}, stats, or character names...`}
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-white/[0.05] border border-white/10 focus:border-[#d4af68]/60 text-xs text-slate-100 placeholder:text-slate-500 outline-none"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+            {section !== 'story' && (
+              <div className="relative flex-1 md:w-72">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={`Search ${section}, stats, or character names...`}
+                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-white/[0.05] border border-white/10 focus:border-[#d4af68]/60 text-xs text-slate-100 placeholder:text-slate-500 outline-none"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
             <button
               type="button"
               onClick={() =>
@@ -882,6 +899,8 @@ export const WikiView: React.FC<Props> = ({
                     ? selectedCharId
                     : section === 'items' && selectedItemId != null
                     ? selectedItemId
+                    : section === 'story' && selectedStoryQuestId != null
+                    ? selectedStoryQuestId
                     : undefined,
                   section === 'characters' && selectedCharId != null ? charDetailTab : undefined,
                   'header'
@@ -918,6 +937,12 @@ export const WikiView: React.FC<Props> = ({
                 label: 'Quests & Rewards',
                 count: QUESTS_DATA.summary.totalQuests,
                 icon: ScrollText,
+              },
+              {
+                id: 'story',
+                label: 'Story & Dialogue',
+                count: 180,
+                icon: MessageSquareText,
               },
               {
                 id: 'items',
@@ -2933,7 +2958,19 @@ export const WikiView: React.FC<Props> = ({
         </section>
       )}
 
-      {/* ======================== 7. ITEMS DATABASE ======================== */}
+      {/* ======================== 7. STORY & DIALOGUE READER ======================== */}
+      {section === 'story' && (
+        <QuestDialogueReader
+          characters={characters}
+          initialQuestId={selectedStoryQuestId}
+          onSelectQuestId={setSelectedStoryQuestId}
+          onShareQuest={(questId) =>
+            copyWikiShareLink('story', questId, undefined, `story:${questId}`)
+          }
+        />
+      )}
+
+      {/* ======================== 8. ITEMS DATABASE ======================== */}
       {section === 'items' && (
         <WikiItemsSection
           query={query}

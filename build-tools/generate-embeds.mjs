@@ -162,6 +162,10 @@ function main() {
   const itemsData = readJson('items.json');
   const mapData = readJson('mapData.json');
   const meta = readJson('meta.json');
+  const storyDialoguesPath = path.join(PUBLIC_DIR, 'data', 'questDialogues.json');
+  const storyDialogues = fs.existsSync(storyDialoguesPath)
+    ? JSON.parse(fs.readFileSync(storyDialoguesPath, 'utf8'))
+    : { stats: { quests: 0, scenes: 0, lines: 0, speakers: 0 }, quests: [] };
 
   // 1. Write oEmbed JSON provider/category descriptors (dist/oembed/*.json)
   const oembedDir = path.join(DIST_DIR, 'oembed');
@@ -183,6 +187,7 @@ function main() {
     suits: { author: 'Wiki · Sub-Equipment', url: `${SITE_ORIGIN}/?wiki=suits#wiki` },
     enemies: { author: 'Wiki · Enemies & Bosses', url: `${SITE_ORIGIN}/?wiki=enemies#wiki` },
     quests: { author: 'Wiki · Quests & Rewards', url: `${SITE_ORIGIN}/?wiki=quests#wiki` },
+    story: { author: 'Wiki · Story & Dialogue', url: `${SITE_ORIGIN}/?wiki=story#wiki` },
     items: { author: 'Wiki · Items Database', url: `${SITE_ORIGIN}/?wiki=items#wiki` },
   };
   for (const [key, def] of Object.entries(oembedDefs)) {
@@ -351,6 +356,14 @@ function main() {
       title: 'Quests & Rewards — Silver Palace Wiki',
       description: `All ${questsData.quests.length} Quests & World Exploration tasks with objectives, locations, total Reactor Crystals, Ounce & EXP rewards.`,
       color: '#34d399',
+      card: 'summary',
+      image: DEFAULT_ICON,
+    },
+    {
+      sec: 'story',
+      title: 'Story & Quest Dialogue Reader — Silver Palace Wiki',
+      description: `Complete spoiler-protected archive of ${storyDialogues.stats?.quests || storyDialogues.quests.length} quests, ${(storyDialogues.stats?.scenes || 0).toLocaleString('en-US')} scenes & ${(storyDialogues.stats?.lines || 0).toLocaleString('en-US')} spoken dialogue lines with full-text & speaker search.`,
+      color: '#d4af68',
       card: 'summary',
       image: DEFAULT_ICON,
     },
@@ -560,6 +573,32 @@ function main() {
       image: DEFAULT_ICON,
       oembed: 'quests',
       redirectTo: `/?wiki=quests&id=${qu.id}#wiki`,
+    });
+    count++;
+  }
+
+  // 9A. Individual Story & Dialogue Quest Transcripts (174 — spoiler-safe embeds)
+  const STORY_TYPE_COLORS = {
+    'Major Cases': '#d4af68',
+    'Private Requests': '#a855f7',
+    'Rendezvous Invitation': '#f43f5e',
+    'Curious Deduction': '#38bdf8',
+    'Collective Nightmares': '#d946ef',
+    'Anecdote Quest': '#34d399',
+    'Business Expansion': '#f59e0b',
+    'Advancement Test': '#818cf8',
+  };
+  for (const sq of storyDialogues.quests || []) {
+    const scCount = Array.isArray(sq.scenes) ? sq.scenes.length : 0;
+    const spCount = Array.isArray(sq.speakers) ? sq.speakers.length : 0;
+    writeStub(`s/wiki/story/${sq.id}`, {
+      title: `${sq.title} (${sq.type}) — Silver Palace Story & Dialogue`,
+      description: `${scCount} scenes · ${Number(sq.lineCount || 0).toLocaleString('en-US')} spoken lines · ${spCount} speakers. Full chronological quest transcript with player choices & live Detective pronouns.`,
+      color: STORY_TYPE_COLORS[sq.type] || '#d4af68',
+      card: 'summary',
+      image: DEFAULT_ICON,
+      oembed: 'story',
+      redirectTo: `/?wiki=story&id=${sq.id}#wiki`,
     });
     count++;
   }
