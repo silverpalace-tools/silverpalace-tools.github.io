@@ -26,6 +26,7 @@ import {
 } from '../engine/damageCalculator';
 import { IconDropdown, type IconDropdownOption } from './IconDropdown';
 import { NumericLevelInput } from './NumericLevelInput';
+import { getEnchantPoolBadgeMeta, getPityPoolSummaryTooltip } from './EnchantPoolOddsPanel';
 
 interface Props {
   character: CharacterDef;
@@ -922,10 +923,23 @@ export const BuildPanel: React.FC<Props> = ({
 
                 {/* 4 Ending Effect Slots with 1-5 Pips (exact in-game Ending Effect system) */}
                 <div className="rounded-lg bg-[#090b10] border border-white/8 p-2.5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-[#e6c88a]">
-                      Ending Effects (4 Slots · 1–5 / 1–3 Pips)
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-semibold text-[#e6c88a]">
+                        Ending Effects (4 Slots · 1–5 / 1–3 Pips)
+                      </span>
+                      {selectedEpiphany.enchantPoolId && (() => {
+                        const pm = getEnchantPoolBadgeMeta(selectedEpiphany.enchantPoolId);
+                        return (
+                          <span
+                            title={getPityPoolSummaryTooltip(selectedEpiphany.enchantPoolId)}
+                            className={`text-[9.5px] font-semibold px-1.5 py-0.5 rounded border cursor-help ${pm.badgeClass}`}
+                          >
+                            Pity #{selectedEpiphany.enchantPoolId} · {pm.shortName}
+                          </span>
+                        );
+                      })()}
+                    </div>
                     {endingEffectSlots.some((s) => s.enchantId !== null) && (
                       <button
                         type="button"

@@ -252,6 +252,7 @@ export interface EpiphanyDef {
   itemId5: number;
   name: string;
   icon: string;
+  enchantPoolId?: number;
   mainStat: { attr: string; value: number };
   subStat: EpiphanySubStat;
   rarities: Record<string, EpiphanyRarityVariant>;
@@ -268,6 +269,53 @@ export interface EnchantDef {
   baseValue: number;
   skillTypes: number[];
   factors: Record<string, number>;
+}
+
+export interface EnchantPoolEntry {
+  enchantId: number;
+  weight: number;
+  effective: boolean;
+  poolPct: number;
+}
+
+export interface EnchantBlendedEntry {
+  enchantId: number;
+  inPityPool: boolean;
+  normalPct: number;
+  pityPct: number;
+  blendedPct: number;
+  avgRolls: number;
+}
+
+export interface EnchantPoolDef {
+  id: number;
+  poolType: 1 | 2;
+  name: string;
+  shortName: string;
+  description: string;
+  totalWeight: number;
+  epiphanyIds: number[];
+  entries: EnchantPoolEntry[];
+  blendedRates: EnchantBlendedEntry[];
+}
+
+export interface EnchantPoolsDataset {
+  normalPoolId: number;
+  pityThreshold: number;
+  maxSlots: number;
+  costItemId: number;
+  costItemName: string;
+  costItemCount: number;
+  costMoneyId: number;
+  costMoneyName: string;
+  costMoneyCount: number;
+  recycleRatePct: number;
+  normalEffectivePct: number;
+  pityReachChancePct: number;
+  avgCycleRolls: number;
+  normalSharePct: number;
+  pitySharePct: number;
+  pools: EnchantPoolDef[];
 }
 
 export interface EndingEffectSlot {

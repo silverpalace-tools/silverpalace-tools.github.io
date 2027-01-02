@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Dices,
   Layers,
   MapPin,
   MessageSquareText,
@@ -52,6 +53,12 @@ import { IconDropdown, type IconDropdownOption } from './IconDropdown';
 import { ITEMS_DATA, WikiItemsSection } from './WikiItemsSection';
 import { QuestDialogueReader } from './QuestDialogueReader';
 import { CHAR_3D_MODELS } from '../data/char3dManifest';
+import {
+  ENCHANT_POOLS_DATA,
+  EnchantPoolOddsPanel,
+  getEnchantPoolBadgeMeta,
+  getPityPoolSummaryTooltip,
+} from './EnchantPoolOddsPanel';
 
 const CharacterModel3DViewer = lazy(() =>
   import('./CharacterModel3DViewer').then((m) => ({ default: m.CharacterModel3DViewer }))
@@ -407,8 +414,11 @@ export const WikiView: React.FC<Props> = ({
 
   // Epiphanies state (default to +0 Base so values match in-game base tooltips & community guides)
   const [epiphanyMainFilter, setEpiphanyMainFilter] = useState<string>('ALL');
+  const [epiphanyPoolFilter, setEpiphanyPoolFilter] = useState<number | 'ALL'>('ALL');
   const [epiphanyRarity, setEpiphanyRarity] = useState<number>(5);
   const [epiphanyRefine, setEpiphanyRefine] = useState<number>(0);
+  const [enchantPoolPanelOpen, setEnchantPoolPanelOpen] = useState<boolean>(false);
+  const [selectedEnchantPoolId, setSelectedEnchantPoolId] = useState<number>(201);
 
   // Suits state
   const [suitRarity, setSuitRarity] = useState<number>(5);
@@ -724,9 +734,12 @@ export const WikiView: React.FC<Props> = ({
   const filteredEpiphanies = useMemo(() => {
     return epiphanies.filter((e) => {
       if (epiphanyMainFilter !== 'ALL' && e.mainStat?.attr !== epiphanyMainFilter) return false;
+      if (epiphanyPoolFilter !== 'ALL' && e.enchantPoolId !== epiphanyPoolFilter) return false;
       if (q) {
         const mLabel = statLabel(e.mainStat?.attr || '').toLowerCase();
         const sLabel = statLabel(e.subStat?.attr || '').toLowerCase();
+        const poolMeta = getEnchantPoolBadgeMeta(e.enchantPoolId);
+        const poolText = `${e.enchantPoolId ?? ''} ${poolMeta.name} ${poolMeta.shortName}`.toLowerCase();
         const bestChars = getBestCharsForEpiphany(e.id)
           .map((x) => charById.get(x.charId)?.name.toLowerCase() || '')
           .join(' ');
@@ -735,6 +748,7 @@ export const WikiView: React.FC<Props> = ({
           !e.desc.toLowerCase().includes(q) &&
           !mLabel.includes(q) &&
           !sLabel.includes(q) &&
+          !poolText.includes(q) &&
           !bestChars.includes(q)
         ) {
           return false;
@@ -742,7 +756,31 @@ export const WikiView: React.FC<Props> = ({
       }
       return true;
     });
-  }, [epiphanies, epiphanyMainFilter, q, charById]);
+  }, [epiphanies, epiphanyMainFilter, epiphanyPoolFilter, q, charById]);
+
+  const openEnchantPoolPanel = (poolId: number) => {
+    setSelectedEnchantPoolId(poolId);
+    setEnchantPoolPanelOpen(true);
+    window.setTimeout(() => {
+      const el = document.getElementById('wiki-enchant-pool-odds');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
+
+  const jumpToEpiphanyCard = (epId: number) => {
+    setEpiphanyMainFilter('ALL');
+    setEpiphanyPoolFilter('ALL');
+    setQuery('');
+    const hlKey = `epiphanies:${epId}`;
+    setHighlightedKey(hlKey);
+    window.setTimeout(() => {
+      const el = document.getElementById(`wiki-item-epiphanies-${epId}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 50);
+    window.setTimeout(() => {
+      setHighlightedKey((cur) => (cur === hlKey ? null : cur));
+    }, 3500);
+  };
 
   // ---- Filtered Suits ----
   const filteredSuits = useMemo(() => {
@@ -2131,20 +2169,41 @@ export const WikiView: React.FC<Props> = ({
       {section === 'epiphanies' && (
         <section className="space-y-3">
           <div className="sp-panel rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-slate-400 mr-1">Main Stat:</span>
-              <select
-                value={epiphanyMainFilter}
-                onChange={(e) => setEpiphanyMainFilter(e.target.value)}
-                className="px-2.5 py-1 rounded-lg text-xs bg-[#121826] border border-white/10 text-slate-200 outline-none"
-              >
-                <option value="ALL">All Main Stats</option>
-                {epiphanyMainAttrs.map((a) => (
-                  <option key={a} value={a}>
-                    {statLabel(a)}
-                  </option>
-                ))}
-              </select>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-400">Main Stat:</span>
+                <select
+                  value={epiphanyMainFilter}
+                  onChange={(e) => setEpiphanyMainFilter(e.target.value)}
+                  className="px-2.5 py-1 rounded-lg text-xs bg-[#121826] border border-white/10 text-slate-200 outline-none"
+                >
+                  <option value="ALL">All Main Stats</option>
+                  {epiphanyMainAttrs.map((a) => (
+                    <option key={a} value={a}>
+                      {statLabel(a)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-400">Pity Pool:</span>
+                <select
+                  value={epiphanyPoolFilter === 'ALL' ? 'ALL' : String(epiphanyPoolFilter)}
+                  onChange={(e) =>
+                    setEpiphanyPoolFilter(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))
+                  }
+                  className="px-2.5 py-1 rounded-lg text-xs bg-[#121826] border border-white/10 text-slate-200 outline-none"
+                >
+                  <option value="ALL">All Pity Pools</option>
+                  {ENCHANT_POOLS_DATA.pools
+                    .filter((p) => p.poolType === 2)
+                    .map((p) => (
+                      <option key={p.id} value={String(p.id)}>
+                        Pool {p.id} · {p.shortName} ({p.epiphanyIds.length})
+                      </option>
+                    ))}
+                </select>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -2184,6 +2243,16 @@ export const WikiView: React.FC<Props> = ({
             </div>
           </div>
 
+          <EnchantPoolOddsPanel
+            epiphanies={epiphanies}
+            selectedPoolId={selectedEnchantPoolId}
+            onSelectPoolId={setSelectedEnchantPoolId}
+            expanded={enchantPoolPanelOpen}
+            onToggleExpanded={() => setEnchantPoolPanelOpen((v) => !v)}
+            onSelectEpiphany={jumpToEpiphanyCard}
+            onFilterByPool={(pid) => setEpiphanyPoolFilter(pid)}
+          />
+
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             {filteredEpiphanies.map((ep) => {
               const variant = ep.rarities?.[String(epiphanyRarity)];
@@ -2192,6 +2261,7 @@ export const WikiView: React.FC<Props> = ({
               const refScale = subStat?.refineScales?.[String(epiphanyRefine)] ?? 10000;
               const subVal = ((subStat?.baseValue || 0) * refScale) / 10000;
               const bestOn = getBestCharsForEpiphany(ep.id);
+              const poolMeta = ep.enchantPoolId ? getEnchantPoolBadgeMeta(ep.enchantPoolId) : null;
 
               const isHighlighted = highlightedKey === `epiphanies:${ep.id}`;
               const shareKey = `epiphanies:${ep.id}`;
@@ -2226,6 +2296,19 @@ export const WikiView: React.FC<Props> = ({
                             Sub (+{epiphanyRefine}): {statLabel(subStat.attr)}{' '}
                             {formatRawStatValue(subStat.attr, subVal)}
                           </span>
+                        )}
+                        {poolMeta && ep.enchantPoolId && (
+                          <button
+                            type="button"
+                            onClick={() => openEnchantPoolPanel(ep.enchantPoolId!)}
+                            title={getPityPoolSummaryTooltip(ep.enchantPoolId)}
+                            className={`inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded border transition ${poolMeta.badgeClass}`}
+                          >
+                            <Dices className="w-3 h-3 opacity-85" />
+                            <span>
+                              Pity Pool {ep.enchantPoolId} · {poolMeta.shortName}
+                            </span>
+                          </button>
                         )}
                       </div>
                     </div>
