@@ -208,6 +208,16 @@ export const VersionCalendarView: React.FC<Props> = ({
     [gacha.banners]
   );
 
+  const charById = useMemo(
+    () => new Map(characters.map((c) => [c.id, c])),
+    [characters]
+  );
+
+  const motiveById = useMemo(
+    () => new Map(motives.map((m) => [m.id, m])),
+    [motives]
+  );
+
   const elemByKey = useMemo(
     () => new Map(meta.elements.map((e) => [e.key, e])),
     [meta.elements]
@@ -401,6 +411,22 @@ export const VersionCalendarView: React.FC<Props> = ({
   const selectedChar = selectedEntry ? resolveChar(selectedEntry) : null;
   const selectedStatus = selectedEntry ? getEntryStatus(selectedEntry, nowMs) : null;
   const selectedIcon = selectedEntry ? getEntryIcon(selectedEntry) : '';
+  const selectedBannerDef =
+    selectedEntry?.poolId ? gachaBannerById.get(selectedEntry.poolId) ?? null : null;
+  const selectedSrChars = useMemo(
+    () =>
+      (selectedBannerDef?.srCharIds ?? [])
+        .map((id) => charById.get(id))
+        .filter((c): c is CharacterDef => Boolean(c)),
+    [selectedBannerDef, charById]
+  );
+  const selectedSrMotives = useMemo(
+    () =>
+      (selectedBannerDef?.srMotiveIds ?? [])
+        .map((id) => motiveById.get(id))
+        .filter((m): m is MotiveDef => Boolean(m)),
+    [selectedBannerDef, motiveById]
+  );
 
   return (
     <div className="space-y-4">
@@ -783,6 +809,19 @@ export const VersionCalendarView: React.FC<Props> = ({
                         : 'Ended';
 
                     const compactBar = width < 145;
+                    const gBanner = entry.poolId ? gachaBannerById.get(entry.poolId) ?? null : null;
+                    const barSrChars =
+                      width >= 260 && gBanner?.srCharIds?.length
+                        ? gBanner.srCharIds
+                            .map((id) => charById.get(id))
+                            .filter((c): c is CharacterDef => Boolean(c))
+                        : [];
+                    const barSrMotives =
+                      width >= 260 && gBanner?.srMotiveIds?.length
+                        ? gBanner.srMotiveIds
+                            .map((id) => motiveById.get(id))
+                            .filter((m): m is MotiveDef => Boolean(m))
+                        : [];
 
                     return (
                       <button
@@ -881,6 +920,42 @@ export const VersionCalendarView: React.FC<Props> = ({
                             )}
                           </div>
                         </div>
+
+                        {/* Compact 4★ Rate-Up Avatars on Banner Bars */}
+                        {(barSrChars.length > 0 || barSrMotives.length > 0) && (
+                          <div
+                            className="hidden sm:flex items-center gap-1 shrink-0 pl-1.5 border-l border-white/10"
+                            title={
+                              barSrChars.length > 0
+                                ? `4★ Rate-Up: ${barSrChars.map((c) => c.name).join(', ')}`
+                                : `4★ Rate-Up: ${barSrMotives.map((m) => m.name).join(', ')}`
+                            }
+                          >
+                            <span className="text-[9.5px] font-mono-num font-bold text-purple-300 mr-0.5">
+                              4★
+                            </span>
+                            {barSrChars.map((c) => (
+                              <img
+                                key={c.id}
+                                src={`./${c.headIcon}`}
+                                alt={c.name}
+                                title={`4★ Rate-Up: ${c.name}`}
+                                className="w-7 h-7 rounded-full object-cover object-top bg-[#0a0d14] border border-purple-400/60 shadow-sm shrink-0"
+                                draggable={false}
+                              />
+                            ))}
+                            {barSrMotives.map((m) => (
+                              <img
+                                key={m.id}
+                                src={`./${m.icon}`}
+                                alt={m.name}
+                                title={`4★ Rate-Up: ${m.name}`}
+                                className="w-7 h-7 rounded-lg object-contain bg-[#0a0d14] border border-purple-400/60 p-0.5 shadow-sm shrink-0"
+                                draggable={false}
+                              />
+                            ))}
+                          </div>
+                        )}
                       </button>
                     );
                   })}
@@ -1001,6 +1076,71 @@ export const VersionCalendarView: React.FC<Props> = ({
 
           {selectedEntry.notes && (
             <p className="text-xs text-slate-300 leading-relaxed">{selectedEntry.notes}</p>
+          )}
+
+          {/* Featured 4★ Rate-Up Characters / Motives from c_gachatable */}
+          {(selectedSrChars.length > 0 || selectedSrMotives.length > 0) && (
+            <div className="rounded-xl bg-purple-500/[0.07] border border-purple-400/30 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-purple-200">
+                  Featured 4★ Rate-Up {selectedSrChars.length > 0 ? 'Characters' : 'Motives'}
+                </span>
+                <span className="text-[10px] font-mono-num text-purple-300/80">
+                  Verified from gacha pool #{selectedEntry.poolId}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {selectedSrChars.map((c) => {
+                  const cel = elemByKey.get(c.elementKey);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => onOpenCharInCalc(c.id)}
+                      title={`Open ${c.name} in Damage Calculator`}
+                      className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl bg-[#0b0e16] hover:bg-purple-500/20 border border-purple-400/40 text-xs text-slate-100 transition"
+                    >
+                      <img
+                        src={`./${c.headIcon}`}
+                        alt={c.name}
+                        className="w-7 h-7 rounded-lg object-cover object-top border border-purple-400/50 shrink-0"
+                      />
+                      <div className="text-left leading-tight">
+                        <div className="font-semibold text-slate-100 flex items-center gap-1">
+                          <span>{c.name}</span>
+                          <span className="text-[10px] font-mono-num text-purple-300">4★</span>
+                        </div>
+                        <div className="text-[10px] text-slate-400 flex items-center gap-1">
+                          {cel?.icon && (
+                            <img src={`./${cel.icon}`} alt="" className="w-3 h-3 object-contain" />
+                          )}
+                          <span>{c.identityName}</span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+                {selectedSrMotives.map((m) => (
+                  <div
+                    key={m.id}
+                    className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl bg-[#0b0e16] border border-purple-400/40 text-xs text-slate-100"
+                  >
+                    <img
+                      src={`./${m.icon}`}
+                      alt={m.name}
+                      className="w-7 h-7 rounded-lg object-contain bg-[#090b10] border border-purple-400/50 p-0.5 shrink-0"
+                    />
+                    <div className="text-left leading-tight">
+                      <div className="font-semibold text-slate-100 flex items-center gap-1">
+                        <span>{m.name}</span>
+                        <span className="text-[10px] font-mono-num text-purple-300">4★</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400">{m.identityName}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
           {selectedEntry.rewards && selectedEntry.rewards.length > 0 && (

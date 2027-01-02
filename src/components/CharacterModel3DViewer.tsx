@@ -80,6 +80,46 @@ function getAssetUrl(relPath: string): string {
   return `${base}${relPath.replace(/^\/+/, '')}`;
 }
 
+function makeVibrantGlowColor(hex: string): THREE.Color {
+  const col = new THREE.Color(hex || '#d4af68');
+  const hsl = { h: 0, s: 0, l: 0 };
+  col.getHSL(hsl);
+  // Lift dark raw game element colors (e.g. dark purple Gravity / dark red Ferrugo) into luminous neon glow
+  const nextL = Math.max(0.64, Math.min(0.78, hsl.l < 0.55 ? hsl.l + 0.28 : hsl.l));
+  const nextS = hsl.s > 0.08 ? Math.max(0.72, hsl.s) : hsl.s;
+  return new THREE.Color().setHSL(hsl.h, nextS, nextL);
+}
+
+function createRingGlowTexture(colorHex: string): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const half = size / 2;
+  const col = makeVibrantGlowColor(colorHex);
+  const r = Math.round(col.r * 255);
+  const g = Math.round(col.g * 255);
+  const b = Math.round(col.b * 255);
+
+  // Radial ring bloom centered around r = 0.65 / 1.05 = 0.619 of half-width
+  const grad = ctx.createRadialGradient(half, half, half * 0.36, half, half, half * 0.92);
+  grad.addColorStop(0.0, `rgba(${r},${g},${b},0.0)`);
+  grad.addColorStop(0.26, `rgba(${r},${g},${b},0.12)`);
+  grad.addColorStop(0.42, `rgba(${r},${g},${b},0.42)`);
+  grad.addColorStop(0.47, `rgba(255,255,255,0.68)`);
+  grad.addColorStop(0.51, `rgba(${r},${g},${b},0.48)`);
+  grad.addColorStop(0.68, `rgba(${r},${g},${b},0.14)`);
+  grad.addColorStop(1.0, `rgba(${r},${g},${b},0.0)`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export const CharacterModel3DViewer: React.FC<Props> = ({
   charId,
   charName,
@@ -176,13 +216,13 @@ export const CharacterModel3DViewer: React.FC<Props> = ({
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
-    // Soft studio IBL environment so gold trims, hair highlights & outfits look crisp and dimensional
+    // Soft studio IBL environment (higher blur prevents harsh white softbox strips on tights/legs)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
-    const envRT = pmrem.fromScene(roomEnv, 0.04);
+    const envRT = pmrem.fromScene(roomEnv, 0.09);
     roomEnv.dispose();
     scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.42;
+    scene.environmentIntensity = 0.58;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -206,45 +246,73 @@ export const CharacterModel3DViewer: React.FC<Props> = ({
     fillLight.position.set(-2.2, 1.4, 2.2);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(elementColor || '#f3d99d', 0.72);
+    const ringGlowColor = makeVibrantGlowColor(elementColor || '#d4af68');
+    const rimLight = new THREE.DirectionalLight(ringGlowColor, 0.72);
     rimLight.position.set(-1.3, 2.3, -2.8);
     scene.add(rimLight);
 
-    // Subtle Victorian circular stage pedestal
+    // Subtle Victorian circular stage pedestal with emissive elemental halo ring
     const stageGroup = new THREE.Group();
     const discGeo = new THREE.CylinderGeometry(1.0, 1.1, 0.06, 64);
     const discMat = new THREE.MeshStandardMaterial({
       color: '#151b28',
-      roughness: 0.45,
+      roughness: 0.42,
       metalness: 0.35,
     });
     const discMesh = new THREE.Mesh(discGeo, discMat);
     discMesh.position.y = -0.03;
     stageGroup.add(discMesh);
 
-    const ringGeo = new THREE.RingGeometry(0.97, 1.005, 64);
-    const ringMat = new THREE.MeshBasicMaterial({
+    const ringGeo = new THREE.RingGeometry(0.972, 1.005, 96);
+    const ringMat = new THREE.MeshStandardMaterial({
       color: '#d4af68',
+      emissive: new THREE.Color('#f3d99d'),
+      emissiveIntensity: 0.75,
+      roughness: 0.25,
+      metalness: 0.7,
       side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.65,
     });
     const ringMesh = new THREE.Mesh(ringGeo, ringMat);
     ringMesh.rotation.x = -Math.PI / 2;
-    ringMesh.position.y = 0.002;
+    ringMesh.position.y = 0.0025;
     stageGroup.add(ringMesh);
 
-    const innerRingGeo = new THREE.RingGeometry(0.64, 0.655, 64);
+    // Soft additive bloom halo around the elemental inner ring
+    const ringGlowTex = createRingGlowTexture(elementColor || '#d4af68');
+    const haloGeo = new THREE.PlaneGeometry(2.1, 2.1);
+    const haloMat = new THREE.MeshBasicMaterial({
+      map: ringGlowTex,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+    haloMesh.rotation.x = -Math.PI / 2;
+    haloMesh.position.y = 0.0018;
+    stageGroup.add(haloMesh);
+
+    // Bright self-lit emissive elemental ring core
+    const innerRingCoreColor = ringGlowColor.clone().lerp(new THREE.Color('#ffffff'), 0.32);
+    const innerRingGeo = new THREE.RingGeometry(0.638, 0.662, 96);
     const innerRingMat = new THREE.MeshBasicMaterial({
-      color: elementColor || '#d4af68',
+      color: innerRingCoreColor,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.35,
+      opacity: 0.96,
+      toneMapped: false,
     });
     const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
     innerRing.rotation.x = -Math.PI / 2;
-    innerRing.position.y = 0.002;
+    innerRing.position.y = 0.003;
     stageGroup.add(innerRing);
+
+    // Subtle upward glow light from the emissive ring onto boots & lower outfit hem
+    const ringBounceLight = new THREE.PointLight(ringGlowColor, 0.65, 2.4, 2);
+    ringBounceLight.position.set(0, 0.14, 0);
+    stageGroup.add(ringBounceLight);
+
     scene.add(stageGroup);
 
     const modelRoot = new THREE.Group();
@@ -285,23 +353,46 @@ export const CharacterModel3DViewer: React.FC<Props> = ({
                 sm.map.anisotropy = maxAniso;
                 sm.map.colorSpace = THREE.SRGBColorSpace;
               }
+              if (sm.normalMap) {
+                sm.normalMap.anisotropy = maxAniso;
+              }
+              if (sm.roughnessMap) {
+                sm.roughnessMap.anisotropy = maxAniso;
+              }
+              if (sm.metalnessMap) {
+                sm.metalnessMap.anisotropy = maxAniso;
+              }
+              if (sm.aoMap) {
+                sm.aoMap.anisotropy = maxAniso;
+              }
               if (sm.emissiveMap) {
+                sm.emissiveMap.anisotropy = maxAniso;
                 sm.emissiveMap.colorSpace = THREE.SRGBColorSpace;
               }
+              const hasPbrMaps = Boolean(sm.roughnessMap || sm.metalnessMap);
+              const hasEmissiveMap = Boolean(sm.emissiveMap);
               const lowName = (sm.name || '').toLowerCase();
               if (lowName.includes('pupil')) {
                 // Keep vibrant glossy anime eyes
                 sm.roughness = 0.18;
                 sm.metalness = 0.0;
                 sm.emissive.setRGB(0.28, 0.28, 0.28);
+                sm.emissiveIntensity = 1.0;
                 sm.envMapIntensity = 0.7;
               } else if (lowName.includes('face') || lowName.includes('skin')) {
-                // Remove flat chalky emissive fog & apply healthy warm anime subsurface skin shading
-                sm.emissive.setRGB(0, 0, 0);
+                // Preserve real emissive marks (e.g. Cinderella glowing ember sigil), otherwise clear emissive
+                if (hasEmissiveMap) {
+                  sm.emissive.setRGB(1, 1, 1);
+                  sm.emissiveIntensity = 1.55;
+                } else {
+                  sm.emissive.setRGB(0, 0, 0);
+                }
                 sm.color.setRGB(1.02, 0.95, 0.92);
-                sm.roughness = 0.86;
-                sm.metalness = 0.0;
-                sm.envMapIntensity = 0.22;
+                if (!hasPbrMaps) {
+                  sm.roughness = 0.86;
+                  sm.metalness = 0.0;
+                }
+                sm.envMapIntensity = 0.24;
                 sm.customProgramCacheKey = () => 'sp_anime_skin';
                 sm.onBeforeCompile = (shader) => {
                   shader.fragmentShader = shader.fragmentShader.replace(
@@ -313,17 +404,23 @@ export const CharacterModel3DViewer: React.FC<Props> = ({
                 };
               } else if (lowName.includes('hair')) {
                 sm.emissive.setRGB(0, 0, 0);
-                sm.roughness = 0.50;
-                sm.metalness = 0.05;
-                sm.envMapIntensity = 0.55;
+                sm.roughness = sm.normalMap ? 0.44 : 0.50;
+                sm.metalness = sm.normalMap ? 0.08 : 0.05;
+                sm.envMapIntensity = sm.normalMap ? 0.68 : 0.55;
               } else if (lowName.includes('irisring') || lowName.includes('lashshadow')) {
                 sm.emissive.setRGB(0, 0, 0);
                 sm.roughness = 0.5;
                 sm.metalness = 0.0;
                 sm.envMapIntensity = 0.2;
               } else {
-                sm.emissive.setRGB(0, 0, 0);
-                sm.envMapIntensity = 0.85;
+                // Preserve real baked emissive maps (fire embers, runes, gems, glowing trims)
+                if (hasEmissiveMap) {
+                  sm.emissive.setRGB(1, 1, 1);
+                  sm.emissiveIntensity = 1.55;
+                } else {
+                  sm.emissive.setRGB(0, 0, 0);
+                }
+                sm.envMapIntensity = hasPbrMaps ? 0.92 : 0.78;
               }
               sm.needsUpdate = true;
             }
@@ -426,6 +523,11 @@ export const CharacterModel3DViewer: React.FC<Props> = ({
         stageGroup.rotation.y += dt * 0.42;
       }
 
+      // Gentle breathing glow on the emissive elemental stage ring
+      const pulse = 0.5 + 0.5 * Math.sin(simTime * 1.8);
+      haloMat.opacity = 0.78 + pulse * 0.18;
+      ringBounceLight.intensity = 0.55 + pulse * 0.22;
+
       controls.update();
       renderer.render(scene, camera);
     };
@@ -443,6 +545,9 @@ export const CharacterModel3DViewer: React.FC<Props> = ({
       discMat.dispose();
       ringGeo.dispose();
       ringMat.dispose();
+      haloGeo.dispose();
+      haloMat.dispose();
+      ringGlowTex.dispose();
       innerRingGeo.dispose();
       innerRingMat.dispose();
       if (loadedScene) {
@@ -454,6 +559,10 @@ export const CharacterModel3DViewer: React.FC<Props> = ({
             for (const mt of mats) {
               const sm = mt as THREE.MeshStandardMaterial;
               sm?.map?.dispose();
+              sm?.normalMap?.dispose();
+              sm?.roughnessMap?.dispose();
+              sm?.metalnessMap?.dispose();
+              sm?.aoMap?.dispose();
               sm?.emissiveMap?.dispose();
               sm?.dispose();
             }
