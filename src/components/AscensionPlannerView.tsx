@@ -5,6 +5,7 @@ import {
   ChevronUp,
   Coins,
   Compass,
+  Dices,
   Download,
   ExternalLink,
   Filter,
@@ -21,7 +22,8 @@ import {
   Zap,
 } from 'lucide-react';
 import rawAscension from '../data/ascensionData.json';
-import type { BuildConfig, CharacterDef, MotiveDef } from '../types';
+import type { BuildConfig, CharacterDef, EpiphanyDef, MotiveDef } from '../types';
+import { EpiphanyForecasterPanel } from './EpiphanyForecasterPanel';
 import {
   calculateAscensionPlan,
   calculateVitalityEstimate,
@@ -125,6 +127,7 @@ function loadPlannerState(): StoredPlannerState {
 interface AscensionPlannerViewProps {
   characters: CharacterDef[];
   motives: MotiveDef[];
+  epiphanies: EpiphanyDef[];
   activeCharacter?: CharacterDef;
   activeBuild?: BuildConfig;
   onJumpToMap: (target: MapJumpTarget) => void;
@@ -133,11 +136,13 @@ interface AscensionPlannerViewProps {
 export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
   characters,
   motives,
+  epiphanies,
   activeCharacter,
   activeBuild,
   onJumpToMap,
 }) => {
   const initial = useMemo(() => loadPlannerState(), []);
+  const [plannerTab, setPlannerTab] = useState<'ascension' | 'epiphany'>('ascension');
   const [charPlans, setCharPlans] = useState<CharacterPlanEntry[]>(initial.charPlans);
   const [motivePlans, setMotivePlans] = useState<MotivePlanEntry[]>(initial.motivePlans);
   const [inventory, setInventory] = useState<MaterialInventory>(initial.inventory);
@@ -287,58 +292,113 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
   return (
     <div className="space-y-4">
       {/* TOP HEADER & QUICK ACTIONS */}
-      <section className="sp-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#d4af68]/15 border border-[#d4af68]/45 flex items-center justify-center shrink-0">
-            <Hammer className="w-5 h-5 text-[#f3d99d]" />
+      <section className="sp-panel rounded-2xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#d4af68]/15 border border-[#d4af68]/45 flex items-center justify-center shrink-0">
+              {plannerTab === 'epiphany' ? (
+                <Dices className="w-5 h-5 text-[#f3d99d]" />
+              ) : (
+                <Hammer className="w-5 h-5 text-[#f3d99d]" />
+              )}
+            </div>
+            <div>
+              <h2 className="font-display text-lg font-bold text-[#f3d99d] tracking-wide">
+                {plannerTab === 'epiphany'
+                  ? 'Epiphany Ending Effect Guesstimation'
+                  : 'Ascension & Material Farming Planner'}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {plannerTab === 'epiphany'
+                  ? 'Predict exact rolls, Surplus Materials, Ounce, Vitality runs, and farming days for your desired Ending Effects.'
+                  : 'Queue Characters & Motives, track your owned materials, and click any item to jump directly to its farming location on the Interactive Map.'}
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="font-display text-lg font-bold text-[#f3d99d] tracking-wide">
-              Ascension &amp; Material Farming Planner
-            </h2>
-            <p className="text-xs text-slate-400">
-              Queue Characters &amp; Motives, track your owned materials, and click any item to jump
-              directly to its farming location on the Interactive Map.
-            </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 bg-[#0b0e16] p-1 rounded-xl border border-white/10">
+              <button
+                type="button"
+                onClick={() => setPlannerTab('ascension')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  plannerTab === 'ascension'
+                    ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/50'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                <Hammer className="w-3.5 h-3.5" />
+                <span>Ascension &amp; Materials</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPlannerTab('epiphany');
+                  setAddMenuOpen(null);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  plannerTab === 'epiphany'
+                    ? 'bg-[#d4af68]/22 text-[#f3d99d] border border-[#d4af68]/50'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                <Dices className="w-3.5 h-3.5" />
+                <span>Epiphany Guesstimation</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {activeCharacter && activeBuild && (
+        {plannerTab === 'ascension' && (
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/8">
+            {activeCharacter && activeBuild && (
+              <button
+                type="button"
+                onClick={handleImportFromCalculator}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#d4af68]/18 hover:bg-[#d4af68]/30 text-[#f3d99d] border border-[#d4af68]/45 transition"
+                title={`Copies your currently selected Damage Calculator build (${activeCharacter.name} Lv.${activeBuild.charLevel} + equipped Motive & Method nodes) into the planner queue`}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Add Active Calc Build ({activeCharacter.name})
+              </button>
+            )}
             <button
               type="button"
-              onClick={handleImportFromCalculator}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#d4af68]/18 hover:bg-[#d4af68]/30 text-[#f3d99d] border border-[#d4af68]/45 transition"
-              title={`Copies your currently selected Damage Calculator build (${activeCharacter.name} Lv.${activeBuild.charLevel} + equipped Motive & Method nodes) into the planner queue`}
+              onClick={() => {
+                setAddMenuOpen((m) => (m === 'char' ? null : 'char'));
+                setAddSearch('');
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/45 transition"
             >
-              <Download className="w-3.5 h-3.5" />
-              Add Active Calc Build ({activeCharacter.name})
+              <Plus className="w-3.5 h-3.5" />
+              Add Character
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setAddMenuOpen((m) => (m === 'char' ? null : 'char'));
-              setAddSearch('');
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/45 transition"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add Character
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setAddMenuOpen((m) => (m === 'motive' ? null : 'motive'));
-              setAddSearch('');
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 border border-violet-400/45 transition"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add Motive
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAddMenuOpen((m) => (m === 'motive' ? null : 'motive'));
+                setAddSearch('');
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 border border-violet-400/45 transition"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Motive
+            </button>
+          </div>
+        )}
       </section>
+
+      {plannerTab === 'epiphany' ? (
+        <EpiphanyForecasterPanel
+          epiphanies={epiphanies}
+          activeBuild={activeBuild}
+          difficultyTier={difficultyTier}
+          onChangeDifficultyTier={setDifficultyTier}
+          inventory={inventory}
+          onChangeInventoryItem={setItemHave}
+        />
+      ) : (
+        <>
 
       {/* INLINE PICKER DRAWER FOR ADDING CHARACTER OR MOTIVE */}
       {addMenuOpen && (
@@ -1347,6 +1407,8 @@ export const AscensionPlannerView: React.FC<AscensionPlannerViewProps> = ({
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

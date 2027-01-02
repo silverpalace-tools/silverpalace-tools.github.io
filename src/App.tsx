@@ -1024,6 +1024,7 @@ export default function App() {
                 key={syncRevision}
                 characters={characters}
                 motives={motives}
+                epiphanies={epiphanies}
                 activeCharacter={character}
                 activeBuild={currentBuild}
                 onJumpToMap={handleJumpToMap}
